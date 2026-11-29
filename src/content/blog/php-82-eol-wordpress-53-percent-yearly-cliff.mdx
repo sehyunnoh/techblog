@@ -1,0 +1,158 @@
+---
+title: "PHP 8.2 EOL: WordPress's 53% is a yearly cliff, not a new low"
+description: "Half of WordPress sites will be on end-of-life PHP on January 1, and 22 archived snapshots show the same jump every year. Each branch then loses half its share in about 1.4 years."
+pubDate: 2026-11-29
+tags: ['web', 'security', 'data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+import Figure from '../../components/Figure.astro';
+
+Yesterday Adam Greenough published a post with a headline that is easy to repeat: over half of WordPress sites run PHP that will be end of life by January.[^1] It reached the Hacker News front page this morning. The numbers are specific. 31% of sites already run a PHP branch that the PHP project no longer fixes, and when PHP 8.2 stops getting security releases on December 31, that becomes 53%.
+
+I wanted to know two things. First, whether those percentages survive a recount from the same public data. Second, whether 53% is a new low or just what January looks like. The first question took five minutes. The second took a longer look at seven years of archived copies of the WordPress statistics endpoint, and the answer changed how I read the headline.
+
+## A few terms
+
+**End of life (EOL)** for a PHP branch means the PHP project stops publishing fixes for it, including security fixes. Under the release policy PHP adopted in 2024, each branch gets two years of bug fixes, then two years of security-only fixes, and support now always ends on December 31.[^2] The official dates are on php.net.[^3]
+
+A **branch** is a minor version line such as 8.2. Sites move between branches; patch releases like 8.2.29 stay inside one.
+
+**Share** here means the percentage of WordPress installations reporting a given PHP branch to WordPress.org. WordPress publishes these percentages as JSON at `api.wordpress.org/stats/php/1.0/`.[^4] It does not publish site counts, so every figure below is a share, not a number of sites.
+
+**Half-life** is the time it takes for something that shrinks at a steady proportional rate to fall to half its size. I use it for how quickly a branch's share shrinks after its EOL.
+
+## The recount matches
+
+I called the endpoint this morning and summed the shares of every branch whose security support has ended. PHP 7.4 alone is 13.9%, PHP 8.1 is 8.8%, and the long tail of 5.x and 7.0 to 8.0 adds the rest: **31.1%**. Adding PHP 8.2's 22.1% gives **53.2%**. Both match the post's 31% and 53%.
+
+The post is careful to call 53% a worst case, because it assumes nobody upgrades before January. It also estimates that at the pace of the last few weeks, the real figure would be "nearer 50% than 53%". That depends on which few weeks you pick, so I recomputed the January figure from every archived snapshot between 20 days and about two years old, assuming the share on 8.2 or older keeps falling at the average rate since that snapshot.
+
+<Chart
+  type="bar"
+  horizontal
+  valueLabels
+  format="percent"
+  caption="Projected share of WordPress sites on PHP 8.2 or older on January 1, 2027, from the average decline since each archived snapshot. Every window lands between 48.5% and 51.2%."
+  label="Horizontal bar chart. Projection from the 27-day window: 50.1%. 63-day window: 48.5%. 277-day: 50.6%. 323-day: 50.7%. 556-day: 51.0%. 626-day: 51.2%."
+  labels={['Since Nov 2, 2026 (27 days)', 'Since Sep 27, 2026 (63 days)', 'Since Feb 25, 2026 (277 days)', 'Since Jan 10, 2026 (323 days)', 'Since May 22, 2025 (556 days)', 'Since Mar 13, 2025 (626 days)']}
+  series={[{ name: 'Projected share on Jan 1, 2027', data: [50.1, 48.5, 50.6, 50.7, 51.0, 51.2] }]}
+  height={300}
+/>
+
+So the post's claim holds. Whichever window you use, about half of WordPress sites will be on EOL PHP on New Year's Day. It also checks out that WordPress raised its minimum PHP version five times since 2011, and each time the new minimum was already past EOL.[^1] The three most recent raises (to 7.0 in 2023, to 7.2.24 in 2024, and to 7.4 in WordPress 7.0 this year) are on the core team's blog,[^5][^6][^7] and php.net's EOL dates for 7.0, 7.2 and 7.4 all come before them.
+
+## The same cliff, every winter
+
+The archive is where the story changes. The Internet Archive holds 22 distinct monthly captures of the statistics endpoint between October 2019 and November 2026. Two captures from 2026 came back gzip-compressed and looked like errors until I decompressed them. I took each capture, applied php.net's EOL dates as they stood on that capture's date, and computed the EOL share at that moment.[^8]
+
+<Chart
+  type="line"
+  format="percent"
+  caption="Share of WordPress sites on a PHP branch past its security support, at each archived snapshot. The share jumps when a large branch reaches EOL, then drains. Snapshots are unevenly spaced."
+  label="Line chart of EOL share over 22 snapshots. 54.1% in Oct 2019, falling to 34.9% in Aug 2021, 49.0% in Feb 2022, 38.8% in Jul 2022, then a jump to 87.3% in Dec 2022, falling to 71.4% by Aug 2023, 80.8% in Nov 2023, then a steady fall to 47.0% in May 2025, 50.7% in Jan 2026, and 31.1% on Nov 29, 2026."
+  labels={["Oct 2019", "May 2020", "Aug 2020", "Jul 2021", "Aug 2021", "Feb 2022", "Jul 2022", "Dec 2022", "Feb 2023", "Apr 2023", "Jun 2023", "Aug 2023", "Nov 2023", "Jun 2024", "Sep 2024", "Mar 2025", "May 2025", "Jan 2026", "Feb 2026", "Sep 2026", "Nov 2, 2026", "Nov 29, 2026"]}
+  series={[{ name: 'Sites on EOL PHP', data: [54.1, 49.5, 42.2, 35.8, 34.9, 49.0, 38.8, 87.3, 83.0, 78.8, 75.6, 71.4, 80.8, 64.9, 57.9, 50.5, 47.0, 50.7, 48.1, 37.6, 32.9, 31.1] }]}
+  yTitle="Share of sites"
+/>
+
+My series matches the historical table in Greenough's post point for point, so we are reading the same data the same way. What the chart shows is a sawtooth. The figure jumps whenever a branch with a large share reaches EOL, then drains over the following months, and each year's low comes right before the next jump.
+
+Seen this way, 53% is not unusual. In February 2022, two months after PHP 7.3 ended, 49.0% of WordPress sites were on EOL PHP. In December 2022, right after 7.4 ended, it was 87.3%. A year later, after 8.0 ended, it was 80.8%. In January 2026, after 8.1 ended, it was 50.7%. A January 2027 peak of 50 to 53% sits with the lower peaks in the archive, not above them. There was no jump in the winter of 2024 because the 2024 policy change pushed 8.1's end from November 2024 to December 2025.[^2]
+
+The 2022 peak was so high because of one branch. PHP 7.4 held 56.7% of WordPress sites at the moment it reached EOL, more than six times PHP 8.0's share at that snapshot. Whatever kept hosts on 7.4, the data shows they stayed there well past its end date.
+
+## Every branch drains at about the same speed
+
+Next, I tracked each branch's share separately after its EOL date. The lines look different because the branches start at different sizes, but they shrink in a similar way.
+
+<Chart
+  type="line"
+  format="percent"
+  caption="Share of WordPress sites on each PHP branch at each snapshot. Every branch keeps growing until shortly before its EOL, then shrinks steadily."
+  label="Line chart with six branches. PHP 7.2 peaks at 24.5% in May 2020 and falls to 1.2%. PHP 7.3 peaks at 25.6% in Aug 2020 and falls to 1.2%. PHP 7.4 peaks at 56.7% in Dec 2022 and falls to 13.9%. PHP 8.0 peaks at 14.9% in Aug 2023 and falls to 3.2%. PHP 8.1 peaks at 20.1% in Sep 2024 and falls to 8.8%. PHP 8.2 peaks at 27.3% in Jan 2026 and is 22.1% now."
+  labels={["Oct 2019", "May 2020", "Aug 2020", "Jul 2021", "Aug 2021", "Feb 2022", "Jul 2022", "Dec 2022", "Feb 2023", "Apr 2023", "Jun 2023", "Aug 2023", "Nov 2023", "Jun 2024", "Sep 2024", "Mar 2025", "May 2025", "Jan 2026", "Feb 2026", "Sep 2026", "Nov 2, 2026", "Nov 29, 2026"]}
+  series={[
+    { name: 'PHP 7.2', data: [22.4, 24.5, 24.0, 14.7, 14.2, 11.6, 9.6, 7.8, 7.2, 6.4, 6.5, 5.6, 5.1, 3.4, 3.0, 2.5, 2.2, 1.8, 1.7, 1.4, 1.3, 1.2] },
+    { name: 'PHP 7.3', data: [10.0, 23.3, 25.6, 24.9, 24.6, 20.6, 15.1, 11.0, 9.9, 8.9, 8.2, 7.3, 6.2, 4.2, 3.7, 2.9, 2.6, 2.0, 1.9, 1.4, 1.3, 1.2] },
+    { name: 'PHP 7.4', data: [0.0, 2.7, 8.2, 38.4, 39.6, 48.1, 54.1, 56.7, 55.0, 53.4, 51.6, 49.9, 47.4, 40.3, 35.5, 30.9, 29.0, 22.1, 21.1, 16.7, 14.8, 13.9] },
+    { name: 'PHP 8.0', data: [null, null, null, 0.8, 0.9, 2.7, 5.9, 9.1, 11.1, 12.7, 13.6, 14.9, 14.3, 10.9, 10.2, 9.3, 8.7, 5.6, 5.2, 4.0, 3.4, 3.2] },
+    { name: 'PHP 8.1', data: [null, null, null, null, null, 0.2, 1.1, 3.6, 5.5, 7.6, 9.1, 10.2, 13.1, 19.2, 20.1, 19.1, 18.2, 15.4, 14.6, 11.1, 9.3, 8.8] },
+    { name: 'PHP 8.2', data: [null, null, null, null, null, null, null, 0.0, 0.3, 0.9, 1.7, 3.4, 6.2, 13.5, 18.2, 22.1, 24.7, 27.3, 26.6, 24.5, 22.8, 22.1] },
+  ]}
+  yTitle="Share of sites"
+  height={360}
+/>
+
+To put a number on "similar", I fitted an exponential decline to each branch's post-EOL snapshots and turned the rate into a half-life. In plain terms, this is how long each branch took, after its EOL, to lose half of whatever share it still had.
+
+<Chart
+  type="bar"
+  horizontal
+  valueLabels
+  caption="Half-life of each PHP branch's WordPress share after its end of life, from a least-squares fit to the post-EOL snapshots. Most branches sit between 1.2 and 1.7 years; PHP 7.4 is the slowest at 2.0."
+  label="Horizontal bar chart of half-life in years. PHP 5.6: 1.72. PHP 7.0: 1.50. PHP 7.1: 1.41. PHP 7.2: 1.47. PHP 7.3: 1.23. PHP 7.4: 1.99. PHP 8.0: 1.41."
+  labels={['PHP 5.6', 'PHP 7.0', 'PHP 7.1', 'PHP 7.2', 'PHP 7.3', 'PHP 7.4', 'PHP 8.0']}
+  series={[{ name: 'Half-life after EOL (years)', data: [1.72, 1.50, 1.41, 1.47, 1.23, 1.99, 1.41] }]}
+  height={300}
+/>
+
+Six of the seven branches land between 1.2 and 1.7 years, and the median for 7.1 through 8.0 is 1.41 years. I left 8.1 out of the chart: it has been EOL for only 11 months, which gives five data points and an implausibly fast 1.15 years. So far, the 2020s have not sped this up. PHP 8.0 (EOL 2023) drained at the same rate as PHP 7.1 (EOL 2019).
+
+## Why January keeps landing near half
+
+Once you have those two numbers, the steady 50% is simple arithmetic. Each December 31, one branch reaches EOL, and the last four have held between 14% and 22% of sites when they did (8.0, 8.1 and 8.2), or far more (7.4). Over the following year, every branch already past EOL keeps about 61% of its share, because a 1.41-year half-life means losing 39% a year.
+
+<Mermaid
+  caption="The yearly cycle behind the sawtooth. Each January adds one branch to the EOL pile; the pile then shrinks by about 39% over twelve months."
+  label="Flowchart loop. December 31: one branch holding about 22 percent of sites reaches EOL. January: the EOL share jumps to about 50 to 55 percent. Over the year, every past-EOL branch loses about 39 percent of its share. By the next December, the EOL share is down to about 31 percent. Then the next branch reaches EOL and the cycle repeats."
+  code={`
+flowchart LR
+  A["Dec 31<br/>one branch (~22% of sites)<br/>reaches EOL"] --> B["January<br/>EOL share ~50-55%"]
+  B --> C["12 months<br/>past-EOL branches<br/>keep ~61% of share"]
+  C --> D["Next December<br/>EOL share ~31%"]
+  D --> A
+`}
+/>
+
+If every January adds 22 points (8.2's share today) and the pile keeps 61% of itself each year, the January figure settles where 22 / (1 − 0.61) ≈ 57%. With 15 points, the size of 8.1's jump, it settles near 39%. The observed 50.7% and the coming 50 to 53% sit inside that range. I also ran the projection one cycle further. If the branches already past EOL keep draining at the median rate, they will be down to 31.1% by January 2028. If PHP 8.3 shrinks before its own EOL the way 8.2 did (8.2 is now at 81% of its January 2026 peak), it will hold about 22.9% when it ends. That puts January 2028 at **about 54%**. I would not treat this as a forecast, since it assumes the next thirteen months behave like the last seven years. But it does show that half is the steady state, not a crisis threshold the ecosystem is about to cross.
+
+This also changes how to read the 31% figure. That number comes from the bottom of the sawtooth, the one day a year when the pile is smallest. It is better news than an average day, not worse.
+
+## PHP 7.4 is the outlier worth watching
+
+The branch that does not fit is 7.4. It is four years past EOL and still on 13.9% of sites, close to the most PHP 8.0 ever had (14.9%). Its half-life of 1.99 years is the slowest in the data, and it started from the biggest base.
+
+This matters because 7.4 is WordPress's current minimum. The core team has said that a PHP branch must fall below 5% of monitored sites before it can be considered for retirement.[^6] At 7.4's own rate, it gets there in about 2.9 years, which is late 2029. That is a threshold, not a schedule. PHP 5.6 crossed 5% in early 2023 and was dropped that August. PHP 7.0 and 7.1 crossed it in 2021 and were not dropped until July 2024, and 7.2 and 7.3 crossed it by mid-2024 and were dropped in 2026. If 7.4 follows the slower pattern, a minimum that reached EOL in 2022 could stay supported into the 2030s. Red Hat lists PHP 7.4 among RHEL 8's full-life application streams, which are maintained for the life of that release, so some of those sites are not as exposed as php.net's date suggests.[^9]
+
+## Trade-offs and caveats
+
+- **Shares, not sites.** A branch's share can fall because sites upgrade or because new sites are added on newer PHP. The endpoint cannot tell these apart, so a half-life in share terms is not the same as the rate at which people upgrade.
+- **Who gets counted is undocumented.** WordPress.org's stats page says only that it shows "a snapshot of the systems and configurations the WordPress community is running."[^4] It does not say which installations report, over what window, or whether abandoned sites that still call home are included. One of the most upvoted HN replies argued that many of these sites are dead anyway.
+- **EOL at php.net is not the same as unpatched.** Ubuntu 22.04 ships PHP 8.1 in its main archive with standard security maintenance until May 2027.[^10] Debian 12 ships PHP 8.2 under long-term support until June 30, 2028.[^11] Red Hat supports its PHP 8.2 stream until May 2029.[^9] Greenough's post covers this in detail, along with commercial backports from CloudLinux and TuxCare.[^1] None of this appears in the WordPress data, so I can't say how much of the 53% is actually receiving fixes.
+- **Uneven snapshots.** The archive has gaps, including seven months from November 2023 to June 2024 and eight from May 2025 to January 2026. This makes the "first below 5%" dates coarse, and the fitted half-lives depend on which months happen to be captured.
+- **The fit is simple on purpose.** One exponential per branch, fitted to every post-EOL point. A branch that was still growing at its EOL date, like 7.4, pulls its own half-life longer.
+
+## Takeaways
+
+- The headline numbers are right. Recomputed from `api.wordpress.org/stats/php/1.0/`, 31.1% of WordPress sites are on EOL PHP today and 53.2% would be on January 1 if nobody upgraded. Projections from any recent window land between 48.5% and 51.2%.
+- Half on EOL PHP is a recurring winter number. The same measure was 49.0% in February 2022, 87.3% in December 2022, 80.8% in November 2023 and 50.7% in January 2026.
+- Once a PHP branch reaches EOL, its WordPress share halves roughly every 1.4 years. That rate has barely changed from 7.1 in 2019 to 8.0 in 2023.
+- PHP 7.4 is the real laggard: 13.9% of sites four years after EOL, the slowest half-life in the data, and on its current path it falls below WordPress's 5% retirement threshold around late 2029.
+- If you run a WordPress site, the useful question is not which PHP branch you are on. It is whether anything is actually patching your PHP, php.net or your distribution.
+
+## References
+
+[^1]: Adam Greenough, "Over Half of WordPress Sites Run PHP That's End of Life by January", 28 November 2026. https://adamgreenough.net/blog/wordpress-php-versions/ (HN discussion: https://news.ycombinator.com/item?id=50683972)
+[^2]: PHP RFC, "Release cycle update" (accepted), extending security support by one year and aligning end dates to December 31. https://wiki.php.net/rfc/release_cycle_update
+[^3]: php.net, "Supported Versions" and "Unsupported Branches", read 29 November 2026. https://www.php.net/supported-versions.php and https://www.php.net/eol.php
+[^4]: WordPress.org, "Stats", and the JSON endpoint behind its PHP chart. https://wordpress.org/about/stats/ and https://api.wordpress.org/stats/php/1.0/
+[^5]: WordPress Core, "Dropping support for PHP 5", 5 July 2023. https://make.wordpress.org/core/2023/07/05/dropping-support-for-php-5/
+[^6]: WordPress Core, "Dropping support for PHP 7.2 and 7.3", 9 January 2026. https://make.wordpress.org/core/2026/01/09/dropping-support-for-php-7-2-and-7-3/
+[^7]: WordPress Core, "Dropping support for PHP 7.1", 8 April 2024. https://make.wordpress.org/core/2024/04/08/dropping-support-for-php-7-1/
+[^8]: Measurement script and output for this post, run 29 November 2026. It fetches the live endpoint and the first Internet Archive capture of each month, and computes EOL shares, January projections and per-branch half-lives. [wordpress-php-eol-decay.py](/files/wordpress-php-eol-decay.py), [wordpress-php-eol-decay-output.json](/files/wordpress-php-eol-decay-output.json)
+[^9]: Red Hat, "Red Hat Enterprise Linux Application Streams Life Cycle". https://access.redhat.com/support/policy/updates/rhel-app-streams-life-cycle
+[^10]: Ubuntu, `php8.1` package in jammy (section main), and the Ubuntu release cycle page. https://packages.ubuntu.com/jammy/php8.1 and https://ubuntu.com/about/release-cycle
+[^11]: Debian, release list and LTS schedule. https://www.debian.org/releases/ and https://wiki.debian.org/LTS
