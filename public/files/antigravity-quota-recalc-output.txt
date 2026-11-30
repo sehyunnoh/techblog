@@ -1,0 +1,21 @@
+run                     API $  weekly pp  $ / wk pp  5h / wk  wk pp per $
+custom  1.5.16       0.038835   0.006470     6.0023   4.0009       0.1666
+custom  1.5.17       0.048201   0.032133     1.5000   4.0000       0.6666
+default 1.5.16 #1    0.079041   0.013173     6.0002   4.0003       0.1667
+default 1.5.16 #2    0.077142   0.012857     6.0000   3.9995       0.1667
+default 1.5.17 #1    0.085758   0.014293     6.0000   4.0001       0.1667
+default 1.5.17 #2    0.081219   0.013536     6.0002   4.0001       0.1667
+
+custom run, 1.5.17 vs 1.5.16:
+  API cost of the run     1.2412x
+  raw weekly quota used   4.9665x
+  raw 5-hour quota used   4.9653x
+  quota per API dollar    4.0014x   <- the issue's 'relative burn'
+
+Rounding sensitivity of the custom ratio if each weekly reading is off by +/- e pp:
+  e = 0.0005    ratio between 3.66 and 4.40
+  e = 5e-05     ratio between 3.96 and 4.04
+  e = 5e-06     ratio between 4.00 and 4.01
+
+$ per weekly pp across the 5 runs not affected by the change: 6.0000 to 6.0023 (spread 0.039%)
+1.5.17 custom run at the $6.00/pp rate would have used 0.008034 pp; observed 0.032133 pp = 3.9999x

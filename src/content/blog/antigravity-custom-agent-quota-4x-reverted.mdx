@@ -1,0 +1,155 @@
+---
+title: "Antigravity's 4x Quota Hit Measured 4.001x, Then Google Reverted It"
+description: "I recomputed the table behind Antigravity's '4x quota' issue: 4.001x on its own data, from one run per version. Google reverted the change on Nov 30."
+pubDate: 2026-11-30
+tags: ['ai', 'llm', 'analytics', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+import Figure from '../../components/Figure.astro';
+
+On November 26 someone opened a GitHub issue against Google's Antigravity CLI with a precise claim: after the 1.5.17 update, running a custom agent "consumes **exactly 4.00×** Gemini weekly and 5-hour quota per token" compared with 1.5.16.[^2] The issue reached 633 points on Hacker News.[^1] Google's first answer, a day and a half later, was that the change was "intentional, not a regression." That comment collected 567 thumbs-down.[^3]
+
+This morning, 06:00 UTC, the same Google engineer wrote that they had reverted it.[^4]
+
+So the question of whether the 4x was real is mostly settled by the vendor. What is not settled is whether the number in the issue was a good measurement. "Exactly 4.00×" from a single run per version sounds like the kind of claim that falls apart when you look at the rounding. I took the table out of the issue and recomputed every column from its raw inputs to see whether it did.
+
+One disclosure before the numbers. I did not run `agy`, and I have no Antigravity account. Everything below is arithmetic on the issue author's published table, plus what other people measured in the comments. The script is linked at the end.[^9]
+
+## A few terms
+
+**Antigravity CLI** (`agy`) is Google's terminal coding agent. A **custom agent** is a markdown file under `.agents/agents/` that gives the agent its own role and prompt. Google's own launch post sold the feature as a way to avoid a "token budget disaster" from stuffing every rule into one prompt.[^5]
+
+**ACP** is the Agent Client Protocol, a JSON-RPC conversation over stdin and stdout that lets another program drive the agent without a terminal UI. The issue's author used it so each run was one clean, scriptable turn.
+
+**Quota** here is the percentage of an allowance used up, shown by `/usage`, and it comes in two windows: a **weekly** one and a **5-hour** one. A **pp** is one percentage point of either. **Thinking tokens** are the model's hidden reasoning, billed as output.
+
+## What the issue measured
+
+The setup is careful, and it matters for what the numbers can support. The author made an empty git directory with one custom agent: no tools, a one-line prompt, nothing else that could cost tokens. They read `/usage` until two reads in a row agreed, ran exactly one turn through a small Python ACP client with a random nonce in the prompt (so no cache could help), then read `/usage` again.[^2] They repeated this on 1.5.16 and 1.5.17, and used the default agent as a control.
+
+<Mermaid
+  caption="The measurement loop in issue #1890, repeated per version and per agent type. Token counts come from the local conversation database, not from the quota meter."
+  label="Flowchart. Read quota until two reads agree, run one ACP turn with a random nonce, read quota again until stable, then compare the quota drop against token counts from the local conversation database."
+  code={`
+flowchart LR
+  A["Read /usage<br/>until 2 reads agree"] --> B["One ACP turn<br/>random nonce, no tools"]
+  B --> C["Read /usage<br/>until 2 reads agree"]
+  C --> D["Quota drop in pp<br/>weekly and 5-hour"]
+  B --> E["Token counts from<br/>local conversation DB"]
+  D --> F["Compare:<br/>pp per dollar of API cost"]
+  E --> F
+`}
+/>
+
+The trick is the last box. Raw quota drops can't be compared directly, because the 1.5.17 custom run happened to write more output tokens (3,066 against 2,441). So the author priced each run at API rates, $3 per million uncached input tokens and $15 per million output tokens including thinking, and divided the quota drop by that. I checked the pricing arithmetic on the first row: 740 × $3/M plus 2,441 × $15/M is $0.038835, which matches the table.
+
+## Recomputing the table
+
+Six runs: two custom (one per version) and four default-agent runs as controls. From the raw columns I computed API cost, the dollars of API cost per weekly point, and the ratio between the 5-hour and weekly drops.
+
+| Run | API cost | Weekly drop (pp) | $ per weekly pp | 5h drop ÷ weekly drop |
+|---|---:|---:|---:|---:|
+| custom, 1.5.16 | $0.038835 | 0.006470 | 6.0023 | 4.0009 |
+| custom, 1.5.17 | $0.048201 | 0.032133 | 1.5000 | 4.0000 |
+| default, 1.5.16 #1 | $0.079041 | 0.013173 | 6.0002 | 4.0003 |
+| default, 1.5.16 #2 | $0.077142 | 0.012857 | 6.0000 | 3.9995 |
+| default, 1.5.17 #1 | $0.085758 | 0.014293 | 6.0000 | 4.0001 |
+| default, 1.5.17 #2 | $0.081219 | 0.013536 | 6.0002 | 4.0001 |
+
+My fourth decimals differ slightly from the issue's printed ones (it shows $1.5001 where I get $1.5000), which is what you'd expect from dividing rounded columns.
+
+<Chart
+  type="bar"
+  caption="Dollars of API-equivalent cost per one weekly quota point, recomputed from the issue's table. Five runs sit at $6.00. Only the custom agent on 1.5.17 differs."
+  labels={['custom 1.5.16', 'custom 1.5.17', 'default 1.5.16 #1', 'default 1.5.16 #2', 'default 1.5.17 #1', 'default 1.5.17 #2']}
+  series={[{ name: 'API dollars per weekly pp', data: [6.0023, 1.5, 6.0002, 6.0, 6.0, 6.0002] }]}
+  yTitle="API $ per weekly pp"
+  valueLabels
+/>
+
+Look at what the chart says. A weekly quota point costs $6.00 of API-equivalent usage in every run except one, and the five runs that agree do so to within 0.04%. The odd one is at $1.50. That is a clean factor of 4.
+
+## The 4.00x, and why a single run is not as weak as it sounds
+
+My expectation going in was that the weak point would be sample size. The custom agent has one run per version, and the weekly drop for the 1.5.16 run is only 0.006470 pp. A reading that small could be off in the third decimal, and the ratio moves a lot if you let it:
+
+- If each weekly reading is uncertain by ±0.0005 pp, the custom ratio could be anywhere from 3.66 to 4.40.
+- At ±0.00005 pp, it is 3.96 to 4.04.
+- At ±0.000005 pp, it is 4.00 to 4.01.
+
+Which of those applies? The five unaffected runs answer it. If the meter's resolution were as coarse as ±0.0005 pp, the dollar-per-point figures would scatter by percent, not by thousandths of a percent. They span 6.0000 to 6.0023. The tiny 1.5.16 custom run, the smallest reading of all, is the worst of the five and is still off by 0.04%. So the readings are far better than the pessimistic band, and the effective uncertainty is the tight one.
+
+There is a second internal check. The 5-hour drop is 4.000 times the weekly drop in every one of the six runs. The two windows are the same quantity scaled by four, which means a single hidden "cost" value feeds both. That makes the claim easier to believe, not harder: a multiplier on that cost shows up in both meters at once, exactly as reported.
+
+<Chart
+  type="bar"
+  caption="Ratio of the custom-agent run on 1.5.17 to the same run on 1.5.16, three ways. The raw quota ratio is 4.97 only because the 1.5.17 run also happened to cost 24% more tokens."
+  labels={['API cost of the run', 'Raw weekly quota used', 'Quota per API dollar']}
+  series={[{ name: '1.5.17 ÷ 1.5.16', data: [1.24, 4.97, 4.0] }]}
+  valueLabels
+/>
+
+The chart also resolves something that looked like a discrepancy. The raw weekly drop went up 4.97 times, not 4.00. That is not an inconsistency; the run produced 3,066 output tokens instead of 2,441, so the API cost was 1.24 times higher. Divide 4.97 by 1.24 and you get 4.00. A 1.5.17 custom run billed at the 1.5.16 rate of $6 per point would have used 0.008034 pp. It used 0.032133, which is 3.9999 times more.
+
+So the headline holds on the author's own data: 4.0014 by my division, 0.04% away from the claim.
+
+## What other people measured
+
+Two commenters tested things after the issue was closed, and they are the reason the story is less simple than "Google quietly multiplied everything by four."
+
+| Commenter | Setup | Result |
+|---|---|---|
+| aberoham[^6] | 1.5.20, Gemini Enterprise Plus project, 5 usable runs alternating default and custom agent, pooled Cloud Monitoring counter | Both kinds of run came in at 0.935 of the token-based estimate. No 4x. |
+| wbkepler[^7] | 1.5.17 on Windows, 33 minutes of headless `agy -p`, no `--agent` | About 1.05x the expected 5-hour burn. No 4x. |
+
+Neither contradicts the issue. The first used a newer version (1.5.20), an enterprise plan with a different quota counter, and only one custom agent. It says, in its author's words, that it cannot speak to consumer plans. The second never used `--agent`, which is exactly the path the issue says is unaffected, and Google's own answer was that the default agent was untouched.
+
+I'd note one thing about the second table. Their expected figures imply about $6 per point for the 5-hour window, while the issue's data imply $1.50 per 5-hour point. The ratio between windows is 4 in both, but the absolute scale differs by 4. I can't tell from the comments whether that is a plan-tier difference, so I'm only flagging that dollar rates are not portable between accounts.
+
+## How it unfolded
+
+<Mermaid
+  caption="Timeline from the 1.5.17 release to the revert. Times are UTC. Sources: the release page, the issue, and the Google comments."
+  label="Flowchart. 1.5.17 is released on Nov 25 at 07:23 without any mention of a custom agent rate. The issue is opened Nov 26 at 05:49. Google says it is intentional on Nov 27 at 21:40. Google says it reverted the change on Nov 30 at 06:00, 96 hours after the issue was opened."
+  code={`
+flowchart LR
+  R["Nov 25 07:23<br/>1.5.17 released"] --> I["Nov 26 05:49<br/>Issue #1890 opened"]
+  I --> G["Nov 27 21:40<br/>'Intentional, not a regression'<br/>issue closed"]
+  G --> V["Nov 30 06:00<br/>'We have reverted this change'"]
+`}
+/>
+
+From issue to revert is 96 hours and 11 minutes. From the "intentional" answer to the revert is 56 hours and 20 minutes. I read the 1.5.17 release notes line by line, and none of them mention a custom-agent rate or a quota change; the only quota lines concern the `/usage` countdown format and an empty-wallet message for enterprise accounts.[^8]
+
+Google's final explanation was that the change was made "to combat abuse," and that "the analytics suggested this would not have a meaningful impact to what our users could get done." Because the comment says "no update required on your end," I read the multiplier as something applied on Google's side rather than in the 1.5.17 client, though that is my inference and not something the comment states.
+
+## Trade-offs and what I could not check
+
+- **One account, one platform.** The data is from a consumer OAuth plan on Fedora with a single model setting (Gemini 4 Neon, XHigh). The enterprise measurement in the comments saw no difference, so the effect was plan-dependent at best.
+- **One kind of custom agent.** The test agent had `tools: []`. Google's comment says the higher rate applied to plugin agents and their subagents too, and nobody here measured those.
+- **The prices are the author's.** The $3 and $15 per million token rates are the ones the issue states. I did not verify them against Google's current price list. It matters less than it seems, because any error in the prices cancels in the ratio of two runs on the same model. The fact that the default agent lands on a round $6.00 per point suggests those are the prices the quota uses.
+- **I have not seen the revert in data.** The only evidence for it is the comment. Nobody in the thread has posted a post-revert measurement as of this writing, and I did not run one.
+- **Small absolute numbers.** The weekly drops are between 0.006 and 0.032 percentage points. A one-turn experiment says nothing about how fast a real working session burns the allowance, which is what the angry comments are about. The anecdotes there ("drained in 45 minutes") carry no token counts, so I did not use them.
+
+## Takeaways
+
+- The issue's "4.00×" recomputes to 4.0014 from its own table, and the weak-looking single run is backed by five other runs that fix the unit price at $6.00 per weekly point to within 0.04%.
+- The raw quota ratio (4.97x) and the headline ratio (4.00x) differ only because the 1.5.17 run wrote 24% more output tokens. Normalizing by cost, as the author did, is the right call.
+- Both quota windows moved together by the same factor, which fits a single cost multiplier applied upstream of both meters.
+- The multiplier did not appear in the 1.5.17 release notes, and it was reverted four days after the issue was opened, by Google's own account.
+- Treat "exactly Nx" claims from a single run with suspicion, then look for a constant elsewhere in the table that tells you how noisy the readings really are. Here one existed.
+
+## References
+
+[^1]: Hacker News, "Google Antigravity ACP using 'custom-agent' consumes 4x quota per token," item 50686688. https://news.ycombinator.com/item?id=50686688
+[^2]: google-antigravity/antigravity-cli issue #1890, "`agy acp --agent <custom-agent>` consumes 4x Gemini quota per token in 1.5.17 vs 1.5.16," opened 2026-11-26. https://github.com/google-antigravity/antigravity-cli/issues/1890
+[^3]: Google collaborator comment, 2026-11-27 21:40 UTC, "This is intentional, not a regression." https://github.com/google-antigravity/antigravity-cli/issues/1890#issuecomment-7228660501
+[^4]: Google collaborator comment, 2026-11-30 06:00 UTC, "We have reverted this change, no update required on your end." https://github.com/google-antigravity/antigravity-cli/issues/1890#issuecomment-7270213103
+[^5]: Antigravity blog, "Introducing custom agents." https://antigravity.google/blog/introducing-custom-agents/
+[^6]: aberoham, comment on issue #1890, 2026-11-29 17:12 UTC. https://github.com/google-antigravity/antigravity-cli/issues/1890#issuecomment-7259512082
+[^7]: wbkepler, comment on issue #1890, 2026-11-29 17:34 UTC. https://github.com/google-antigravity/antigravity-cli/issues/1890#issuecomment-7259798517
+[^8]: google-antigravity/antigravity-cli release notes for 1.5.16 through 1.5.20. https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.17
+[^9]: Recalculation script (standard library only) and its output: [antigravity-quota-recalc.py](/files/antigravity-quota-recalc.py), [antigravity-quota-recalc-output.txt](/files/antigravity-quota-recalc-output.txt).
