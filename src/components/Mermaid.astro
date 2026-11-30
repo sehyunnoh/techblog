@@ -68,7 +68,9 @@ const { code, caption, label } = Astro.props;
       let i = 0;
       for (const [host, code] of sources) {
         try {
-          const { svg } = await mermaid.render(`mmd-${Date.now()}-${i++}`, code);
+          // Measure inside the host, not in the temp node Mermaid would append to
+          // <body>, so the reduced-motion exemption in global.css applies to it.
+          const { svg } = await mermaid.render(`mmd-${Date.now()}-${i++}`, code, host);
           host.innerHTML = svg;
           host.dataset.state = 'ready';
         } catch (err) {

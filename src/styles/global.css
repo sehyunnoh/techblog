@@ -106,7 +106,15 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after {
+  /*
+   * Mermaid is excluded on purpose. With these durations forced on every
+   * element, its layout pass spaces nodes ~2000px apart and each diagram
+   * renders thousands of pixels wide, shrunk to dots. Its diagrams are static
+   * once drawn, so there is no motion here to reduce.
+   */
+  *:not(.mermaid-host, .mermaid-host *),
+  *:not(.mermaid-host, .mermaid-host *)::before,
+  *:not(.mermaid-host, .mermaid-host *)::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
