@@ -1,0 +1,118 @@
+---
+title: "A 5090 tops 1972's transistors by 7.5%, resting on one guess"
+description: "A viral page says one RTX 5090 has more transistors than all the world had made by 1972. I reran its model: true by 7.5%, but the crossover year swings from 1969 to 1976."
+pubDate: 2026-12-01
+tags: ['systems', 'data', 'deep-dive']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+On November 30 a small interactive page reached the Hacker News front page with 367 points and a headline that is easy to repeat: a single RTX 5090 has more transistors than existed on the planet in 1972.[^1] The 5090's GB202 chip has 92.2 billion of them.[^2] The page says that is more than every transistor ever manufactured up to the end of 1972.
+
+It is a fun fact, and it might be true. But nobody counted transistors in 1972, so the page has to build the world total from a handful of published estimates. I wanted to know how much of the claim is data and how much is the method that fills the gaps. The page is a single HTML file with its model written out in JavaScript, which makes this checkable. I ported the model to Python, reproduced its numbers, and then pushed on the parts that carry the weight.
+
+## How the page gets a number for 1972
+
+The page does not have a census. It has five published estimates, and it connects them with straight lines on a log scale (a straight line on a log scale means the yearly output grows by the same factor every year).[^1]
+
+| Year | Annual transistors made | Where it comes from, per the page |
+|---|---|---|
+| 1947 | 1 | The first transistor |
+| 1954 | 1.3 million | Gordon Moore, ISSCC 2003 |
+| 2002 | 10^18 | VLSI Research and Moore, ISSCC 2003 |
+| 2014 | 1.32 x 10^21 | Chosen to match Jim Handy's cumulative total of 2.9 x 10^21 |
+| 2018 | 3.7 x 10^21 | Chosen to match David Laws's cumulative total of 13 x 10^21 |
+
+Between two anchors, the model assumes output multiplies by a constant factor each year. Add up every year from 1947 and you get a running total. The "crossover year" is when that total first passes the transistor count of the device you are comparing.
+
+<Mermaid
+  caption="The whole model in one picture. Only the five anchors are data. Everything between them, including all of 1972, is interpolation."
+  label="Flowchart. Five anchor years feed a log-linear interpolation that produces a yearly output for every year from 1947 to 2026. A running sum turns that into a cumulative total. The crossover year is where the cumulative total reaches the 92.2 billion transistors of an RTX 5090."
+  code={`
+flowchart LR
+  A["5 anchor years<br/>1947, 1954, 2002,<br/>2014, 2018"] --> B["log-linear fill<br/>for every year in between"]
+  B --> C["yearly output<br/>1947 to 2026"]
+  C --> D["running sum<br/>= cumulative total"]
+  D --> E["crossover year:<br/>total reaches 92.2 billion"]
+`}
+/>
+
+Here is the structural point. The 2014 and 2018 anchors are totals, and they pin down the recent past well, because recent years are almost the entire sum. The first 1972-sized chunk of the total is a rounding error against 10^21. That means the two anchors that actually shape 1972 are 1954 and 2002, and they sit 48 years apart.
+
+## The page reproduces its own anchors
+
+I copied the five anchors and the interpolation rule into a script and ran it.[^3] First, does the model honor the totals it was built from?
+
+| Check | Model | Published estimate |
+|---|---|---|
+| Cumulative through 2014 | 2.930 x 10^21 | 2.913 x 10^21 (Handy) |
+| Cumulative through 2018 | 1.341 x 10^22 | 1.3 x 10^22 (Laws) |
+
+Both land within 3%. That part is fine. I could not open Handy's Forbes article (it blocks automated readers) or the Moore paper, so I am trusting the page's description of what those sources say. The Computer History Museum piece that cites the 13 sextillion figure I did read.[^4]
+
+Now the headline. Cumulative through 1971 is 4.85 x 10^10, through 1972 it is 8.57 x 10^10, and through 1973 it is 1.52 x 10^11. The RTX 5090 die sits at 9.22 x 10^10. So by the page's own model, the world had made 93% of a 5090 by the end of 1972. The page's crossover year comes out at 1972.13, just past the point where the 1972 total is complete, and the 5090 beats that total by 7.5%.
+
+Taken on its own terms the claim holds. The margin is thin, though. Output in this model grows 1.77 times per year between 1954 and 2002, so the running total grows by a factor of 1.77 between 1971 and 1972 alone. A claim that is only 7.5% ahead is a claim about exactly where on that curve you stop, and a one-year slip moves the total by almost a factor of two.
+
+## How much the year depends on the straight line
+
+The page admits the uncertainty. Its methodology says each anchor between 1954 and 2018 carries about a factor of 2 (plus or minus 0.3 orders of magnitude), and that this shifts crossover years by 1 to 2 years.[^1] I tested that first, by halving and doubling the two early anchors one at a time.
+
+| Change | Crossover year | Cumulative in 1972 |
+|---|---|---|
+| 1954 anchor x0.5 | 1972.90 | 5.5 x 10^10 |
+| 1954 anchor x2 | 1971.32 | 1.35 x 10^11 |
+| 2002 anchor x0.5 | 1972.56 | 6.7 x 10^10 |
+| 2002 anchor x2 | 1971.71 | 1.09 x 10^11 |
+
+So the stated uncertainty moves the answer by under a year in either direction, and the page's "1 to 2 years" is, if anything, generous. The direction matters for the claim. Halve either anchor and the 1972 total drops to 5.5 or 6.7 x 10^10, so the 5090 beats it with room to spare. Double either one and the total reaches 1.35 or 1.09 x 10^11 by the end of 1972, above the 5090's 9.22 x 10^10, and the sentence is false. Within the page's own error bars the claim can go either way.
+
+The bigger assumption is not a number but a shape. Straight-line interpolation says the industry grew at a perfectly steady rate for 48 years. Real industries do not. So I added one free parameter: bend the 1954 to 2002 leg up or down by some number of orders of magnitude in the middle, while leaving both ends exactly where they are. A bend of 0.5 means that in 1978 the model's yearly output is a factor of 3 off the straight line, in either direction. The anchors stay the same, so every published number still checks out.
+
+<Chart
+  type="bar"
+  horizontal
+  valueLabels
+  format="plain"
+  caption="World transistor total at the end of 1972, as a multiple of one RTX 5090 die (92.2 billion), for different shapes of the 1954 to 2002 curve. Below 1.0 means a 5090 is bigger, so the claim holds. The page's straight line is the 0.93 bar."
+  label="Horizontal bar chart of the 1972 cumulative total divided by 92.2 billion. Bend of minus 1.0 orders of magnitude: 0.12. Minus 0.5: 0.34. Minus 0.25: 0.56. Zero, the page's straight line: 0.93. Plus 0.25: 1.55. Plus 0.5: 2.57. Plus 1.0: 7.16."
+  labels={['Bend -1.0 (slower early)', 'Bend -0.5', 'Bend -0.25', 'No bend (the page)', 'Bend +0.25', 'Bend +0.5', 'Bend +1.0 (faster early)']}
+  series={[{ name: '1972 world total / one RTX 5090', data: [0.12, 0.34, 0.56, 0.93, 1.55, 2.57, 7.16] }]}
+  height={340}
+/>
+
+Read the "No bend" bar first. The year-end 1972 total is 0.93 of a 5090 in the page's own model, which is the 7.5% margin seen from the other side. The claim holds on the page's line, and a bend of 0.25 orders of magnitude (a factor of 1.8 at mid-leg) is enough to break it. Bend the curve up, meaning faster early growth, and the world had already made 1.5 5090s by the end of 1972. Bend it down and it had made 0.56, so the claim gets stronger.
+
+In crossover years, the range from -1.0 to +1.0 runs from 1976.04 down to 1968.97. A bend of 0.5, only a factor of 3 at mid-leg, puts the crossover at 1974.01 or 1970.44.
+
+One more result is worth pausing on. Every one of those curves gives the same cumulative total through 2014: 2.930 x 10^21 for any bend from -1.0 to +1.0, and 2.931 x 10^21 at the extreme. The later anchors cannot tell the shapes apart. A factor-of-3 error in 1978 output is invisible in a total dominated by 2010. So no amount of agreement with Handy or Laws says anything about 1972.
+
+## What would settle it
+
+The missing input is a real production figure from the early 1970s, such as total IC and discrete transistor unit shipments for one year in that decade with an average device size. I did not find one I could open and verify, so I am not going to invent one. If you know of a primary source (an industry yearbook, a government survey), it would pin the shape of the curve far better than a fifth anchor in 2018 can.
+
+Until then, the honest reading is the one the page's own methodology section gives: the answer is a 1 to 2 year estimate on a 23-order-of-magnitude chart. My test says the real uncertainty is somewhat larger, because it depends on the shape, not just on the anchors.
+
+## Trade-offs and caveats
+
+- I ported the model, I did not test the data behind it. The anchors for 1954 and 2002 come from Moore's ISSCC 2003 paper, which I could not read, and the 2014 anchor from a Forbes article I could not read. A wrong anchor would move everything above.
+- The 92.2 billion figure for GB202 is from Wikipedia's transistor-count table, which cites TechPowerUp.[^2] NVIDIA does not publish a transistor count for every die, so vendor-sourced numbers like this have their own error of a percent or two. That is small next to the 7.5% margin, but not negligible.
+- My "bend" is one arbitrary family of shapes. Real curves can wiggle. It is a probe for sensitivity, not an estimate of what really happened.
+- "Transistors that existed" is also ambiguous. The page counts transistors manufactured, including ones that were later scrapped or discarded. How many still existed in 1972 would be lower, which helps the claim slightly.
+
+## Takeaways
+
+- Recomputed from the page's own anchors and interpolation, the world total at the end of 1972 is 8.57 x 10^10, which is 93% of a 92.2-billion-transistor RTX 5090. The claim is true by 7.5% on that model.
+- The model matches the 2014 and 2018 cumulative estimates it was built from to within 3%, so the recent half of the curve is anchored.
+- The 1972 total is not anchored at all. It comes from interpolating across 48 years, and the two anchors that bound that gap say nothing about the shape between them.
+- Halving or doubling the 1954 or 2002 anchor moves the crossover by under a year. Changing the shape by a factor of 3 at the middle moves it by about two years either way, and an upward bend of just 1.8 is enough to break the claim.
+- Treat "more than existed in 1972" as a reasonable round-number comparison and not as a measured fact. If a source cares about 1972 exactly, it needs 1970s production data, and so far I have not found any I could read.
+
+## References
+
+[^1]: "Cumulative Transistors vs. Personal Devices" (piyh.github.io), source code of the page, read 1 December 2026, including `ANNUAL_ANCHORS`, `buildGlobalSeries` and its Methodology section. https://piyh.github.io/cumulative-transistors-vs-personal-devices/ (HN discussion: https://news.ycombinator.com/item?id=50703799)
+[^2]: Wikipedia, "Transistor count", wikitext entry for GB202 Blackwell citing TechPowerUp; and the RTX 5090 entry in the GeForce RTX 50 series article, both listing 92.2 billion transistors. Read 1 December 2026. https://en.wikipedia.org/wiki/Transistor_count
+[^3]: Analysis script and its full output, run 1 December 2026. https://lleg.dev/files/transistors-1972-crossover.py and https://lleg.dev/files/transistors-1972-crossover-output.txt
+[^4]: Computer History Museum, "13 Sextillion & Counting: The Long & Winding Road to the Most Frequently Manufactured Human Artifact in History". Read for the 13 sextillion figure and its citation of Jim Handy's 2014 Forbes estimate. https://www.computerhistory.org/atchm/13-sextillion-counting-the-long-winding-road-to-the-most-frequently-manufactured-human-artifact-in-history/

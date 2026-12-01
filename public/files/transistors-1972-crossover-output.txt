@@ -1,0 +1,35 @@
+== 1. Does the model reproduce the cumulative totals it was anchored to? ==
+cumulative to 2014: 2.930e+21   (Handy 2014 estimate: 2.913e21)
+cumulative to 2018: 1.341e+22   (Laws estimate: 1.3e22)
+
+== 2. The headline number ==
+cumulative through 1970: 2.741e+10   (0.30 x one RTX 5090 die)
+cumulative through 1971: 4.847e+10   (0.53 x one RTX 5090 die)
+cumulative through 1972: 8.573e+10   (0.93 x one RTX 5090 die)
+cumulative through 1973: 1.516e+11   (1.64 x one RTX 5090 die)
+crossover year for 9.220e+10 transistors: 1972.13
+growth rate of annual output, 1954-2002: x1.769/yr, doubling every 1.22 yr
+
+== 3. Sensitivity: the page's own stated uncertainty (+-0.3 OOM on an anchor, i.e. x0.5 / x2) ==
+anchor 1954 x0.5: crossover 1972.90, cum(1972) 5.457e+10
+anchor 1954 x1  : crossover 1972.13, cum(1972) 8.573e+10
+anchor 1954 x2  : crossover 1971.32, cum(1972) 1.348e+11
+anchor 2002 x0.5: crossover 1972.56, cum(1972) 6.738e+10
+anchor 2002 x1  : crossover 1972.13, cum(1972) 8.573e+10
+anchor 2002 x2  : crossover 1971.71, cum(1972) 1.091e+11
+
+== 4. Sensitivity: shape of the 1954-2002 leg (bow in orders of magnitude at mid-leg) ==
+bow -1.00 OOM: crossover 1976.04, cum(1972) 1.138e+10, cum(2002) 1.949e+18
+bow -0.50 OOM: crossover 1974.01, cum(1972) 3.112e+10, cum(2002) 2.104e+18
+bow -0.25 OOM: crossover 1973.05, cum(1972) 5.162e+10, cum(2002) 2.197e+18
+bow +0.00 OOM: crossover 1972.13, cum(1972) 8.573e+10, cum(2002) 2.301e+18
+bow +0.25 OOM: crossover 1971.26, cum(1972) 1.426e+11, cum(2002) 2.420e+18
+bow +0.50 OOM: crossover 1970.44, cum(1972) 2.374e+11, cum(2002) 2.557e+18
+bow +1.00 OOM: crossover 1968.97, cum(1972) 6.603e+11, cum(2002) 2.900e+18
+
+== 5. Same bow, but re-checking cumulative-to-2014 against Handy (a bow must not break the anchors) ==
+bow -1.00: cum(2014) 2.930e+21 (target 2.913e21)
+bow -0.50: cum(2014) 2.930e+21 (target 2.913e21)
+bow +0.00: cum(2014) 2.930e+21 (target 2.913e21)
+bow +0.50: cum(2014) 2.930e+21 (target 2.913e21)
+bow +1.00: cum(2014) 2.931e+21 (target 2.913e21)
