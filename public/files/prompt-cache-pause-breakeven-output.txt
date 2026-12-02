@@ -1,0 +1,41 @@
+== 1. Check the headline arithmetic ==
+Opus 5.5: write/input=1.25x  1h write/input=2.00x  read/input=0.05x  write/read=25x
+Sonnet 5.5: write/input=1.25x  1h write/input=2.00x  read/input=0.05x  write/read=25x
+Opus 5.5, 207,000 token prefix: warm read $0.041, rebuild at 5m write $1.035, extra $0.994
+Opus 5.5, 210,000 token prefix: warm read $0.042, rebuild at 5m write $1.050, extra $1.008
+Requesty's expected cost per 5-30 min pause: 0.81 x $1.06 = $0.86 (they report $0.86)
+Sonnet 5.5, 140,000 token prefix: write $0.35 (they report $0.35 median loss per miss)
+
+== 2. One 60-turn session, prefix grows 20k -> 207k tokens, Opus 5.5 ==
+k = pauses of 5-60 min per session, none longer than an hour
+  k  5m TTL $  1h TTL $  1h saves
+  0      2.36      2.98     -0.62
+  1      2.89      2.98     -0.08
+  2      3.43      2.98     +0.45
+  3      3.97      2.98     +0.99
+  4      4.50      2.98     +1.53
+  5      5.04      2.98     +2.06
+  6      5.58      2.98     +2.60
+  7      6.12      2.98     +3.14
+  8      6.65      2.98     +3.68
+break-even k (5m == 1h): 1.16 pauses per session
+
+== 3. Same, but some pauses run past an hour (both TTLs miss; 1h write costs more) ==
+Pauses placed at random turns, 20000 trials per cell, mean saving of 1h over 5m, Opus 5.5 ($/session)
+ k total   over60=0%  over60=25%  over60=50%  over60=75%
+       1       -0.09       -0.08       -0.08       -0.96
+       2       +0.45       +0.46       -0.42       -1.29
+       3       +1.00       +0.11       -0.76       -0.75
+       4       +1.53       +0.66       -0.21       -1.09
+       6       +2.61       +0.86       -0.01       -0.89
+       8       +3.68       +1.93       +0.18       -1.55
+
+== 4. Requesty's pauses-per-session table through the break-even ==
+15-60 min session    k= 1.1: 1h saves $-0.03 per 60-turn session if every pause is under an hour
+1-4 h session        k= 3.3: 1h saves $+1.15 per 60-turn session if every pause is under an hour
+4-24 h session       k= 5.9: 1h saves $+2.55 per 60-turn session if every pause is under an hour
+over 24 h session    k=13.9: 1h saves $+6.85 per 60-turn session if every pause is under an hour
+
+== 5. Keep-alive ping arithmetic (not tested against the API) ==
+rebuild at 5m write: $1.035; one warm-read ping: $0.041; pings to equal one rebuild: 25
+at one ping per 4.5 min that is 112 minutes of pause before rebuilding is cheaper

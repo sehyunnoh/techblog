@@ -1,0 +1,112 @@
+---
+title: "Claude's 5-minute cache: a break costs $1, 1-hour TTL pays off at 1.2 pauses"
+description: "Requesty says Claude's 5-minute prompt cache eats 23% of coding bills. I recomputed the arithmetic from list prices and found where the 1-hour option actually pays."
+pubDate: 2026-12-02
+tags: ['llm', 'cost-engineering', 'deep-dive']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+On December 1 a post from the LLM gateway company Requesty reached the Hacker News front page (403 points when I looked) with a number that makes a developer stop and look at their own bill: across 30 days of coding-agent traffic, 23.1% of the total Claude bill went to rebuilding prompt caches that had expired while the developer was away.[^1] On GPT models over the same window the share was 9.3%, and for pauses between 5 and 30 minutes the gap was 15.2% against 0.8%.
+
+I cannot check that traffic. It is Requesty's own data, and the post describes the method but does not publish the logs. What I can check is the arithmetic underneath it, because every dollar figure in the post follows from per-token prices that Anthropic publishes. And once the arithmetic is on the table there is a more practical question the post only gestures at: if the 5-minute timer hurts this much, when does Anthropic's 1-hour option actually save money?
+
+## What a prompt cache is, in one paragraph
+
+A coding agent resends the whole conversation on every turn: system prompt, tool definitions, every file it has read, every diff. Prompt caching lets the provider remember the processed form of that prefix, so the next request pays a small "read" price for the part it has seen before and full price only for what is new. The catch is that the memory expires. Anthropic's default lifetime is 5 minutes, refreshed for free each time the cached content is used, and measured from the start of the request that wrote or read it, not from the end of the response.[^2] If the next request arrives later than that, the prefix has to be written again.
+
+## Step one: do the headline numbers follow from list prices?
+
+The pricing page lists these Opus 5.5 rates per million tokens: $4 input, $5 for a 5-minute cache write, $8 for a 1-hour write, $0.20 for a cache read.[^3] Sonnet 5.5 is $2, $2.50, $4 and $0.10. That is a 1.25x write multiplier for the default TTL (time to live, the cache's lifetime), 2x for the 1-hour TTL, and 0.05x for a read on both models. A rewrite therefore costs 25 times a warm read.
+
+I plugged Requesty's example sizes into those prices.[^4]
+
+| Case | Warm read | Rebuild at 5m write | Requesty reports |
+|---|---|---|---|
+| Opus 5.5, 210,000-token prefix | $0.042 | $1.050 | $0.04 and $1.05 |
+| Opus 5.5, 207,000 tokens (their median at a miss) | $0.041 | $1.035 | $1.06 loss per miss |
+| Sonnet 5.5, 140,000 tokens | $0.014 | $0.350 | $0.35 loss per miss |
+
+They agree to the cent, apart from the Opus median ($1.035 from the median prompt size versus $1.06 reported, which is what you would expect when the average of products is not the product of averages). Their "expected cost per pause" of $0.86 is just 81% of $1.06, and I get the same $0.86. So the dollar side of the post is clean. What I cannot verify from here is the part that needs their logs: the 81% miss rate, the 30-day totals, and the GPT-6.1 Sol comparison, whose pricing and 30-minute cache I did not read from OpenAI's documentation.
+
+<Mermaid
+  caption="What decides the price of one turn after a pause. The 25x gap comes entirely from which branch you land on."
+  label="Flowchart. A new request arrives. If the time since the last request that touched the cache is under the TTL, the prefix is a cache read at 0.05 times input price and the timer resets. Otherwise the whole prefix is rewritten at 1.25 times input price for a 5 minute TTL or 2 times for a 1 hour TTL."
+  code={`
+flowchart TD
+  A["new request after a pause"] --> B{"gap since last request<br/>shorter than the TTL?"}
+  B -- yes --> C["cache read<br/>0.05x input price<br/>timer resets"]
+  B -- no --> D["whole prefix rewritten<br/>1.25x (5m) or 2x (1h)"]
+  D --> E["new cache entry,<br/>timer starts again"]
+`}
+/>
+
+## Step two: when does the 1-hour option pay?
+
+The obvious fix is to pay for the longer TTL. The price is a higher write: $8 per million tokens instead of $5, and it applies to every token you write, not only the ones after a pause. So 1-hour caching is a bet that you pause often enough, and not for too long, to earn that premium back.
+
+I modelled one session and kept it deliberately plain.[^4] It has 60 turns. The prefix grows linearly from 20,000 tokens to 207,000 (Requesty's median prompt at a miss). Each turn reads the old prefix and writes the new tokens. Then I insert k pauses of 5 to 60 minutes, evenly spaced. At a 5-minute TTL each pause rewrites the whole prefix at $5 per million. At a 1-hour TTL every write costs $8 but the pauses are warm reads. Only the cache side of the bill is modelled, not output tokens.
+
+<Chart
+  type="line"
+  caption="Cache cost of one 60-turn Opus 5.5 session, as the number of 5 to 60 minute pauses grows. The 1-hour line is flat because no pause is long enough to expire it. The lines cross between one and two pauses."
+  label="Line chart of session cache cost in dollars against pauses per session from 0 to 8. The 5 minute TTL line rises from 2.36 to 6.65 dollars. The 1 hour TTL line is flat at 2.98 dollars."
+  labels={[0, 1, 2, 3, 4, 5, 6, 7, 8]}
+  series={[
+    { name: '5-minute TTL', data: [2.36, 2.89, 3.43, 3.97, 4.50, 5.04, 5.58, 6.12, 6.65] },
+    { name: '1-hour TTL', data: [2.98, 2.98, 2.98, 2.98, 2.98, 2.98, 2.98, 2.98, 2.98] }
+  ]}
+  xTitle="Pauses of 5 to 60 minutes per session"
+  yTitle="Cache cost per session (USD)"
+  format="usd"
+  height={320}
+/>
+
+With no pauses at all, the 1-hour option costs 26% more ($2.98 against $2.36) for nothing. At one pause it is nearly a tie ($2.98 against $2.89). From the second pause on the 1-hour TTL wins, and each additional pause adds about $0.54 to the 5-minute bill. Interpolating between whole pauses puts the break-even at about 1.16 pauses per session.
+
+That lines up with a sentence in Anthropic's own docs, which say a 1-hour cache pays for itself after two cache reads (compared with not caching at all).[^2] My number is about a different comparison, 1-hour against 5-minute, and it is also small: roughly one pause.
+
+Requesty reports how often those pauses happen. Pauses longer than 5 minutes per session run at 1.1 for sessions of 15 to 60 minutes, 3.3 for 1 to 4 hours, 5.9 for 4 to 24 hours and 13.9 beyond that.[^1] Fed through my model, with every pause assumed to be under an hour, the 1-hour TTL is a wash for the shortest sessions (-$0.03), $1.15 per session at 3.3 pauses, $2.55 at 5.9, and $6.85 at 13.9. For anything that runs more than an hour or two, the longer TTL is the cheaper default under this model.
+
+## Where the model stops being kind to the 1-hour option
+
+Everything above assumed no pause is longer than an hour. That is the best case. A pause past an hour expires both caches, so you rebuild either way, and the rebuild at the 1-hour price ($8) is more expensive than at the default ($5).
+
+Requesty's table shows how much of the loss is out there. On Claude, breaks of 5 to 60 minutes account for 17.9 points of the 23.1% (8.0 + 3.5 + 3.8 + 2.6), and breaks over an hour for the other 5.2.[^1] That is a share of the bill lost, not a count of pauses, and long pauses carry bigger prefixes, so I cannot turn it into a clean fraction of pauses. I swept that fraction instead, placing pauses at random turns and averaging 20,000 sessions per cell.
+
+| Pauses per session | None over an hour | A quarter over | Half over | Three quarters over |
+|---|---|---|---|---|
+| 2 | +$0.45 | +$0.46 | -$0.42 | -$1.29 |
+| 4 | +$1.53 | +$0.66 | -$0.21 | -$1.09 |
+| 6 | +$2.61 | +$0.86 | -$0.01 | -$0.89 |
+| 8 | +$3.68 | +$1.93 | +$0.18 | -$1.55 |
+
+Positive means the 1-hour TTL saved money. The random placement makes the cells noisy (the rows are not smooth), but the pattern is robust. If a quarter of your pauses run past an hour, the 1-hour option still wins from two pauses a session. If half do, you need around six to eight pauses to get back to even. If most of your breaks are lunch and overnight, the longer TTL costs you more.
+
+## What else the arithmetic says
+
+One more number falls out of the same prices. A cache read is $0.041 on a 207,000-token prefix and a rebuild is $1.035, so 25 warm-read requests cost as much as one rebuild. A tool that sends a cheap request every 4.5 minutes during a pause keeps the 5-minute cache alive for about 112 minutes before rebuilding becomes the cheaper choice. I did not test this against the API, and it costs a request every few minutes plus the hit on rate limits, so treat it as a ceiling on the idea and not as advice. But it shows how lopsided the two prices are.
+
+## Trade-offs and caveats
+
+- I verified the prices and the per-pause dollar figures, not the 30-day totals. The 23.1% and the 81% miss rate depend on Requesty's logs, and Requesty is a company that sells an LLM gateway, so the post is also a pitch for fixing this problem. The arithmetic supports it. The scale of the effect I have to take on trust.
+- My session is a simple shape: linear growth, even spacing, no output tokens, no parallel sub-agents. Real agents often spawn subagents with their own caches, and output tokens are a large share of a real bill, so the percentage you would save is smaller than the savings on the cache line alone.
+- I did not check the GPT side. The claim that GPT-6.1 Sol has a 30-minute default cache is Requesty's, and I did not read OpenAI's pricing page, so I take no position on that comparison.
+- Tools choose the TTL for you. Requesty says Claude Code uses the 1-hour option on 2% to 10% of large writes on most routes and OpenCode on none.[^1] In many setups the setting is not yours to change.
+
+## Takeaways
+
+- The price gap is exact: on Opus 5.5 a rebuild after a pause is 25 times a warm read ($1.04 against $0.04 for a 207,000-token prefix). Requesty's per-pause dollar figures reproduce from the published prices.
+- In my single-session model, the 1-hour TTL breaks even against the 5-minute TTL at about 1.16 pauses per session, if the pauses are under an hour.
+- By Requesty's own pause rates, sessions longer than about an hour clear that bar easily. Short sessions do not, and for them the premium is a small loss.
+- Long pauses reverse the result. When half the breaks outlast an hour, you need roughly six to eight pauses per session to come out ahead.
+- Look at your own gaps before changing anything. The number that decides this is how many breaks in your sessions fall between 5 and 60 minutes, and your provider's usage logs can answer that better than any average.
+
+## References
+
+[^1]: Requesty, "Claude's 5-minute timer is 23% of your coding bill" (blog post, 1 December 2026), read 2 December 2026, including its pricing comparison, the pauses-per-session table and the pause-loss table by break length. https://www.requesty.ai/blog/claude-5-minute-prompt-cache (HN discussion: https://news.ycombinator.com/item?id=50717029)
+[^2]: Anthropic, "Prompt caching", Claude API documentation, read 2 December 2026, for the 5-minute default lifetime, the 1-hour option at 2x, the lifetime being measured from the start of the request, and the pays-off-after-N-reads statement. https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+[^3]: Anthropic, "Pricing", Claude API documentation, read 2 December 2026, for the per-model input, cache-write and cache-read rates quoted above. https://platform.claude.com/docs/en/about-claude/pricing
+[^4]: Recalculation script and its full output, run 2 December 2026. https://lleg.dev/files/prompt-cache-pause-breakeven.py and https://lleg.dev/files/prompt-cache-pause-breakeven-output.txt
