@@ -10,7 +10,7 @@ draft: false
 import Chart from '../../components/Chart.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
-[Part 5](/guides/llm-explained-05-tokens-embeddings-softmax) ended on a problem. An embedding gives every token one fixed vector, so "bank" means the same thing next to "river" as next to "interest rate". **Attention** is the step that fixes this. It lets each token's vector look at the other tokens' vectors and update itself using what it finds, so that the vector leaving the step reflects the context and not only the word. It is the part of the transformer the architecture is named for, and the part that makes it expensive.
+[Part 5](/guides/llm-explained-05-tokens-embeddings-softmax/) ended on a problem. An embedding gives every token one fixed vector, so "bank" means the same thing next to "river" as next to "interest rate". **Attention** is the step that fixes this. It lets each token's vector look at the other tokens' vectors and update itself using what it finds, so that the vector leaving the step reflects the context and not only the word. It is the part of the transformer the architecture is named for, and the part that makes it expensive.
 
 The matching video is 3Blue1Brown's chapter on attention.[^1] This text does not depend on it. Following the series' habit, I built the mechanism, tested it, and trained a miniature version to see whether the vocabulary of the next section describes anything real.
 
@@ -140,7 +140,7 @@ Scale that to GPT-3's own numbers. A 2,048-token window means 4,194,304 entries 
 
 ## Where this leads
 
-Attention moves information between tokens. It does not do much with that information once it arrives. Each token's vector now carries context, and the next step, the feed-forward block of [Part 7](/guides/llm-explained-07-mlp-facts), processes every vector independently. That block holds about two thirds of the parameters, and, as Part 7 explains, it is where the evidence points for where a model stores facts.
+Attention moves information between tokens. It does not do much with that information once it arrives. Each token's vector now carries context, and the next step, the feed-forward block of [Part 7](/guides/llm-explained-07-mlp-facts/), processes every vector independently. That block holds about two thirds of the parameters, and, as Part 7 explains, it is where the evidence points for where a model stores facts.
 
 ## References
 

@@ -11,7 +11,7 @@ import Mermaid from '../../components/Mermaid.astro';
 
 On September 7, Docker shipped version 0.42.0 of Sandboxes — the product that runs each AI coding agent in its own microVM instead of a container.[^1] The release notes list two critical fixes: CVE-2026-77179, CVSS 9.4, and CVE-2026-79994, CVSS 8.7.[^1] They were found independently, by two different security researchers, roughly three weeks apart, using unrelated techniques.[^2][^3] And they broke the isolation boundary in the exact same place: the one spot where a sandboxed agent is allowed to talk back to the host.
 
-[A previous post on this blog](/posts/six-agents-twenty-four-kilobytes) measured what container isolation actually costs a fleet of agents — and found that the bind mount making it *convenient* quietly hands the sharing back, 465 MB at a time. Docker Sandboxes is a different architecture, sold on exactly that weakness: a real hypervisor boundary, not a shared kernel with namespaces drawn around it. Two independently discovered bugs, patched in the same release, are a good test of whether the stronger boundary actually held where it mattered.
+[A previous post on this blog](/posts/six-agents-twenty-four-kilobytes/) measured what container isolation actually costs a fleet of agents — and found that the bind mount making it *convenient* quietly hands the sharing back, 465 MB at a time. Docker Sandboxes is a different architecture, sold on exactly that weakness: a real hypervisor boundary, not a shared kernel with namespaces drawn around it. Two independently discovered bugs, patched in the same release, are a good test of whether the stronger boundary actually held where it mattered.
 
 ## A microVM is not a container with better manners
 
@@ -129,7 +129,7 @@ Both bugs shipped fixed in 0.42.0 on the same day.[^1] But Docker's own hardenin
 
 **The patch has to reach you; it does not push itself.** Docker has not reported exploitation, and CISA's assessment lists none as of publication.[^1] But 0.42.0 fixing a critical, locally-exploitable VM escape only helps a machine that has actually pulled it — this ships as a developer-run CLI/runtime update, not a server-side SaaS patch applied for you. The gap between reserving a CVE (August 20) and shipping the fix (September 7) was about eighteen days;[^1][^2] the gap between your machine and that fix depends entirely on whether you updated.
 
-**The isolation layer changed; the shared-directory property didn't.** [The container post](/posts/six-agents-twenty-four-kilobytes) found that bind-mounting a project directory into a container hands back exactly the sharing the container's namespace wall was supposed to remove. virtio-fs sharing a directory into a microVM is the same trade at a different layer: whatever you deliberately share is, by construction, reachable from both sides. The hypervisor wall protects everything you didn't explicitly bridge. It was never going to protect the bridge itself.
+**The isolation layer changed; the shared-directory property didn't.** [The container post](/posts/six-agents-twenty-four-kilobytes/) found that bind-mounting a project directory into a container hands back exactly the sharing the container's namespace wall was supposed to remove. virtio-fs sharing a directory into a microVM is the same trade at a different layer: whatever you deliberately share is, by construction, reachable from both sides. The hypervisor wall protects everything you didn't explicitly bridge. It was never going to protect the bridge itself.
 
 ## Takeaways
 

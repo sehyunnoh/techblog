@@ -122,7 +122,7 @@ I do have one small measurement of the general idea. In an agent-memory experime
 
 You probably need an ontology, or at least a controlled vocabulary with some rules, when several teams or systems must agree on meaning, when you need facts derived from other facts (the mammals query), or when the same concept keeps getting modeled three different ways. Biology and medicine are the classic cases, I would say, because the vocabulary has to outlive any single database.
 
-You probably do not need one when one application owns its data, a schema and a tag list answer every question, and nobody needs inference. Building an ontology means agreeing on definitions, which is a human and political task before it is a technical one, and it needs maintenance for as long as the domain keeps changing. If you do build one, the practical tools and a measured comparison of the two common storage models are in [RDF vs Property Graphs, Step by Step](/guides/rdf-vs-property-graph-step-by-step).
+You probably do not need one when one application owns its data, a schema and a tag list answer every question, and nobody needs inference. Building an ontology means agreeing on definitions, which is a human and political task before it is a technical one, and it needs maintenance for as long as the domain keeps changing. If you do build one, the practical tools and a measured comparison of the two common storage models are in [RDF vs Property Graphs, Step by Step](/guides/rdf-vs-property-graph-step-by-step/).
 
 ## Takeaways
 
@@ -140,7 +140,7 @@ You probably do not need one when one application owns its data, a schema and a 
 [^4]: W3C, [RDF Schema 1.1](https://www.w3.org/TR/rdf-schema/), for the purpose statement and the definitions of `rdfs:subClassOf`, `rdfs:domain` and `rdfs:range`.
 [^5]: W3C, [SKOS Simple Knowledge Organization System Primer](https://www.w3.org/TR/skos-primer/), for SKOS as "an RDF vocabulary for representing semi-formal knowledge organization systems (KOSs)" such as thesauri, taxonomies and classification schemes.
 [^6]: Script: [ontology-demo.py](/files/ontology-demo.py), Python 3.12 standard library only, deterministic. The output above is its actual output, run on 2026-11-03.
-[^7]: My earlier measurement in [RDF vs Property Graphs, Step by Step](/guides/rdf-vs-property-graph-step-by-step): an RDFS closure computed with `owlrl` grew a 30,252-triple graph to 240,394 triples and took 42 seconds on one machine.
+[^7]: My earlier measurement in [RDF vs Property Graphs, Step by Step](/guides/rdf-vs-property-graph-step-by-step/): an RDFS closure computed with `owlrl` grew a 30,252-triple graph to 240,394 triples and took 42 seconds on one machine.
 [^8]: W3C, [OWL 2 Primer](https://www.w3.org/TR/owl2-primer/), section 4.8, for "a domain (or range) statement is not a constraint on the knowledge, but allows a reasoner to infer further knowledge" and the age example. Section 4.6 covers domain and range of object properties.
 [^9]: W3C, [OWL 2 Primer](https://www.w3.org/TR/owl2-primer/), section 4.3, for class disjointness.
 [^10]: W3C, [Shapes Constraint Language (SHACL)](https://www.w3.org/TR/shacl/), abstract.
@@ -148,4 +148,4 @@ You probably do not need one when one application owns its data, a schema and a 
 [^12]: Alliance of Genome Resources, [March 2026 GO Release (2026-03-25) Now Available](https://community.alliancegenome.org/t/march-2026-go-release-now-available/8648), for the release statistics. This is the release announcement, not the Gene Ontology's own statistics page, which I could not retrieve.
 [^13]: [schema.org documentation, Schemas](https://schema.org/docs/schemas.html), version 30.1 (2026-09-16), for the type and property counts.
 [^14]: [NVIDIA/auto-ontology](https://github.com/NVIDIA/auto-ontology), README, read 2026-11-03. It is Apache-2.0 licensed and states that it is not accepting external contributions.
-[^15]: My earlier post, [A Free Speaker Filter Matched an LLM-Built Fact Layer for Agent Memory](/posts/agent-memory-subject-scope-beats-fact-layer): 1,536 LoCoMo questions, 54.4% to 59.5% with subject tags, same gain from a speaker filter.
+[^15]: My earlier post, [A Free Speaker Filter Matched an LLM-Built Fact Layer for Agent Memory](/posts/agent-memory-subject-scope-beats-fact-layer/): 1,536 LoCoMo questions, 54.4% to 59.5% with subject tags, same gain from a speaker filter.

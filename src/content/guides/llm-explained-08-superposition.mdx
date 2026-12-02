@@ -9,7 +9,7 @@ draft: false
 
 import Chart from '../../components/Chart.astro';
 
-[Part 7](/guides/llm-explained-07-mlp-facts) left a puzzle. A block that stores one fact per neuron needs one direction per name and one direction per fact, but a space with 12,288 coordinates has only 12,288 mutually perpendicular directions, and models seem to know far more than that. The resolution is that directions do not need to be perfectly perpendicular, only nearly so, and that costs a little interference. This is the last part of the series, and after the measurements I put the whole thing back together.
+[Part 7](/guides/llm-explained-07-mlp-facts/) left a puzzle. A block that stores one fact per neuron needs one direction per name and one direction per fact, but a space with 12,288 coordinates has only 12,288 mutually perpendicular directions, and models seem to know far more than that. The resolution is that directions do not need to be perfectly perpendicular, only nearly so, and that costs a little interference. This is the last part of the series, and after the measurements I put the whole thing back together.
 
 The matching section is at the end of 3Blue1Brown's chapter on how LLMs might store facts, and the idea comes from a line of research on **superposition**.[^1] [^2] This text does not depend on the video.
 
@@ -114,13 +114,13 @@ If a model packs more features than dimensions, then a single neuron or directio
 
 | Part | Question | A number from the measurements |
 |---|---|---|
-| [1](/guides/llm-explained-01-next-word-and-neural-networks) | What is an LLM, and what is a neural network? | The digit network has 13,002 parameters, and with random values it answers "8" for 6 images in 10 |
-| [2](/guides/llm-explained-02-cost-and-gradient-descent) | How does it learn? | Cost fell from about 3.05 to 0.06; a step size of 30 froze it at exactly 1.000 |
-| [3](/guides/llm-explained-03-backpropagation) | How does it get the gradient? | Backpropagation was 25,000 to 35,000 times faster than nudging each parameter |
-| [4](/guides/llm-explained-04-training-in-practice) | What goes wrong in practice? | A deep sigmoid network stayed at 11.3%; ReLU reached 92.9% |
-| [5](/guides/llm-explained-05-tokens-embeddings-softmax) | How do text and probabilities connect to the vectors? | Directions in a count-based embedding space: 8 of 8 plurals scored higher |
-| [6](/guides/llm-explained-06-attention) | How do tokens use context? | A learned head solved a recall task at 100%; with uniform attention the ceiling was 45.3% |
-| [7](/guides/llm-explained-07-mlp-facts) | Where might facts live? | A block with 32 hidden neurons memorized 900 random facts |
+| [1](/guides/llm-explained-01-next-word-and-neural-networks/) | What is an LLM, and what is a neural network? | The digit network has 13,002 parameters, and with random values it answers "8" for 6 images in 10 |
+| [2](/guides/llm-explained-02-cost-and-gradient-descent/) | How does it learn? | Cost fell from about 3.05 to 0.06; a step size of 30 froze it at exactly 1.000 |
+| [3](/guides/llm-explained-03-backpropagation/) | How does it get the gradient? | Backpropagation was 25,000 to 35,000 times faster than nudging each parameter |
+| [4](/guides/llm-explained-04-training-in-practice/) | What goes wrong in practice? | A deep sigmoid network stayed at 11.3%; ReLU reached 92.9% |
+| [5](/guides/llm-explained-05-tokens-embeddings-softmax/) | How do text and probabilities connect to the vectors? | Directions in a count-based embedding space: 8 of 8 plurals scored higher |
+| [6](/guides/llm-explained-06-attention/) | How do tokens use context? | A learned head solved a recall task at 100%; with uniform attention the ceiling was 45.3% |
+| [7](/guides/llm-explained-07-mlp-facts/) | Where might facts live? | A block with 32 hidden neurons memorized 900 random facts |
 | 8 | How can there be more features than dimensions? | 3 active features among 10,000 were read back exactly 98.9% of the time in 100 dimensions |
 
 And the GPT-3 ledger, which the series built a piece at a time: 0.7% for embeddings, 33.1% for attention and 66.3% for the feed-forward blocks, totalling 175.19 billion by arithmetic against the advertised 175 billion.

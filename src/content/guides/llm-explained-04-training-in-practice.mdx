@@ -9,7 +9,7 @@ draft: false
 
 import Chart from '../../components/Chart.astro';
 
-[Part 3](/guides/llm-explained-03-backpropagation) finished the learning loop: forward pass, cost, backward pass, a small step, repeated over mini-batches. This part runs that loop on real data and tests four things people say about it. Two of them held up. One I had expected to confirm and it did not, at least not in the form I expected, and that is the first section.
+[Part 3](/guides/llm-explained-03-backpropagation/) finished the learning loop: forward pass, cost, backward pass, a small step, repeated over mini-batches. This part runs that loop on real data and tests four things people say about it. Two of them held up. One I had expected to confirm and it did not, at least not in the form I expected, and that is the first section.
 
 Where a result went against my plan I changed the plan and say so. The matching 3Blue1Brown material for the last two sections is the gradient descent chapter.[^1]
 
@@ -105,7 +105,7 @@ Capacity alone does not explain why a trained network works on new data, because
 
 ## Where this leads
 
-That finishes the neural-network half of the story. Everything that follows is built from these parts: weights, layers of matrix multiplications, activation functions, a cost, and a gradient pushed backward through all of it. [Part 5](/guides/llm-explained-05-tokens-embeddings-softmax) starts on the transformer, with the first and last steps of the pipeline: how text becomes numbers, and how numbers become next-word probabilities, with the softmax that this part kept leaning on.
+That finishes the neural-network half of the story. Everything that follows is built from these parts: weights, layers of matrix multiplications, activation functions, a cost, and a gradient pushed backward through all of it. [Part 5](/guides/llm-explained-05-tokens-embeddings-softmax/) starts on the transformer, with the first and last steps of the pipeline: how text becomes numbers, and how numbers become next-word probabilities, with the softmax that this part kept leaning on.
 
 ## References
 

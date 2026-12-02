@@ -16,7 +16,7 @@ Only one of the ten survived. Check the ref afterward and it points to whichever
 
 That's the actual result behind this post, and it's relevant right now because of a tool that hit GeekNews this week: [`max-sixty/worktrunk`](https://github.com/max-sixty/worktrunk), a CLI for running several coding agents in parallel git worktrees. It's four months old, past 8,400 stars, and its signature command, `wt merge`, does precisely the operation that produced the race above: it folds a finished agent's branch into a trunk branch from a worktree that never checked that branch out.[^1]
 
-[A previous post on this blog](/posts/agent-fleet-shares-one-git) measured what `git worktree` actually isolates and found the boundary holds for the files an agent's own worktree owns: a private index, a private `HEAD`, a private staging area. Agents commit in parallel without touching each other's work, and the numbers below confirm that again. What that post didn't cover is the step after committing: folding several agents' branches back into one. That's a different operation, with a different failure mode, and it's the one worktrunk automates.
+[A previous post on this blog](/posts/agent-fleet-shares-one-git/) measured what `git worktree` actually isolates and found the boundary holds for the files an agent's own worktree owns: a private index, a private `HEAD`, a private staging area. Agents commit in parallel without touching each other's work, and the numbers below confirm that again. What that post didn't cover is the step after committing: folding several agents' branches back into one. That's a different operation, with a different failure mode, and it's the one worktrunk automates.
 
 ## Separate branches really are safe to commit to
 

@@ -15,7 +15,7 @@ I asked a subagent to run one command. `wc -w` on a single file. It reported bac
 
 Nothing went wrong. That is the floor.
 
-The two previous posts in this series measured what it costs to give a fleet of coding agents their own workspace: [132 ms for a `git worktree`](/posts/agent-fleet-shares-one-git), [48 seconds once and 4.1 kB per agent for a container](/posts/six-agents-twenty-four-kilobytes). Both answered *how do you isolate them*. Neither answered the question that actually decides whether to run a fleet at all: what does the isolation cost in the only currency an agent spends, and what do you get back for it.
+The two previous posts in this series measured what it costs to give a fleet of coding agents their own workspace: [132 ms for a `git worktree`](/posts/agent-fleet-shares-one-git/), [48 seconds once and 4.1 kB per agent for a container](/posts/six-agents-twenty-four-kilobytes/). Both answered *how do you isolate them*. Neither answered the question that actually decides whether to run a fleet at all: what does the isolation cost in the only currency an agent spends, and what do you get back for it.
 
 ## Two published positions, and the rule that reconciles them
 
@@ -105,7 +105,7 @@ Three data points fix the curve. One file cost 34,172 tokens. Two files cost 34,
 
 Nine extra files added 1,192 tokens. **132 tokens per file.** Extrapolate back to zero files and the agent still costs **34,040 tokens** — a fixed charge for existing, 258 times the cost of the work it was sent to do.
 
-> **Correction, 2026-09-20.** Zero *files* is not zero *work*: every run in this section still made one tool call. Measured directly at zero tool calls, the boot is **31,484 tokens** and the first tool-calling turn is **2,688**. The 34,040 above is boot plus one turn. [The follow-up post](/posts/agent-identity-costs-104-tokens) decomposes the 31,484 and finds that almost none of it is the agent.
+> **Correction, 2026-09-20.** Zero *files* is not zero *work*: every run in this section still made one tool call. Measured directly at zero tool calls, the boot is **31,484 tokens** and the first tool-calling turn is **2,688**. The 34,040 above is boot plus one turn. [The follow-up post](/posts/agent-identity-costs-104-tokens/) decomposes the 31,484 and finds that almost none of it is the agent.
 
 This is the whole multiplier, and it makes the published bands predictable rather than mysterious. Fan-out does not divide the work; it divides the *marginal* cost and multiplies the *fixed* one. So the token multiplier for splitting a job across N agents is bounded above by N, and it approaches N exactly as the per-shard work shrinks toward nothing. My shards did almost nothing, so I measured 4.85 out of a possible 5.00.
 
@@ -141,7 +141,7 @@ Only the last of those changes with the agent type, so that is the one to vary. 
 
 **16,080 tokens.** Less than half, for a task that called one tool.
 
-Tool definitions are resident context — they are sent with the request whether or not the model uses them, which is [the same mechanism that makes a long conversation expensive](/posts/agent-resends-the-whole-conversation). A subagent is a fresh context window, so it pays for the entire toolbox on turn one, and it pays again on every turn after that. Fan out to five and you have bought five copies of nine tools nobody called.
+Tool definitions are resident context — they are sent with the request whether or not the model uses them, which is [the same mechanism that makes a long conversation expensive](/posts/agent-resends-the-whole-conversation/). A subagent is a fresh context window, so it pays for the entire toolbox on turn one, and it pays again on every turn after that. Fan out to five and you have bought five copies of nine tools nobody called.
 
 This is the one lever in the whole system that costs nothing to pull. Picking the narrower agent type for a read-only shard cut the run by 53% and changed neither the answer nor the wall clock in any way I could measure.
 

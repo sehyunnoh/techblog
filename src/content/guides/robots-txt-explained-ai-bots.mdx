@@ -17,7 +17,7 @@ The rules come from RFC 9309, the standard published in September 2022.[^1] I wi
 
 The standard says so in its introduction: "These rules are not a form of access authorization."[^1] The file is a request. A well-behaved crawler reads it and follows it. A badly behaved one never opens it, and nothing in the protocol stops that. Its security section goes further and warns that listing a path in the file "exposes them publicly and thus makes the paths discoverable."[^1] If a page must stay private, put a login in front of it.
 
-The gap between what a file says and what servers actually do is measured in [this post](/posts/robots-txt-allowed-ai-requests-servers-blocked): on 39 sites, servers refused 29% of the AI requests the file allowed.
+The gap between what a file says and what servers actually do is measured in [this post](/posts/robots-txt-allowed-ai-requests-servers-blocked/): on 39 sites, servers refused 29% of the AI requests the file allowed.
 
 ## Anatomy of the file
 
@@ -132,7 +132,7 @@ A practical habit that follows from this: after you change the file, fetch it th
 
 [^1]: [RFC 9309, Robots Exclusion Protocol](https://www.rfc-editor.org/rfc/rfc9309.html), IETF, September 2022. Sections 2.2 (syntax, group and rule selection, special characters), 2.3 (access results for 4xx, 5xx and redirects), 2.4 (24 hour cache), 2.5 (500 KiB limit) and 3 (security considerations). I read the plain text version on 2026-10-19.
 [^2]: Measured 2026-10-19 with Python 3.12.10 on Windows. Ten test files and URLs, each run through `urllib.robotparser` and through a matcher written from RFC 9309 section 2.2: [robots-rfc9309-match.py](/files/robots-rfc9309-match.py). Newer Python versions may behave differently; I tested only this one.
-[^3]: Counts from the 61 `robots.txt` files (of 66 sites) that downloaded with readable rules during the measurement described in [the robots.txt post](/posts/robots-txt-allowed-ai-requests-servers-blocked), 2026-10-19. A wildcard means a `*` inside an Allow or Disallow pattern. "Naming a bot" means a `User-agent` line with that exact name.
+[^3]: Counts from the 61 `robots.txt` files (of 66 sites) that downloaded with readable rules during the measurement described in [the robots.txt post](/posts/robots-txt-allowed-ai-requests-servers-blocked/), 2026-10-19. A wildcard means a `*` inside an Allow or Disallow pattern. "Naming a bot" means a `User-agent` line with that exact name.
 [^4]: [google/robotstxt](https://github.com/google/robotstxt), Google's robots.txt parser and matcher as a C++ library, Apache-2.0. Described on its repository page as Google's parser and matcher.
 [^5]: OpenAI, [Overview of OpenAI crawlers](https://developers.openai.com/api/docs/bots), read 2026-10-19. Purposes of GPTBot, OAI-SearchBot and ChatGPT-User, the "robots.txt rules may not apply" statement, and published IP lists.
 [^6]: Anthropic, [Does Anthropic crawl data from the web, and how can site owners block the crawler?](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), read 2026-10-19. ClaudeBot, Claude-User and Claude-SearchBot purposes, the statement that its bots honor robots.txt, the published IP list, and the note that IP blocking may not give a reliable opt-out.

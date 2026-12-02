@@ -12,7 +12,7 @@ import Mermaid from '../../components/Mermaid.astro';
 
 Six containers, each with its own fully isolated 465 MB dependency tree, added **24.6 kB** of disk between them.
 
-That is not a typo, and it is the number that makes the whole argument. In [the previous post](/posts/agent-fleet-shares-one-git) I measured what `git worktree` gives a fleet of coding agents: 44 tracked files isolated in 132 ms, and 23,199 gitignored ones left out in the cold. The escape hatch every ADE offers for that gap — symlink `node_modules` from the primary checkout — is not isolation at all, and its own source says so.
+That is not a typo, and it is the number that makes the whole argument. In [the previous post](/posts/agent-fleet-shares-one-git/) I measured what `git worktree` gives a fleet of coding agents: 44 tracked files isolated in 132 ms, and 23,199 gitignored ones left out in the cold. The escape hatch every ADE offers for that gap — symlink `node_modules` from the primary checkout — is not isolation at all, and its own source says so.
 
 That post ended by pointing at the container and never priced it. This one does.
 

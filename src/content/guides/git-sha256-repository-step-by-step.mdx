@@ -11,7 +11,7 @@ import Mermaid from '../../components/Mermaid.astro';
 
 Git identifies every commit, file and folder by a hash, a fixed-length fingerprint of its contents. Since the beginning that hash has been SHA-1, and Git's own plans for version 3.0 say the default will switch to SHA-256.[^1] You can use SHA-256 today. This guide shows how to create a repository that uses it, how to move an existing history into one, and what stops working when a SHA-256 repository meets anything that still speaks SHA-1.
 
-Why you might want this is a separate question, and I covered it in [an earlier post on SHA-1 collisions](/posts/sha1-collision-vs-second-preimage). Short version: the attacks that broke SHA-1 do not let someone forge a commit you already trust, so migrating is not urgent for most projects. This page is only about how.
+Why you might want this is a separate question, and I covered it in [an earlier post on SHA-1 collisions](/posts/sha1-collision-vs-second-preimage/). Short version: the attacks that broke SHA-1 do not let someone forge a commit you already trust, so migrating is not urgent for most projects. This page is only about how.
 
 Everything below was run on Git 2.55.0 (Windows build) in throwaway repositories on 2026-10-10. Where I did not test something, the text says so.[^7]
 

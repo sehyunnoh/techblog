@@ -14,7 +14,7 @@ DeepSeek published a paper this week describing the infrastructure that runs san
 
 The number that does is smaller and stranger: across a one-week production sample, the median container-based sandbox was built from an image combination reused by only **3** other sandboxes.[^1] Not 3,000. Three. At a company running millions of these a day, most of what gets built gets built once.
 
-[A previous post on this blog](/posts/six-agents-twenty-four-kilobytes) measured what six containers cost when they share a dependency layer: 24.6 kB of marginal disk for isolation that would otherwise cost 465 MB each. That measurement assumed reuse was the norm and cheap once you had it. DSec's numbers describe the opposite regime: reuse that barely happens, at a scale where "barely" is still tens of thousands of distinct combinations a week. The fix isn't a bigger cache. It's not needing one.
+[A previous post on this blog](/posts/six-agents-twenty-four-kilobytes/) measured what six containers cost when they share a dependency layer: 24.6 kB of marginal disk for isolation that would otherwise cost 465 MB each. That measurement assumed reuse was the norm and cheap once you had it. DSec's numbers describe the opposite regime: reuse that barely happens, at a scale where "barely" is still tens of thousands of distinct combinations a week. The fix isn't a bigger cache. It's not needing one.
 
 ## Why one image per task doesn't work
 
@@ -103,7 +103,7 @@ Idle sandboxes still need their memory back during a preemption, so DSec pauses 
 
 **Splitting one image into three independently versioned layers is also splitting one compatibility surface into three.** A monolithic image can only ever be exactly as broken as itself; a base image, a workspace, and a toolkit that are versioned and upgraded independently can now combine into a version pairing nobody tested. The paper reports the complexity win in build cost; it doesn't dwell on the compatibility-matrix cost that independence introduces on the other side of the ledger.
 
-**This is the disciplined version of a shortcut this blog has already flagged as a trap.** [The container-cost post](/posts/six-agents-twenty-four-kilobytes) found that bind-mounting a shared `node_modules` directory for convenience quietly handed sharing back to a set of containers meant to be isolated, at 465 MB a container. DSec's read-only, versioned EROFS layers are the same idea, a shared dependency layer across many sandboxes, done in a way that can't accidentally become a write-back path: the layer is read-only by construction, and the one thing every sandbox can write to is a private top layer nothing else ever mounts.
+**This is the disciplined version of a shortcut this blog has already flagged as a trap.** [The container-cost post](/posts/six-agents-twenty-four-kilobytes/) found that bind-mounting a shared `node_modules` directory for convenience quietly handed sharing back to a set of containers meant to be isolated, at 465 MB a container. DSec's read-only, versioned EROFS layers are the same idea, a shared dependency layer across many sandboxes, done in a way that can't accidentally become a write-back path: the layer is read-only by construction, and the one thing every sandbox can write to is a private top layer nothing else ever mounts.
 
 ## Takeaways
 

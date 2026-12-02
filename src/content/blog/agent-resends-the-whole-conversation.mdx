@@ -18,7 +18,7 @@ The Messages API is stateless. There is no session on the server holding your co
 
 This post is about where those tokens actually sit, and about the three server-side mechanisms that attack them. They do genuinely different things, and the most interesting result below is that one of them, left at its defaults, made a realistic workload **75% more expensive**.
 
-I covered how prompt caching works mechanically in [an earlier post on prefill and decode](/posts/llm-inference-two-machines) — prefix hashing, breakpoints, the 1.25× write premium. This one assumes that and looks at what happens across turns.
+I covered how prompt caching works mechanically in [an earlier post on prefill and decode](/posts/llm-inference-two-machines/) — prefix hashing, breakpoints, the 1.25× write premium. This one assumes that and looks at what happens across turns.
 
 ## What one request actually contains
 

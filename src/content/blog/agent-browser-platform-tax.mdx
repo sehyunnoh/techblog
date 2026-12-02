@@ -10,7 +10,7 @@ import Figure from '../../components/Figure.astro';
 import Chart from '../../components/Chart.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
-[The first post in this series](/posts/browser-agent-same-origin-policy) sorted agentic browsers by what they can reach — restricted interface, browser-use agent, extension with all-domains access — and found that capability and isolation move in opposite directions. That axis says nothing about a different question: what does it cost to actually *ship* one of these things on a second operating system?
+[The first post in this series](/posts/browser-agent-same-origin-policy/) sorted agentic browsers by what they can reach — restricted interface, browser-use agent, extension with all-domains access — and found that capability and isolation move in opposite directions. That axis says nothing about a different question: what does it cost to actually *ship* one of these things on a second operating system?
 
 Sort the same browsers by how the software reaches you instead of by what it can see, and a different, much more mechanical fault line appears. Two of the three packaging types ride on a browser that was already cross-platform, so a second OS costs them close to nothing. The third has to build a native application per operating system, and the bill for that shows up as real, dated evidence — one company paid it in 83 days, one paid it on day one, and one didn't pay it at all. It shut its browser down instead, 292 days after launch, having never left macOS.
 

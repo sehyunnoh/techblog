@@ -9,7 +9,7 @@ draft: false
 
 import Mermaid from '../../components/Mermaid.astro';
 
-[Part 1](/guides/linux-tcp-uaf-explained-01-handshake-and-request-sockets) ended with a question: if one CPU frees a block of memory while another is still reading it, what keeps that from being a crash or worse? For a large part of the Linux kernel the answer is a mechanism called **RCU**, read-copy-update. The fix for CVE-2026-98432 is a change from one free function to another, and this guide explains why that difference matters.
+[Part 1](/guides/linux-tcp-uaf-explained-01-handshake-and-request-sockets/) ended with a question: if one CPU frees a block of memory while another is still reading it, what keeps that from being a crash or worse? For a large part of the Linux kernel the answer is a mechanism called **RCU**, read-copy-update. The fix for CVE-2026-98432 is a change from one free function to another, and this guide explains why that difference matters.
 
 ## The problem RCU solves
 
@@ -68,7 +68,7 @@ This is worth saying because "just use RCU" can sound like a universal answer. I
 
 A use-after-free like this one is not a failure of a missing lock around the data. It is a mismatch between how readers protect themselves and how a writer reclaims memory. The cure is to make the writer wait for the readers who are already doing the right thing.
 
-[Part 3](/guides/linux-tcp-uaf-explained-03-the-bug-and-what-to-do) puts the pieces together: the exact race, the timeline, the severity scores that disagree, and how to check whether a machine is covered.
+[Part 3](/guides/linux-tcp-uaf-explained-03-the-bug-and-what-to-do/) puts the pieces together: the exact race, the timeline, the severity scores that disagree, and how to check whether a machine is covered.
 
 ## Method
 

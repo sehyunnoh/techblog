@@ -31,14 +31,14 @@ Read them in order the first time. Each part is written to stand alone when you 
 
 | Part | You will learn | What I measured |
 |---|---|---|
-| [1. A Next-Word Function and the Neural Network Inside It](/guides/llm-explained-01-next-word-and-neural-networks) | An LLM is a function from text to next-word probabilities; a neuron is a weighted sum | A counting model that generates text, and 13,002 parameters scoring at chance |
-| [2. How a Network Learns](/guides/llm-explained-02-cost-and-gradient-descent) | Cost, gradient descent, the learning rate | Cost and accuracy curves from five starts; a learning-rate sweep that ends at exactly 1.000 |
-| [3. Backpropagation and Mini-Batches](/guides/llm-explained-03-backpropagation) | How all gradients come from one backward pass | Backprop against brute force (25,000 to 35,000 times faster); mini-batch size against progress |
-| [4. Training in Practice](/guides/llm-explained-04-training-in-practice) | ReLU, vanishing gradients, overconfidence, memorization | Eight-layer sigmoid versus ReLU; noise images read as digits; shuffled labels |
-| [5. Embeddings, Softmax and Temperature](/guides/llm-explained-05-tokens-embeddings-softmax) | The two ends of a transformer | Directions in an embedding space; temperature on a real distribution; softmax overflow |
-| [6. Attention](/guides/llm-explained-06-attention) | Query, key, value, the mask, the n-squared cost | A hand-written backward pass that trains one head to 100% |
-| [7. The MLP Block](/guides/llm-explained-07-mlp-facts) | A feed-forward block as a table of if-then rules | A ReLU AND gate; how many neurons memorize 900 facts; the full GPT-3 parameter ledger |
-| [8. Superposition](/guides/llm-explained-08-superposition) | Why more features than dimensions can fit | The Welch bound against real vectors; reading features back from a sum; a 5-dimensional autoencoder |
+| [1. A Next-Word Function and the Neural Network Inside It](/guides/llm-explained-01-next-word-and-neural-networks/) | An LLM is a function from text to next-word probabilities; a neuron is a weighted sum | A counting model that generates text, and 13,002 parameters scoring at chance |
+| [2. How a Network Learns](/guides/llm-explained-02-cost-and-gradient-descent/) | Cost, gradient descent, the learning rate | Cost and accuracy curves from five starts; a learning-rate sweep that ends at exactly 1.000 |
+| [3. Backpropagation and Mini-Batches](/guides/llm-explained-03-backpropagation/) | How all gradients come from one backward pass | Backprop against brute force (25,000 to 35,000 times faster); mini-batch size against progress |
+| [4. Training in Practice](/guides/llm-explained-04-training-in-practice/) | ReLU, vanishing gradients, overconfidence, memorization | Eight-layer sigmoid versus ReLU; noise images read as digits; shuffled labels |
+| [5. Embeddings, Softmax and Temperature](/guides/llm-explained-05-tokens-embeddings-softmax/) | The two ends of a transformer | Directions in an embedding space; temperature on a real distribution; softmax overflow |
+| [6. Attention](/guides/llm-explained-06-attention/) | Query, key, value, the mask, the n-squared cost | A hand-written backward pass that trains one head to 100% |
+| [7. The MLP Block](/guides/llm-explained-07-mlp-facts/) | A feed-forward block as a table of if-then rules | A ReLU AND gate; how many neurons memorize 900 facts; the full GPT-3 parameter ledger |
+| [8. Superposition](/guides/llm-explained-08-superposition/) | Why more features than dimensions can fit | The Welch bound against real vectors; reading features back from a sum; a 5-dimensional autoencoder |
 
 ## What the numbers add up to
 
@@ -55,16 +55,16 @@ Two thirds of the model is the block that part 7 describes as a table of rules, 
 
 ## Four things that did not go the way I expected
 
-- **ReLU lost to sigmoid at first.** On the shallow digit network, ReLU hidden neurons scored 85.5% against sigmoid's 94.4% until I paired them with a cross-entropy cost, where they became the best of four combinations. Dead neurons were not the cause. ([Part 4](/guides/llm-explained-04-training-in-practice))
-- **Almost-perpendicular has a hard limit.** In 100 dimensions, at most about 103 vectors can sit within 1 degree of perpendicular to each other, and no optimizer can fix the typical pair, which stays about 5.6 degrees off. ([Part 8](/guides/llm-explained-08-superposition))
-- **A trained attention head was untidy.** It solved its task perfectly while putting nearly half its weight on the query position itself. ([Part 6](/guides/llm-explained-06-attention))
-- **Trained feed-forward neurons were not sparse.** In the hand-built block, at most 1 neuron in 12 was on. In the trained blocks, 40% to 50% were. ([Part 7](/guides/llm-explained-07-mlp-facts))
+- **ReLU lost to sigmoid at first.** On the shallow digit network, ReLU hidden neurons scored 85.5% against sigmoid's 94.4% until I paired them with a cross-entropy cost, where they became the best of four combinations. Dead neurons were not the cause. ([Part 4](/guides/llm-explained-04-training-in-practice/))
+- **Almost-perpendicular has a hard limit.** In 100 dimensions, at most about 103 vectors can sit within 1 degree of perpendicular to each other, and no optimizer can fix the typical pair, which stays about 5.6 degrees off. ([Part 8](/guides/llm-explained-08-superposition/))
+- **A trained attention head was untidy.** It solved its task perfectly while putting nearly half its weight on the query position itself. ([Part 6](/guides/llm-explained-06-attention/))
+- **Trained feed-forward neurons were not sparse.** In the hand-built block, at most 1 neuron in 12 was on. In the trained blocks, 40% to 50% were. ([Part 7](/guides/llm-explained-07-mlp-facts/))
 
 ## What this series did not do
 
 No part measured the weights of a real transformer. I could not download any on the machine I used, so every statement about GPT-3 or similar models is arithmetic from a published table or a cited paper, never an inspection. The embeddings in part 5 are count-based, from the text8 corpus, not a neural model's. The networks are small, each result is mostly one random start, and the guides repeat these limits where they matter. Treat the experiments as demonstrations of mechanisms.
 
-For the inference side of the story, which is what happens between pressing send and reading the first word, there is a separate guide with timing measurements: [How an LLM Answers One Prompt](/guides/how-an-llm-answers-one-prompt).
+For the inference side of the story, which is what happens between pressing send and reading the first word, there is a separate guide with timing measurements: [How an LLM Answers One Prompt](/guides/how-an-llm-answers-one-prompt/).
 
 ## Rerunning everything
 

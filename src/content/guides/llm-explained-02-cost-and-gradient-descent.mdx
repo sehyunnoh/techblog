@@ -10,7 +10,7 @@ draft: false
 import Chart from '../../components/Chart.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
-[Part 1](/guides/llm-explained-01-next-word-and-neural-networks) ended with a network of 13,002 parameters that, with random values, scores at chance on handwritten digits. Nobody sets 13,002 numbers by hand, so this part is about how a computer finds good ones. The method is short enough to state in one sentence: measure how wrong the network is with a single number, then change every parameter slightly in whichever direction lowers that number, and repeat. The rest of this guide takes that sentence apart and measures each piece.
+[Part 1](/guides/llm-explained-01-next-word-and-neural-networks/) ended with a network of 13,002 parameters that, with random values, scores at chance on handwritten digits. Nobody sets 13,002 numbers by hand, so this part is about how a computer finds good ones. The method is short enough to state in one sentence: measure how wrong the network is with a single number, then change every parameter slightly in whichever direction lowers that number, and repeat. The rest of this guide takes that sentence apart and measures each piece.
 
 The matching video is 3Blue1Brown's chapter on gradient descent.[^1] This text does not depend on it.
 
@@ -144,7 +144,7 @@ The practical lesson is that there is a wide usable range (3 and 10 behave alike
 
 ## Where this leads
 
-The procedure needs one ingredient that this part treated as given: the gradient of the cost with respect to all 13,002 parameters. Computing it by nudging each parameter in turn means 13,002 runs of the network per step. Backpropagation gets the same list from roughly one extra pass. [Part 3](/guides/llm-explained-03-backpropagation) explains how, and measures the saving.
+The procedure needs one ingredient that this part treated as given: the gradient of the cost with respect to all 13,002 parameters. Computing it by nudging each parameter in turn means 13,002 runs of the network per step. Backpropagation gets the same list from roughly one extra pass. [Part 3](/guides/llm-explained-03-backpropagation/) explains how, and measures the saving.
 
 ## References
 

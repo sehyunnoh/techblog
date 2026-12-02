@@ -10,7 +10,7 @@ draft: false
 import Chart from '../../components/Chart.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
-[Part 2](/guides/llm-explained-02-cost-and-gradient-descent) took one ingredient as given: the gradient, a list with one number per parameter saying how much the cost would change if that parameter moved. This part is about getting that list. It is the algorithm called **backpropagation**, and it is what makes training a network with billions of parameters possible at all. The second half covers the other shortcut every real training run takes, the **mini-batch**.
+[Part 2](/guides/llm-explained-02-cost-and-gradient-descent/) took one ingredient as given: the gradient, a list with one number per parameter saying how much the cost would change if that parameter moved. This part is about getting that list. It is the algorithm called **backpropagation**, and it is what makes training a network with billions of parameters possible at all. The second half covers the other shortcut every real training run takes, the **mini-batch**.
 
 The matching videos are 3Blue1Brown's two backpropagation chapters, one intuitive and one with the calculus.[^1] This text stands without them.
 
@@ -138,7 +138,7 @@ So the picture to keep is that a step does not need to be accurate, it needs to 
 
 ## Where this leads
 
-The network can now learn, and the learning loop is complete: forward, cost, backward, small step, repeat over mini-batches. [Part 4](/guides/llm-explained-04-training-in-practice) runs it for real and asks what comes out. Sigmoid against ReLU, how it behaves on something that is not a digit, and what the network does when you scramble the labels.
+The network can now learn, and the learning loop is complete: forward, cost, backward, small step, repeat over mini-batches. [Part 4](/guides/llm-explained-04-training-in-practice/) runs it for real and asks what comes out. Sigmoid against ReLU, how it behaves on something that is not a digit, and what the network does when you scramble the labels.
 
 ## References
 

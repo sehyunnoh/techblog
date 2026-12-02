@@ -10,7 +10,20 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
  */
 export function withBase(path = '/'): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${BASE}${normalized}` || '/';
+  return `${BASE}${withTrailingSlash(normalized)}` || '/';
+}
+
+/**
+ * Every built page is a directory URL (dist/foo/index.html), so the form
+ * without a trailing slash is a redirect. Linking to the redirecting form
+ * made Search Console report dozens of "Page with redirect" URLs, so page
+ * paths get their slash here. Files (a dot in the last segment) and paths
+ * carrying a query string or hash are left alone.
+ */
+function withTrailingSlash(path: string): string {
+  if (/[?#]/.test(path) || path.endsWith('/')) return path;
+  const last = path.slice(path.lastIndexOf('/') + 1);
+  return last.includes('.') ? path : `${path}/`;
 }
 
 /** Absolute URL, for canonical links, Open Graph tags and the RSS feed. */

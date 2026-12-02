@@ -36,7 +36,7 @@ Aside is also a Chromium-based desktop browser, but it ships with an agent. Its 
 
 So an outside agent (say, Claude Code) has a choice that does not exist in ego lite: delegate the whole task to Aside's agent, or use Aside only as a remote-controlled browser. The CLI guide recommends `exec` for most tasks and `repl` only when you need to look at the screenshot and DOM yourself.[^4]
 
-Windows support is real but newer than macOS. The changelog shows macOS first (v1.0.225.1, February 2026) and Windows in v1.0.914.1, whose entry reads "Aside is now officially available on Windows!"[^5] I covered that gap in [a post on the cost of standalone browsers](/posts/agent-browser-platform-tax). On my machine: Aside app 1.0.1022.1 and CLI 1.26.916.1741.
+Windows support is real but newer than macOS. The changelog shows macOS first (v1.0.225.1, February 2026) and Windows in v1.0.914.1, whose entry reads "Aside is now officially available on Windows!"[^5] I covered that gap in [a post on the cost of standalone browsers](/posts/agent-browser-platform-tax/). On my machine: Aside app 1.0.1022.1 and CLI 1.26.916.1741.
 
 <Mermaid
   caption="Who runs the agent loop. In ego lite the model lives in your own agent and the browser is a tool. In Aside you can do the same through the REPL, or hand the whole task to the agent inside the browser."

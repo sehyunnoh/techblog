@@ -12,7 +12,7 @@ import Mermaid from '../../components/Mermaid.astro';
 
 A normal `git clone` downloads every version of every file the repository has ever had. For a small project that is fine. For a big one it can be the slowest step of your build, and a few git features exist to avoid it. They are easy to turn on and easy to misread, because each one removes a different thing, and some of them move the cost to a later command that you do not expect to be slow.
 
-This guide walks through them in the order you would use them: clone a slice, look at what you got, fetch more when you need it, and see which commands get expensive. Every command was run on `rust-lang/rust`, which has 63,674 tracked paths and more than 340,000 commits, using git 2.55.0 on Windows 11.[^1] Each step lists the time and how much the object store (`.git/objects`) grew. I also wrote a [separate post](/posts/git-naive-fetch-600-pb-vs-stock-git) with the whole-clone comparison. This page is about doing it by hand and what surprised me along the way.
+This guide walks through them in the order you would use them: clone a slice, look at what you got, fetch more when you need it, and see which commands get expensive. Every command was run on `rust-lang/rust`, which has 63,674 tracked paths and more than 340,000 commits, using git 2.55.0 on Windows 11.[^1] Each step lists the time and how much the object store (`.git/objects`) grew. I also wrote a [separate post](/posts/git-naive-fetch-600-pb-vs-stock-git/) with the whole-clone comparison. This page is about doing it by hand and what surprised me along the way.
 
 ## The words you need
 
@@ -183,7 +183,7 @@ flowchart TD
 
 ## Pitfalls
 
-**Windows long paths.** This repository has paths over 260 characters. In my first attempt the checkout stopped at 17% with `Filename too long`, yet the clone still reported success, and I published wrong working-directory numbers because of it. If you clone on Windows, pass `-c core.longpaths=true` and compare `git ls-files | wc -l` with the number of files on disk afterward. I wrote up that mistake in a correction on the [earlier post](/posts/git-naive-fetch-600-pb-vs-stock-git).
+**Windows long paths.** This repository has paths over 260 characters. In my first attempt the checkout stopped at 17% with `Filename too long`, yet the clone still reported success, and I published wrong working-directory numbers because of it. If you clone on Windows, pass `-c core.longpaths=true` and compare `git ls-files | wc -l` with the number of files on disk afterward. I wrote up that mistake in a correction on the [earlier post](/posts/git-naive-fetch-600-pb-vs-stock-git/).
 
 **Sparse checkout does not save bandwidth by itself.** It changes the working directory only. Pair it with a filter if you want a smaller download.[^4]
 
@@ -204,5 +204,5 @@ One repository, one operating system, one git version, and one server. Times are
 [^3]: Git, [git-rev-list, object filtering](https://git-scm.com/docs/git-rev-list). Defines `--filter=tree:<depth>`, where depth 0 omits all trees and blobs not explicitly requested.
 [^4]: Git, [git-sparse-checkout documentation](https://git-scm.com/docs/git-sparse-checkout). Cone mode, `set`, `add` and `disable`, and the description of sparse checkout as a change to the working tree.
 [^5]: Git, [git-fetch options](https://git-scm.com/docs/git-fetch). `--deepen` (commits from the current shallow boundary), `--shallow-since`, `--unshallow` and `--refetch` (fetch all objects as a fresh clone would, to reapply a changed filter).
-[^6]: Stock-git measurements from my earlier post, [Anthropic Says Naive Git Costs 600 PB a Day](/posts/git-naive-fetch-600-pb-vs-stock-git): full clone 1,108.9 MiB for the same repository.
+[^6]: Stock-git measurements from my earlier post, [Anthropic Says Naive Git Costs 600 PB a Day](/posts/git-naive-fetch-600-pb-vs-stock-git/): full clone 1,108.9 MiB for the same repository.
 [^7]: GitHub, [Get up to speed with partial clone and shallow clone](https://github.blog/open-source/git/get-up-to-speed-with-partial-clone-and-shallow-clone/). Trade-offs of shallow, blobless and treeless clones, the warning about fetching from a shallow clone, and the recommendation to use treeless clones for automated builds.

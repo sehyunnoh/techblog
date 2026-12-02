@@ -9,7 +9,7 @@ draft: false
 
 import Mermaid from '../../components/Mermaid.astro';
 
-This is the first of three guides on CVE-2026-98432, a use-after-free in the Linux kernel's IPv4 TCP code that was published on 15 October 2026. The bug itself is explained in [part 3](/guides/linux-tcp-uaf-explained-03-the-bug-and-what-to-do). It is hard to read without two pieces of background, and this part supplies the first one: what the kernel holds in memory while a TCP connection is half open. [Part 2](/guides/linux-tcp-uaf-explained-02-rcu-and-kfree-rcu) supplies the second, a memory-reclamation scheme called RCU.
+This is the first of three guides on CVE-2026-98432, a use-after-free in the Linux kernel's IPv4 TCP code that was published on 15 October 2026. The bug itself is explained in [part 3](/guides/linux-tcp-uaf-explained-03-the-bug-and-what-to-do/). It is hard to read without two pieces of background, and this part supplies the first one: what the kernel holds in memory while a TCP connection is half open. [Part 2](/guides/linux-tcp-uaf-explained-02-rcu-and-kfree-rcu/) supplies the second, a memory-reclamation scheme called RCU.
 
 Nothing here requires kernel experience. If you know that TCP starts with SYN, SYN-ACK and ACK, you can follow it, and the next section is only a reminder of that.
 
@@ -64,7 +64,7 @@ Three facts are enough:
 - The child takes over the request's IP options by pointer, not by copy.
 - Since 2015, a retransmitted SYN can be handled on another CPU with no listener lock held, while the child may already be getting freed.
 
-Whether that last sentence is dangerous depends on how freed memory is reclaimed while another CPU is still reading it. That is the question [part 2](/guides/linux-tcp-uaf-explained-02-rcu-and-kfree-rcu) answers.
+Whether that last sentence is dangerous depends on how freed memory is reclaimed while another CPU is still reading it. That is the question [part 2](/guides/linux-tcp-uaf-explained-02-rcu-and-kfree-rcu/) answers.
 
 ## Method
 
