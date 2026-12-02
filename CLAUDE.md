@@ -61,4 +61,4 @@ Theme switching is a `.dark` class Astro/`ThemeToggle.astro` toggles on `<html>`
 
 ## Local-only files
 
-`requirements.md` (the full editorial/workflow spec this section summarizes) and `topics.md` (a running backlog of researched-but-unwritten post topics, complete with sources and sometimes original measurements already taken) are both gitignored. They exist on the machine this project is normally worked from but will be absent from a fresh clone or a different machine — check for them before assuming they don't apply.
+`distribution.md` (verified newsletter and community submission routes, 2026-12-02) is also gitignored and local only. `requirements.md` (the full editorial/workflow spec this section summarizes) and `topics.md` (a running backlog of researched-but-unwritten post topics, complete with sources and sometimes original measurements already taken) are both gitignored. They exist on the machine this project is normally worked from but will be absent from a fresh clone or a different machine — check for them before assuming they don't apply.
