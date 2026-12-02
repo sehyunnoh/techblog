@@ -1,5 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
+import { rankRelated } from './related';
+
 export { formatDate, isoDate, readingTime, wordCount } from './content';
 
 export type Guide = CollectionEntry<'guides'>;
@@ -25,12 +27,5 @@ export async function getGuidesByTag(tag: string): Promise<Guide[]> {
  * Ties break toward the newer guide.
  */
 export function relatedGuides(guide: Guide, all: Guide[], limit = 3): Guide[] {
-  const tags = new Set<string>(guide.data.tags);
-  return all
-    .filter((g) => g.id !== guide.id)
-    .map((g) => ({ g, shared: g.data.tags.filter((t) => tags.has(t)).length }))
-    .filter((x) => x.shared > 0)
-    .sort((a, b) => b.shared - a.shared || b.g.data.pubDate.getTime() - a.g.data.pubDate.getTime())
-    .slice(0, limit)
-    .map((x) => x.g);
+  return rankRelated(guide, all, limit);
 }

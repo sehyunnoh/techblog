@@ -1,6 +1,7 @@
 ---
-title: 'A Linux TCP Use-After-Free, Part 1: The Handshake and the Request Socket'
-description: 'Before reading CVE-2026-98432 you need one picture: what the kernel keeps for a half-open TCP connection, who touches it, and why a retransmitted SYN can race with the final ACK.'
+title: "Linux TCP Use-After-Free, Part 1: Handshake and Request Socket (CVE-2026-98432)"
+description: "What the Linux kernel keeps for a half-open TCP connection, and why a retransmitted SYN can race the final ACK. Background for CVE-2026-98432, no kernel experience needed."
+takeaway: "A half-open connection is a request socket. The child socket takes over its IP options by pointer, not by copy, and since 2015 a retransmitted SYN can be handled on another CPU with no listener lock held while the child may be getting freed."
 pubDate: 2026-10-29
 updatedDate: 2026-10-29
 tags: ['security', 'systems', 'tutorial', 'deep-dive']

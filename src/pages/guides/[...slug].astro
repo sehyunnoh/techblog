@@ -2,6 +2,8 @@
 import { render } from 'astro:content';
 import GuideLayout from '../../layouts/GuideLayout.astro';
 import { getPublishedGuides, relatedGuides } from '../../utils/guides';
+import { getPublishedPosts } from '../../utils/posts';
+import { rankRelated, CROSS_COLLECTION_MIN_SCORE } from '../../utils/related';
 
 export async function getStaticPaths() {
   const guides = await getPublishedGuides();
@@ -14,8 +16,9 @@ export async function getStaticPaths() {
 const { guide, all } = Astro.props;
 const { Content, headings } = await render(guide);
 const related = relatedGuides(guide, all);
+const relatedPosts = rankRelated(guide, await getPublishedPosts(), 3, CROSS_COLLECTION_MIN_SCORE);
 ---
 
-<GuideLayout guide={guide} headings={headings} related={related}>
+<GuideLayout guide={guide} headings={headings} related={related} relatedPosts={relatedPosts}>
   <Content />
 </GuideLayout>

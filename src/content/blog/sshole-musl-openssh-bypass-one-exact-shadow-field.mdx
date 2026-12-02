@@ -1,6 +1,7 @@
 ---
-title: 'sshole Needs musl, No PAM, and a Shadow Field That Is Exactly an Asterisk'
-description: 'A source-level check of the sshole advisory: which password lengths bypass a non-PAM musl sshd, measured with a crypt() probe, and why the bypass is narrower than the headline.'
+title: "sshole OpenSSH Bypass Needs musl, No PAM, and an Exact Asterisk Shadow Field"
+description: "sshole lets a password over 256 characters log into an account that should not accept passwords, but only on musl sshd without PAM. I measured exactly which lengths bypass it."
+takeaway: "The bypass needs three things at once: musl's crypt(), a non-PAM sshd, and a shadow field that is exactly an asterisk. Passwords of 256 bytes get a real hash, while 257 bytes and up return the literal string *. The fix landed in OpenSSH on November 5."
 pubDate: 2026-11-06
 tags: ['security', 'systems', 'deep-dive']
 draft: false

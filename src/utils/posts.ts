@@ -1,5 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
+import { rankRelated } from './related';
+
 export { formatDate, isoDate, readingTime, wordCount } from './content';
 
 export type Post = CollectionEntry<'blog'>;
@@ -39,12 +41,5 @@ export async function getPostsByTag(tag: string): Promise<Post[]> {
  * Ties break toward the newer post.
  */
 export function relatedPosts(post: Post, all: Post[], limit = 3): Post[] {
-  const tags = new Set<string>(post.data.tags);
-  return all
-    .filter((p) => p.id !== post.id)
-    .map((p) => ({ p, shared: p.data.tags.filter((t) => tags.has(t)).length }))
-    .filter((x) => x.shared > 0)
-    .sort((a, b) => b.shared - a.shared || b.p.data.pubDate.getTime() - a.p.data.pubDate.getTime())
-    .slice(0, limit)
-    .map((x) => x.p);
+  return rankRelated(post, all, limit);
 }

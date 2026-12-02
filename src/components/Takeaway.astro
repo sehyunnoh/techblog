@@ -1,0 +1,39 @@
+---
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+<aside class="takeaway" aria-label="Short version">
+  <p class="takeaway__label">In short</p>
+  <p class="takeaway__text">{text}</p>
+</aside>
+
+<style>
+  .takeaway {
+    margin-top: 1.4rem;
+    padding: 0.9rem 1.1rem 1rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0.5rem;
+  }
+
+  .takeaway__label {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 620;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .takeaway__text {
+    margin: 0.35rem 0 0;
+    font-size: 0.975rem;
+    line-height: 1.65;
+    color: var(--fg);
+    text-wrap: pretty;
+  }
+</style>

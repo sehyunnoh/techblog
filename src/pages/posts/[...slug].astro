@@ -2,6 +2,8 @@
 import { render } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
 import { getPublishedPosts, relatedPosts } from '../../utils/posts';
+import { getPublishedGuides } from '../../utils/guides';
+import { rankRelated, CROSS_COLLECTION_MIN_SCORE } from '../../utils/related';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -14,8 +16,9 @@ export async function getStaticPaths() {
 const { post, all } = Astro.props;
 const { Content, headings } = await render(post);
 const related = relatedPosts(post, all);
+const relatedGuides = rankRelated(post, await getPublishedGuides(), 3, CROSS_COLLECTION_MIN_SCORE);
 ---
 
-<PostLayout post={post} headings={headings} related={related}>
+<PostLayout post={post} headings={headings} related={related} relatedGuides={relatedGuides}>
   <Content />
 </PostLayout>

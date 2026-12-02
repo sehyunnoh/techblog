@@ -11,6 +11,21 @@ import type { Tag } from '../tags';
 const posts = await getPublishedPosts();
 const guides = await getPublishedGuides();
 const latest = posts[0];
+const recent = posts.slice(1, 6);
+
+// Guides that Google already sends readers to (Search Console, 28 days to
+// 2026-11-30, by impressions), in that order. Edit this list as the data moves.
+const FEATURED_GUIDE_IDS = [
+  'ego-lite-vs-aside-agent-browsers',
+  'ai-conductor-vs-orchestrator-explained',
+  'git-sha256-repository-step-by-step',
+  'baalda-vs-obsidian-compared',
+  'linux-tcp-uaf-explained-01-handshake-and-request-sockets',
+  'grpc-load-balancing-step-by-step',
+];
+const featuredGuides = FEATURED_GUIDE_IDS.map((id) => guides.find((g) => g.id === id)).filter(
+  (g): g is NonNullable<typeof g> => g !== undefined,
+);
 
 // Entry points by subject. Each topic groups tags from the controlled
 // vocabulary; the counts are distinct entries, so a post tagged with two of a
@@ -78,6 +93,38 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
           <a href={withBase(`/posts/${latest.id}`)}>{latest.data.title}</a>
         </h2>
         <p class="latest__desc">{latest.data.description}</p>
+      </section>
+    )
+  }
+
+  {
+    recent.length > 0 && (
+      <section class="list" aria-label="Recent posts">
+        <h2 class="list__title">Recent posts</h2>
+        <ul class="list__items">
+          {recent.map((p) => (
+            <li>
+              <a href={withBase(`/posts/${p.id}`)}>{p.data.title}</a>
+              <span class="list__date">{formatDate(p.data.pubDate)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    featuredGuides.length > 0 && (
+      <section class="list" aria-label="Popular guides">
+        <h2 class="list__title">Popular guides</h2>
+        <ul class="list__items">
+          {featuredGuides.map((g) => (
+            <li>
+              <a href={withBase(`/guides/${g.id}`)}>{g.data.title}</a>
+              <span class="list__date">{formatDate(g.data.updatedDate ?? g.data.pubDate)}</span>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }
@@ -170,6 +217,50 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     font-size: 0.9375rem;
     line-height: 1.65;
     color: var(--fg-muted);
+  }
+
+  .list {
+    padding-bottom: 1.75rem;
+  }
+
+  .list__title {
+    margin: 0 0 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 620;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .list__items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list__items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
+  }
+
+  .list__items a {
+    color: var(--fg);
+    text-decoration: none;
+  }
+
+  .list__items a:hover {
+    color: var(--accent);
+  }
+
+  .list__date {
+    color: var(--fg-faint);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .topics {

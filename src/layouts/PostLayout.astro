@@ -6,17 +6,20 @@ import Toc from '../components/Toc.astro';
 import ReadingProgress from '../components/ReadingProgress.astro';
 import CopyCode from '../components/CopyCode.astro';
 import HeadingAnchors from '../components/HeadingAnchors.astro';
+import Takeaway from '../components/Takeaway.astro';
 import { withBase } from '../utils/url';
 import { formatDate, isoDate, readingTime, type Post } from '../utils/posts';
+import type { Guide } from '../utils/guides';
 
 interface Props {
   post: Post;
   headings: MarkdownHeading[];
   related: Post[];
+  relatedGuides?: Guide[];
 }
 
-const { post, headings, related } = Astro.props;
-const { title, description, pubDate, updatedDate, tags } = post.data;
+const { post, headings, related, relatedGuides = [] } = Astro.props;
+const { title, description, pubDate, updatedDate, tags, takeaway } = post.data;
 const minutes = readingTime(post.body);
 
 // Only h2/h3 belong in the contents list; deeper levels make it a wall.
@@ -61,6 +64,7 @@ const toc = headings.filter(
 
       <h1 class="post__title" data-pagefind-meta="title">{title}</h1>
       <p class="post__lede">{description}</p>
+      {takeaway && <Takeaway text={takeaway} />}
 
       <div class="post__tags">
         {tags.map((tag) => <TagBadge tag={tag} size="md" />)}
@@ -74,17 +78,34 @@ const toc = headings.filter(
     </div>
 
     {
-      related.length > 0 && (
+      (related.length > 0 || relatedGuides.length > 0) && (
         <footer class="post__footer" data-pagefind-ignore>
-          <h2 class="related__title">Keep reading</h2>
-          <ul class="related__list">
-            {related.map((r) => (
-              <li>
-                <a href={withBase(`/posts/${r.id}`)}>{r.data.title}</a>
-                <span class="related__date">{formatDate(r.data.pubDate)}</span>
-              </li>
-            ))}
-          </ul>
+          {relatedGuides.length > 0 && (
+            <>
+              <h2 class="related__title">Guides on this topic</h2>
+              <ul class="related__list related__list--spaced">
+                {relatedGuides.map((r) => (
+                  <li>
+                    <a href={withBase(`/guides/${r.id}`)}>{r.data.title}</a>
+                    <span class="related__date">{formatDate(r.data.pubDate)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {related.length > 0 && (
+            <>
+              <h2 class="related__title">Keep reading</h2>
+              <ul class="related__list">
+                {related.map((r) => (
+                  <li>
+                    <a href={withBase(`/posts/${r.id}`)}>{r.data.title}</a>
+                    <span class="related__date">{formatDate(r.data.pubDate)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </footer>
       )
     }
@@ -158,6 +179,10 @@ const toc = headings.filter(
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .related__list--spaced {
+    margin-bottom: 1.75rem;
   }
 
   .related__list li {

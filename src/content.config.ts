@@ -13,6 +13,8 @@ const blog = defineCollection({
     // Restricted to the controlled vocabulary in src/tags.ts.
     tags: z.array(z.enum(TAG_IDS)).min(1).max(6),
     heroAlt: z.string().optional(),
+    // One or two sentences with the result, shown in a box under the description.
+    takeaway: z.string().max(320).optional(),
     draft: z.boolean().default(false),
   }),
 });
@@ -30,6 +32,7 @@ const guides = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     tags: z.array(z.enum(TAG_IDS)).min(1).max(6),
+    takeaway: z.string().max(320).optional(),
     draft: z.boolean().default(false),
   }),
 });

@@ -1,6 +1,7 @@
 ---
-title: 'The Patched Node Still Reports Brotli 1.2.0, and My PC Has Nine Places to Check'
-description: 'Node, .NET, curl and others each carry their own Brotli decoder. I counted the places on one Windows PC and tested which clients decode Brotli they never asked for.'
+title: "Patched Node Still Reports Brotli 1.2.0: Nine Brotli Decoders on One PC"
+description: "After CVE-2026-111497, updating Node fixes one of at least nine Brotli decoders on my Windows PC. I counted them and tested which clients decode Brotli they never asked for."
+takeaway: "Updating Node fixes one of at least nine Brotli decoders on my Windows PC, and the patched Node still prints brotli 1.2.0. Not sending br does not protect fetch() or urllib3, because they decode whatever a server sends."
 pubDate: 2026-10-26
 tags: ['security', 'web', 'python', 'devops', 'benchmark', 'deep-dive']
 draft: false

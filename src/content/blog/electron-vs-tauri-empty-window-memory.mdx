@@ -1,6 +1,7 @@
 ---
-title: 'Swapping Electron for Tauri Saved No Memory: 103 MB vs 108 MB for an Empty Window'
-description: 'Discord says its Rust client uses 70% less RAM than Electron. I built the same page in bare Electron and Tauri, and the web shell alone costs about 100 MB either way.'
+title: "Electron vs Tauri Memory: 103 MB vs 108 MB for an Empty Window"
+description: "Discord says its Rust client uses 70% less RAM than Electron. I built the same page in Electron and Tauri, and the web shell alone costs about 100 MB either way."
+takeaway: "In my test an empty Tauri window cost 108.0 MB against Electron's 103.3 MB of private working set, so the web shell is the cost either way. Tauri's real advantage here is install size: a 5.5 MiB executable against a 357 MiB folder."
 pubDate: 2026-11-08
 tags: ['benchmark', 'rust', 'frontend', 'deep-dive']
 draft: false
