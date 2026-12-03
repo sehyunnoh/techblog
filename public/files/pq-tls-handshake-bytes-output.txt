@@ -1,0 +1,6 @@
+OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)
+run at 2026-12-03 10:10 UTC
+google.com offer=*X25519MLKEM768:*X25519 -> Negotiated TLS1.3 group: X25519MLKEM768 handshake has read 4940 bytes and written 1618 bytes 
+google.com offer=*X25519 -> Peer Temp Key: X25519 handshake has read 3853 bytes and written 396 bytes 
+cloudflare.com offer=*X25519MLKEM768:*X25519 -> Negotiated TLS1.3 group: X25519MLKEM768 handshake has read 3965 bytes and written 1622 bytes 
+cloudflare.com offer=*X25519 -> Peer Temp Key: X25519 handshake has read 2876 bytes and written 400 bytes 

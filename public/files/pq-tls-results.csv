@@ -1,0 +1,1001 @@
+rank,domain,host,tls_ok,err,proto,group,sig,leaf_key,chain_keys,pq_only_ok
+1,google.com,google.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+2,cloudflare.com,cloudflare.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+3,amazonaws.com,amazonaws.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+4,ezviz7.com,www.ezviz7.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+5,facebook.com,facebook.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+6,fbcdn.net,fbcdn.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+7,gstatic.com,gstatic.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+8,microsoft.com,microsoft.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+9,googleapis.com,googleapis.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+10,youtube.com,youtube.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+11,apple.com,apple.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+12,hicloudcam.com,www.hicloudcam.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+13,akamai.net,,False,dns,,,,,,
+14,instagram.com,instagram.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+15,akamaiedge.net,,False,dns,,,,,,
+16,twitter.com,twitter.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+17,linkedin.com,linkedin.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+18,azure.com,azure.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+19,triplinkintl.com,triplinkintl.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+20,domaincontrol.com,,False,dns,,,,,,
+21,akadns.net,,False,dns,,,,,,
+22,googlevideo.com,googlevideo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+23,gwfb.net,,False,dns,,,,,,
+24,appsflyersdk.com,appsflyersdk.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+25,googletagmanager.com,googletagmanager.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+26,cloudfront.net,,False,dns,,,,,,
+27,mail.ru,mail.ru,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+28,gtld-servers.net,,False,dns,,,,,,
+29,amazon.com,amazon.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+30,office.com,office.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+31,sharepoint.com,sharepoint.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+32,live.com,live.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+33,aaplimg.com,,False,dns,,,,,,
+34,github.com,github.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",False
+35,w2rt6byl5nf1opmc-a.com,,False,dns,,,,,,
+36,trafficmanager.net,,False,dns,,,,,,
+37,cloud.microsoft,cloud.microsoft,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+38,dzen.ru,dzen.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",False
+39,wikipedia.org,wikipedia.org,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+40,lsrelayaccess.com,,False,no-handshake,,,,,,
+41,fastly.net,fastly.net,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+42,netflix.com,netflix.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",False
+43,apple-dns.net,,False,dns,,,,,,
+44,office.net,,False,dns,,,,,,
+45,whatsapp.net,whatsapp.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+46,bing.com,bing.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+47,pv-cdn.net,,False,dns,,,,,,
+48,x.com,x.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+49,googleusercontent.com,googleusercontent.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+50,doubleclick.net,doubleclick.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+51,googlesyndication.com,googlesyndication.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+52,youtu.be,youtu.be,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+53,windows.net,windows.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+54,pinterest.com,pinterest.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+55,shiabank.com,,False,timeout,,,,,,
+56,icloud.com,icloud.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+57,cloudflare.net,cloudflare.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+58,zoom.us,zoom.us,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+59,microsoftonline.com,,False,dns,,,,,,
+60,goo.gl,goo.gl,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+61,adobe.com,adobe.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+62,tiktok.com,tiktok.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+63,myfritz.net,myfritz.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+64,windowsupdate.com,,False,dns,,,,,,
+65,whatsapp.com,whatsapp.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+66,gandi.net,gandi.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+67,h264.io,,False,dns,,,,,,
+68,googledomains.com,googledomains.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+69,wordpress.org,wordpress.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+70,gvt1.com,,False,dns,,,,,,
+71,skype.com,skype.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+72,yahoo.com,yahoo.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",False
+73,wa.me,wa.me,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+74,digicert.com,digicert.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+75,edgekey.net,www.edgekey.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+76,tiktokcdn.com,,False,dns,,,,,,
+77,a2z.com,,False,dns,,,,,,
+78,spotify.com,spotify.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+79,epicgames.com,epicgames.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+80,opera.com,opera.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+81,amazonvideo.com,amazonvideo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+82,roblox.com,roblox.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+83,b-cdn.net,b-cdn.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+84,vimeo.com,vimeo.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+85,ntp.org,ntp.org,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+86,tiktokv.com,tiktokv.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+87,3gppnetwork.org,,False,dns,,,,,,
+88,workers.dev,workers.dev,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+89,aws.dev,,False,dns,,,,,,
+90,baidu.com,baidu.com,True,,TLSv1.2,prime256v1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+91,qq.com,qq.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+92,blogspot.com,blogspot.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+93,mozilla.org,mozilla.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+94,nginx.org,nginx.org,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+95,cdn77.org,,False,dns,,,,,,
+96,t-online.de,t-online.de,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+97,msn.com,msn.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+98,intuit.com,intuit.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+99,wordpress.com,wordpress.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+100,f5.com,f5.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+101,akam.net,,False,dns,,,,,,
+102,t.me,t.me,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+103,sentry.io,sentry.io,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+104,nginx.com,nginx.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+105,cdninstagram.com,,False,dns,,,,,,
+106,edgesuite.net,,False,dns,,,,,,
+107,ui.com,ui.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+108,2mdn.net,,False,dns,,,,,,
+109,reddit.com,reddit.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+110,lencr.org,lencr.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+111,europa.eu,europa.eu,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit)",False
+112,chatgpt.com,chatgpt.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+113,dotaplabs.net,,False,dns,,,,,,
+114,virginm.net,,False,dns,,,,,,
+115,yandex.net,yandex.net,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+116,yandex.ru,yandex.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",False
+117,gvt2.com,,False,dns,,,,,,
+118,bit.ly,bit.ly,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+119,aliyuncs.com,aliyuncs.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+120,azurefd.net,www.azurefd.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+121,amazon.dev,,False,dns,,,,,,
+122,fastly-edge.com,,False,dns,,,,,,
+123,samsung.com,samsung.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+124,root-servers.net,,False,dns,,,,,,
+125,webex.com,webex.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+126,openai.com,openai.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+127,registrar-servers.com,registrar-servers.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1)",
+128,github.io,github.io,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+129,nih.gov,nih.gov,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit) | RSA, 2048 (bit)",False
+130,adobe.io,adobe.io,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+131,dropbox.com,dropbox.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",
+132,office365.com,office365.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+133,android.com,android.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+134,ytimg.com,,False,dns,,,,,,
+135,nflxso.net,,False,dns,,,,,,
+136,windows.com,windows.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+137,outlook.com,outlook.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+138,cloudflare-dns.com,cloudflare-dns.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+139,akamaized.net,,False,dns,,,,,,
+140,apache.org,apache.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+141,ipify.org,ipify.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+142,duckdns.org,www.duckdns.org,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+143,static.microsoft,,False,dns,,,,,,
+144,dns-parking.com,,False,dns,,,,,,
+145,tm-azurefd.net,,False,dns,,,,,,
+146,okcdn.ru,okcdn.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+147,archive.org,archive.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit) | RSA, 2048 (bit)",
+148,nic.ru,nic.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+149,azurewebsites.net,,False,connect,,,,,,
+150,forms.gle,forms.gle,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+151,supertms.com,,False,timeout,,,,,,
+152,discord.gg,discord.gg,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+153,tumblr.com,tumblr.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+154,crashlytics.com,crashlytics.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+155,jomodns.com,,False,timeout,,,,,,
+156,nytimes.com,nytimes.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+157,samsungcloud.com,samsungcloud.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+158,snapchat.com,snapchat.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+159,yccdn.ru,,False,dns,,,,,,
+160,ubuntu.com,ubuntu.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+161,telegram.org,telegram.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+162,meraki.com,meraki.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+163,vk.com,vk.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+164,dnsowl.com,,False,dns,,,,,,
+165,telekom.net,telekom.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit) | RSA, 4096 (bit)",False
+166,gravatar.com,gravatar.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+167,shopify.com,shopify.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+168,pages.dev,pages.dev,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+169,ksyuncdn.com,,False,dns,,,,,,
+170,vk.ru,vk.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+171,godaddy.com,godaddy.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+172,paypal.com,paypal.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+173,reg.ru,reg.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+174,amazon-adsystem.com,,False,dns,,,,,,
+175,google-analytics.com,google-analytics.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+176,creativecommons.org,creativecommons.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+177,firefox-portal-detection.com,firefox-portal-detection.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+178,trbcdn.net,trbcdn.net,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+179,ax-msedge.net,,False,dns,,,,,,
+180,discord.com,discord.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+181,flickr.com,flickr.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+182,nflximg.com,www.nflximg.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (prime256v1)",
+183,tbcache.com,,False,timeout,,,,,,
+184,w3.org,w3.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+185,forter.com,forter.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+186,example.com,example.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1) | EC, (secp384r1)",
+187,cnn.com,cnn.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1)",
+188,comcast.net,comcast.net,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+189,spo-msedge.net,,False,dns,,,,,,
+190,scorecardresearch.com,scorecardresearch.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+191,astrumu.io,astrumu.io,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+192,awswaf.com,,False,dns,,,,,,
+193,pki.goog,pki.goog,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+194,omtrdc.net,www.omtrdc.net,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+195,kaspersky.com,kaspersky.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+196,hichina.com,www.hichina.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+197,macromedia.com,www.macromedia.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+198,ebay.com,ebay.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+199,brave.com,brave.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+200,soundcloud.com,soundcloud.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+201,theguardian.com,theguardian.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+202,quickconnect.to,quickconnect.to,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+203,youtube-nocookie.com,youtube-nocookie.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+204,skybridge.click,skybridge.click,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+205,doi.org,doi.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+206,unity3d.com,unity3d.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+207,msedge.net,,False,timeout,,,,,,
+208,medium.com,medium.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+209,skyhigh.cloud,skyhigh.cloud,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+210,hcaptcha.com,hcaptcha.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+211,azureedge.net,www.azureedge.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+212,roku.com,roku.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+213,stripe.com,stripe.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",False
+214,publicnode.com,publicnode.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+215,charter.net,charter.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+216,mts.ru,mts.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+217,wikimedia.org,wikimedia.org,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+218,oracle.com,oracle.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+219,ttdns2.com,,False,dns,,,,,,
+220,bbc.com,bbc.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+221,mtgglobals.com,www.mtgglobals.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+222,iiko.it,,False,dns,,,,,,
+223,criteo.com,criteo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+224,afternic.com,afternic.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+225,centinel-analytica.com,centinel-analytica.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+226,cdngslb.com,,False,timeout,,,,,,
+227,weather.com,weather.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+228,avcdn.net,www.avcdn.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+229,forbes.com,forbes.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+230,app-measurement.com,app-measurement.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+231,namecheap.com,namecheap.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (prime256v1) | EC, (secp384r1)",
+232,amplitude.com,amplitude.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+233,sciencedirect.com,sciencedirect.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+234,twitch.tv,twitch.tv,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+235,googletagservices.com,www.googletagservices.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+236,rbxcdn.com,,False,dns,,,,,,
+237,xiaomi.com,xiaomi.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+238,nist.gov,nist.gov,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+239,playstation.net,,False,dns,,,,,,
+240,mit.edu,mit.edu,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+241,researchgate.net,researchgate.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+242,wsdvs.com,,False,dns,,,,,,
+243,xcal.tv,,False,dns,,,,,,
+244,bbc.co.uk,bbc.co.uk,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+245,cisco.com,cisco.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+246,applovin.com,applovin.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+247,ailawandorder.com,ailawandorder.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+248,shifen.com,www.shifen.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+249,dnsmadeeasy.com,dnsmadeeasy.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+250,t.co,t.co,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+251,msftconnecttest.com,www.msftconnecttest.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+252,vkuserphoto.ru,vkuserphoto.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+253,adtrafficquality.google,adtrafficquality.google,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+254,sourceforge.net,sourceforge.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+255,sfx.ms,,False,dns,,,,,,
+256,akamaihd.net,,False,dns,,,,,,
+257,licdn.com,www.licdn.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+258,salesforce.com,salesforce.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+259,alibabadns.com,,False,dns,,,,,,
+260,bytefcdn-oversea.com,,False,dns,,,,,,
+261,arubanetworks.com,arubanetworks.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+262,aliyuncsslbintl.com,,False,dns,,,,,,
+263,cpanel.net,cpanel.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+264,hubspot.com,hubspot.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+265,cdn-apple.com,,False,dns,,,,,,
+266,imdb.com,imdb.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+267,alidns.com,alidns.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+268,googleblog.com,googleblog.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+269,linktr.ee,linktr.ee,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+270,who.int,who.int,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+271,name-services.com,,False,dns,,,,,,
+272,ttvnw.net,,False,dns,,,,,,
+273,icanhazip.com,icanhazip.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+274,yandexcloud.net,,False,dns,,,,,,
+275,crcdn.pro,,False,dns,,,,,,
+276,wixsite.com,www.wixsite.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+277,datadoghq.com,datadoghq.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+278,googleadservices.com,googleadservices.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+279,launchdarkly.com,launchdarkly.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+280,demdex.net,www.demdex.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+281,slack.com,slack.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+282,mybluehost.me,,False,tls-alert,,,,,,
+283,ibm.com,ibm.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+284,hp.com,hp.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+285,withgoogle.com,withgoogle.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+286,namebrightdns.com,,False,dns,,,,,,
+287,app-analytics-services.com,app-analytics-services.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+288,reuters.com,reuters.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+289,online-metrix.net,,False,dns,,,,,,
+290,ozon.ru,ozon.ru,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+291,ip-api.com,ip-api.com,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+292,telegram.me,telegram.me,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+293,myshopify.com,myshopify.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+294,nature.com,nature.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+295,booking.com,booking.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+296,canva.com,canva.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+297,gamepass.com,gamepass.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+298,www.gov.uk,www.gov.uk,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+299,steampowered.com,steampowered.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+300,launchpad.net,launchpad.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+301,ggpht.com,,False,dns,,,,,,
+302,telecid.ru,telecid.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+303,tiktokcdn-us.com,,False,dns,,,,,,
+304,vedcdnlb.com,,False,dns,,,,,,
+305,media-amazon.com,,False,dns,,,,,,
+306,onelink.me,onelink.me,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+307,tinyurl.com,tinyurl.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+308,grammarly.com,grammarly.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+309,jsdelivr.net,,False,dns,,,,,,
+310,wac-msedge.net,,False,dns,,,,,,
+311,springer.com,springer.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+312,archive.ph,archive.ph,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+313,msftncsi.com,www.msftncsi.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+314,casalemedia.com,casalemedia.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+315,zendesk.com,zendesk.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+316,byteoversea.net,,False,dns,,,,,,
+317,miui.com,miui.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+318,vercel-dns-016.com,www.vercel-dns-016.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+319,cloudflareinsights.com,cloudflareinsights.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+320,wiley.com,wiley.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+321,anthropic.com,anthropic.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+322,shopifysvc.com,,False,dns,,,,,,
+323,avast.com,avast.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+324,imcmdb.net,,False,dns,,,,,,
+325,douyincdn.com,,False,connect,,,,,,
+326,vungle.com,vungle.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+327,chatgpt.site,chatgpt.site,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+328,debian.org,debian.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+329,nflxvideo.net,,False,tls-alert,,,,,,
+330,volcfcdndvs.com,,False,dns,,,,,,
+331,weibo.com,weibo.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+332,alibaba.com,alibaba.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+333,amazon.co.uk,amazon.co.uk,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+334,rubiconproject.com,rubiconproject.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+335,espn.com,espn.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+336,heytapmobile.com,,False,dns,,,,,,
+337,harvard.edu,harvard.edu,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+338,manulife-sinochem.com,www.manulife-sinochem.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+339,trustpilot.com,trustpilot.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+340,php.net,php.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+341,plex.direct,,False,dns,,,,,,
+342,autodesk.com,autodesk.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+343,steamserver.net,,False,dns,,,,,,
+344,etsy.com,etsy.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+345,paloaltonetworks.com,paloaltonetworks.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+346,unisys.com,unisys.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+347,clarity.ms,www.clarity.ms,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+348,smartadserver.com,smartadserver.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+349,tp-link.com,tp-link.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+350,naver.com,naver.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+351,okta.com,okta.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+352,ea.com,ea.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+353,archive.is,archive.is,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+354,ok.ru,ok.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+355,bilibili.com,bilibili.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+356,nvidia.com,nvidia.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+357,branch.io,branch.io,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+358,dynatrace.com,dynatrace.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+359,tradingview.com,tradingview.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+360,gnu.org,gnu.org,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+361,dell.com,dell.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+362,userapi.com,userapi.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+363,on.aws,,False,dns,,,,,,
+364,grammarly.io,,False,dns,,,,,,
+365,wsj.com,wsj.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+366,dotomi.com,dotomi.com,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+367,cdc.gov,cdc.gov,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+368,checkpoint.com,checkpoint.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+369,elasticbeanstalk.com,,False,timeout,,,,,,
+370,twimg.com,,False,dns,,,,,,
+371,weebly.com,weebly.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+372,bsky.app,bsky.app,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+373,mi.com,mi.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+374,un.org,un.org,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+375,cdnbuild.net,,False,dns,,,,,,
+376,worldnic.com,,False,timeout,,,,,,
+377,aliyun.com,aliyun.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+378,browser-intake-datadoghq.com,browser-intake-datadoghq.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+379,alicdn.com,,False,timeout,,,,,,
+380,netease.com,netease.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+381,xboxlive.com,xboxlive.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+382,awsglobalaccelerator.com,,False,dns,,,,,,
+383,google.cn,google.cn,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+384,nexthink.cloud,,False,dns,,,,,,
+385,live-video.net,live-video.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+386,amazon.de,amazon.de,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+387,dns.google,dns.google,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+388,stanford.edu,stanford.edu,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 3072 (bit)",False
+389,atlassian.net,atlassian.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+390,globo.com,globo.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+391,go.com,go.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+392,allawnos.com,,False,dns,,,,,,
+393,name.com,name.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+394,wps.com,wps.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+395,gmail.com,gmail.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+396,cookiedatabase.org,cookiedatabase.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+397,amazontrust.com,amazontrust.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+398,bybanking.com,,False,timeout,,,,,,
+399,issuu.com,issuu.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+400,impervadns.net,,False,dns,,,,,,
+401,gitlab.com,gitlab.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+402,adnxs.com,,False,connect,,,,,,
+403,samsungcloudsolution.com,,False,dns,,,,,,
+404,tiktokv.us,,False,dns,,,,,,
+405,bloomberg.com,bloomberg.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+406,taobao.com,taobao.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+407,nasa.gov,nasa.gov,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+408,opendns.com,opendns.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+409,myhuaweicloud.com,www.myhuaweicloud.com,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+410,washingtonpost.com,washingtonpost.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+411,claude.ai,claude.ai,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+412,spotifycdn.com,www.spotifycdn.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+413,ibyteimg.com,,False,dns,,,,,,
+414,adobe.net,adobe.net,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+415,plesk.com,plesk.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+416,scdn.co,www.scdn.co,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+417,yandex.com,yandex.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",False
+418,firetvcaptiveportal.com,,False,timeout,,,,,,
+419,visualstudio.com,visualstudio.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+420,capcutapi.com,,False,dns,,,,,,
+421,pubmatic.com,pubmatic.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+422,githubusercontent.com,www.githubusercontent.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+423,calendly.com,calendly.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+424,appsflyer.com,appsflyer.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+425,duckduckgo.com,duckduckgo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+426,substack.com,substack.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+427,aliexpress.com,aliexpress.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+428,163.com,163.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+429,gcdn.co,,False,tls-alert,,,,,,
+430,tencent-cloud.net,,False,dns,,,,,,
+431,temu.com,temu.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+432,line.me,line.me,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+433,aol.com,aol.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+434,steamcommunity.com,steamcommunity.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+435,adobedc.net,,False,dns,,,,,,
+436,unsplash.com,unsplash.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+437,tiktokcdn-eu.com,,False,dns,,,,,,
+438,indeed.com,indeed.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+439,kwai-pro.com,www.kwai-pro.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+440,myqcloud.com,,False,dns,,,,,,
+441,vercel-dns-017.com,www.vercel-dns-017.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+442,telekom.de,telekom.de,True,,TLSv1.3,X25519,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1)",False
+443,expireddomains.com,expireddomains.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+444,beian.gov.cn,,False,connect,,,,,,
+445,tiktokv.eu,,False,dns,,,,,,
+446,heytapdl.com,,False,dns,,,,,,
+447,bunnyinfra.net,,False,dns,,,,,,
+448,dailymotion.com,dailymotion.com,True,,TLSv1.3,prime256v1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+449,ripn.net,,False,dns,,,,,,
+450,tiktokpangle.us,,False,dns,,,,,,
+451,arxiv.org,arxiv.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+452,run.app,run.app,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+453,statsigapi.net,statsigapi.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+454,mzstatic.com,mzstatic.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+455,mcafee.com,mcafee.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+456,intel.com,intel.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+457,geobasket.ru,,False,dns,,,,,,
+458,bluehost.com,bluehost.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+459,eye4.cn,eye4.cn,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+460,spaceweb.pro,,False,connect,,,,,,
+461,g.page,g.page,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+462,yahoo.co.jp,yahoo.co.jp,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+463,duolingo.com,duolingo.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+464,featureassets.org,featureassets.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+465,netcraze.io,netcraze.io,True,,TLSv1.3,prime256v1,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+466,drom.ru,drom.ru,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+467,prodregistryv2.org,prodregistryv2.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+468,pixabay.com,pixabay.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+469,braze.com,braze.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+470,azure-dns.com,,False,dns,,,,,,
+471,trendmicro.com,trendmicro.com,True,,TLSv1.3,secp384r1,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1) | EC, (secp384r1)",False
+472,gandi-ns.fr,,False,dns,,,,,,
+473,nmrodam.com,,False,dns,,,,,,
+474,speedtest.net,speedtest.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+475,facebook.net,,False,dns,,,,,,
+476,mangosip.ru,,False,timeout,,,,,,
+477,shein.com,shein.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+478,dropcatch.com,dropcatch.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+479,goodreads.com,goodreads.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+480,walmart.com,walmart.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",
+481,teamviewer.com,teamviewer.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+482,kwai.net,www.kwai.net,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+483,taboola.com,taboola.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+484,huawei.com,www.huawei.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+485,dual-s-msedge.net,,False,dns,,,,,,
+486,cnbc.com,cnbc.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+487,ietf.org,ietf.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+488,markmonitor.com,markmonitor.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+489,openstreetmap.org,openstreetmap.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+490,bx-msedge.net,,False,dns,,,,,,
+491,hostgator.com,hostgator.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+492,dyndns.org,dyndns.org,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+493,businessinsider.com,businessinsider.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+494,wp.com,wp.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+495,footprintdns.com,,False,dns,,,,,,
+496,amazon.co.jp,amazon.co.jp,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+497,force.com,force.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+498,eventbrite.com,eventbrite.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+499,tplinkcloud.com,tplinkcloud.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+500,netangels.ru,netangels.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+501,scribd.com,scribd.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+502,foxnews.com,foxnews.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+503,sina.com.cn,sina.com.cn,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+504,quora.com,quora.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+505,oraclecloud.com,oraclecloud.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+506,squarespacedns.com,,False,dns,,,,,,
+507,wbx2.com,,False,timeout,,,,,,
+508,statista.com,statista.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1)",
+509,list-manage.com,,False,timeout,,,,,,
+510,playstation.com,playstation.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+511,share.google,share.google,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+512,addtoany.com,addtoany.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+513,selectel.ru,selectel.ru,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+514,npr.org,npr.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+515,openx.net,openx.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+516,indiatimes.com,indiatimes.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+517,lijit.com,lijit.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+518,amzn.to,amzn.to,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+519,blogger.com,blogger.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+520,google.de,google.de,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+521,kaspersky-labs.com,www.kaspersky-labs.com,True,,TLSv1.3,X25519,ecdsa_secp384r1_sha384,"EC, (secp384r1)","RSA, 4096 (bit)",False
+522,klaviyo.com,klaviyo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+523,e2ro.com,,False,dns,,,,,,
+524,shop.app,shop.app,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+525,amagi.tv,,False,connect,,,,,,
+526,ddnss.de,ddnss.de,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+527,usgovcloudapi.net,,False,dns,,,,,,
+528,nr-data.net,,False,dns,,,,,,
+529,docker.com,docker.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+530,adsafeprotected.com,adsafeprotected.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+531,dnspod.net,,False,timeout,,,,,,
+532,inmobi.com,inmobi.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 3072 (bit)",
+533,icloud-content.com,icloud-content.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+534,capcut.com,capcut.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+535,tandfonline.com,tandfonline.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+536,miit.gov.cn,www.miit.gov.cn,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+537,bdydns.com,,False,dns,,,,,,
+538,behance.net,behance.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+539,ui-dns.com,,False,dns,,,,,,
+540,mega.co.nz,mega.co.nz,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+541,spov-msedge.net,,False,dns,,,,,,
+542,mysql.com,mysql.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+543,sc-gw.com,,False,dns,,,,,,
+544,vkuser.net,,False,dns,,,,,,
+545,mozilla.com,mozilla.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+546,fandom.com,fandom.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+547,firefox.com,firefox.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+548,rocket-cdn.com,,False,connect,,,,,,
+549,ipv4only.arpa,,False,dns,,,,,,
+550,nease.net,,False,timeout,,,,,,
+551,immedia-semi.com,,False,dns,,,,,,
+552,stackoverflow.com,stackoverflow.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+553,oup.com,oup.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+554,ft.com,ft.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+555,google.com.hk,google.com.hk,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+556,discord.media,discord.media,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+557,adobedtm.com,,False,dns,,,,,,
+558,fast.com,fast.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+559,cornell.edu,cornell.edu,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+560,3lift.com,3lift.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+561,conviva.com,conviva.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+562,sophos.com,sophos.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+563,eset.com,eset.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 3072 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+564,threads.com,threads.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+565,exp-tas.com,,False,dns,,,,,,
+566,svc.ms,,False,dns,,,,,,
+567,sohu.com,sohu.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit)",False
+568,sberbank.ru,sberbank.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+569,slideshare.net,slideshare.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+570,qlivecdn.com,,False,dns,,,,,,
+571,timeweb.ru,,False,timeout,,,,,,
+572,comcast.com,comcast.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+573,atlassian.com,atlassian.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+574,wired.com,wired.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+575,media.net,media.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+576,byteglb.com,,False,dns,,,,,,
+577,maricopa.gov,maricopa.gov,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",False
+578,ca.gov,ca.gov,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+579,wcdnga.com,,False,dns,,,,,,
+580,pushy.io,pushy.io,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+581,crpt.ru,crpt.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+582,deviantart.com,deviantart.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+583,dailymail.com,dailymail.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+584,time.com,time.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+585,noaa.gov,www.noaa.gov,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+586,samsungqbe.com,,False,dns,,,,,,
+587,goskope.com,,False,dns,,,,,,
+588,trueconf.net,trueconf.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+589,360yield.com,360yield.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+590,dreamhost.com,dreamhost.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+591,adsrvr.org,adsrvr.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+592,squarespace.com,squarespace.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+593,mediatek.com,mediatek.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+594,rakuten.co.jp,rakuten.co.jp,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+595,cloudns.net,cloudns.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit)",False
+596,juicyscore.com,juicyscore.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+597,vercel.app,vercel.app,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+598,live.net,,False,dns,,,,,,
+599,wix.com,wix.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+600,tripadvisor.com,tripadvisor.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+601,ieee.org,ieee.org,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+602,uol.com.br,uol.com.br,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+603,herokudns.com,,False,dns,,,,,,
+604,supercell.com,supercell.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+605,digitalocean.com,digitalocean.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+606,target.com,target.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+607,aboutads.info,aboutads.info,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+608,ezvizlife.com,ezvizlife.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+609,ks-cdn.com,,False,dns,,,,,,
+610,mdpi.com,mdpi.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+611,rlcdn.com,www.rlcdn.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+612,samsungapps.com,,False,dns,,,,,,
+613,vidaahub.com,,False,dns,,,,,,
+614,translate.goog,translate.goog,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+615,unesco.org,unesco.org,True,,TLSv1.2,prime256v1,ecdsa_secp256r1_sha256,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+616,jquery.com,jquery.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+617,sentinelone.net,www.sentinelone.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+618,hotjar.com,hotjar.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+619,intercom.io,intercom.io,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+620,techcrunch.com,techcrunch.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+621,whecloud.com,,False,dns,,,,,,
+622,sagepub.com,sagepub.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+623,chinamobile.com,www.chinamobile.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+624,vercel-dns-3.com,,False,dns,,,,,,
+625,optimizely.com,optimizely.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+626,bamgrid.com,,False,dns,,,,,,
+627,telephony.goog,telephony.goog,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+628,telegraph.co.uk,telegraph.co.uk,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+629,onetrust.com,onetrust.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+630,usatoday.com,usatoday.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+631,ring.com,ring.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+632,amazon.fr,amazon.fr,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+633,ikea.com,ikea.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+634,stackadapt.com,stackadapt.com,True,,TLSv1.3,secp384r1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+635,accuweather.com,accuweather.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+636,dyingbirds.com,,False,dns,,,,,,
+637,usercontent.goog,usercontent.goog,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+638,edgecdn.ru,,False,tls-alert,,,,,,
+639,doubleverify.com,doubleverify.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+640,iso.org,iso.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+641,merriam-webster.com,merriam-webster.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+642,berkeley.edu,berkeley.edu,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+643,avito.ru,avito.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+644,amazon.ca,amazon.ca,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+645,smaato.net,,False,dns,,,,,,
+646,gtm-a2b2.com,,False,timeout,,,,,,
+647,msidentity.com,,False,dns,,,,,,
+648,bytedns1.com,,False,dns,,,,,,
+649,ups.com,ups.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+650,box.com,box.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+651,verisign.com,verisign.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+652,service.gov.uk,service.gov.uk,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+653,loc.gov,loc.gov,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+654,meta.com,meta.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+655,jotform.com,jotform.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+656,t-msedge.net,,False,dns,,,,,,
+657,flurry.com,flurry.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+658,adriver.ru,adriver.ru,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+659,hicloud.com,www.hicloud.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 3072 (bit)","RSA, 2048 (bit)",False
+660,easebar.com,,False,dns,,,,,,
+661,cdn20.com,,False,dns,,,,,,
+662,imrworldwide.com,,False,dns,,,,,,
+663,oneme.ru,,False,dns,,,,,,
+664,free.fr,free.fr,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+665,tencent.com,www.tencent.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+666,hstgr.net,,False,tls-alert,,,,,,
+667,nike.com,nike.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+668,resolver.arpa,,False,dns,,,,,,
+669,wildberries.ru,wildberries.ru,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+670,inner-active.mobi,,False,timeout,,,,,,
+671,share-dns.com,www.share-dns.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+672,bidswitch.net,,False,dns,,,,,,
+673,mobile.de,mobile.de,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+674,elpais.com,elpais.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+675,amazon.in,amazon.in,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+676,twc.com,www.twc.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",
+677,nintendo.com,nintendo.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+678,primevideo.com,primevideo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+679,cursor.sh,cursor.sh,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+680,redhat.com,redhat.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit)",False
+681,zpath.net,,False,dns,,,,,,
+682,ivi.ru,ivi.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+683,cambridge.org,cambridge.org,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",False
+684,britannica.com,britannica.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+685,vecdnlb.com,,False,dns,,,,,,
+686,surveymonkey.com,surveymonkey.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+687,dashnxdomain.net,,False,dns,,,,,,
+688,supabase.co,supabase.co,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+689,xhamster.com,xhamster.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+690,beget.ru,beget.ru,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+691,uber.com,uber.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+692,spiegel.de,spiegel.de,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+693,cbsnews.com,cbsnews.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+694,kick.com,kick.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+695,fda.gov,fda.gov,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+696,xiaomi.net,xiaomi.net,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+697,lemonde.fr,lemonde.fr,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+698,rfc-editor.org,rfc-editor.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+699,tubi.io,,False,dns,,,,,,
+700,stripchat.com,stripchat.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+701,bandcamp.com,bandcamp.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+702,yahoodns.net,,False,dns,,,,,,
+703,fb.com,fb.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+704,dnse0.com,,False,dns,,,,,,
+705,globalsign.com,globalsign.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+706,gosuslugi.ru,gosuslugi.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+707,yelp.com,yelp.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+708,newrelic.com,newrelic.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+709,bitrix24.ru,bitrix24.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+710,hugedomains.com,hugedomains.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+711,typekit.net,,False,dns,,,,,,
+712,bugsnag.com,bugsnag.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+713,eeroup.com,eeroup.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+714,itch.io,itch.io,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+715,reverse.it,reverse.it,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+716,fontawesome.com,fontawesome.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+717,outbrain.com,outbrain.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+718,alipaydns.com,alipaydns.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+719,gumgum.com,gumgum.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+720,rings.solutions,,False,dns,,,,,,
+721,jamfcloud.com,www.jamfcloud.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+722,amazon.es,amazon.es,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+723,deepl.com,deepl.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+724,palmplaystore.com,palmplaystore.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 4096 (bit) | RSA, 2048 (bit)",False
+725,binance.com,binance.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+726,quantserve.com,quantserve.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+727,asus.com,asus.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit)",False
+728,shopeemobile.com,,False,timeout,,,,,,
+729,anydesk.com,anydesk.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+730,nintendo.net,,False,dns,,,,,,
+731,pinimg.com,pinimg.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+732,bidr.io,,False,dns,,,,,,
+733,cookielaw.org,cookielaw.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+734,dv.tech,,False,dns,,,,,,
+735,ya.ru,ya.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",False
+736,pvp.net,,False,dns,,,,,,
+737,dailymail.co.uk,dailymail.co.uk,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+738,craigslist.org,craigslist.org,True,,TLSv1.2,prime256v1,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",False
+739,amazon.it,amazon.it,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+740,ovh.net,ovh.net,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+741,mediafire.com,mediafire.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+742,creativecdn.com,creativecdn.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+743,wattpad.com,wattpad.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+744,independent.co.uk,independent.co.uk,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+745,python.org,python.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+746,zoho.com,zoho.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+747,agkn.com,www.agkn.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit) | RSA, 2048 (bit)",
+748,googlezip.net,,False,dns,,,,,,
+749,netflix.net,netflix.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+750,linode.com,linode.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+751,nel.goog,,False,dns,,,,,,
+752,shopee.co.id,shopee.co.id,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+753,360.cn,360.cn,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+754,t-s1-msedge.net,,False,dns,,,,,,
+755,homedepot.com,homedepot.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+756,ovscdns.com,,False,dns,,,,,,
+757,ad-tech.ru,,False,dns,,,,,,
+758,bild.de,bild.de,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+759,cnet.com,cnet.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+760,enacdn.net,,False,dns,,,,,,
+761,sedo.com,sedo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+762,dbankcloud.com,www.dbankcloud.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 3072 (bit)","RSA, 2048 (bit)",False
+763,incapdns.net,,False,dns,,,,,,
+764,1rx.io,,False,dns,,,,,,
+765,safebrowsing.apple,,False,dns,,,,,,
+766,hihonorcloud.com,hihonorcloud.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+767,auth0.com,auth0.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+768,airbnb.com,airbnb.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+769,apnews.com,apnews.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+770,bestbuy.com,bestbuy.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+771,shopee.com.br,shopee.com.br,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+772,statuspage.io,statuspage.io,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (prime256v1)",False
+773,nikkei.com,nikkei.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+774,shalltry.com,shalltry.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+775,cdnhwc1.com,www.cdnhwc1.com,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+776,marriott.com,marriott.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+777,life360.com,life360.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+778,mailchimp.com,mailchimp.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+779,g.co,g.co,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+780,arcgis.com,arcgis.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+781,viber.com,viber.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+782,google.co.uk,google.co.uk,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+783,criteo.net,,False,dns,,,,,,
+784,wpguardian.com,wpguardian.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+785,welt.de,welt.de,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+786,spectrum.com,www.spectrum.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+787,wpguardian.io,wpguardian.io,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+788,agora.io,agora.io,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+789,mckinsey.com,mckinsey.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+790,zillow.com,zillow.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+791,netlify.app,netlify.app,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+792,crwdcntrl.net,www.crwdcntrl.net,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+793,steamstatic.com,,False,dns,,,,,,
+794,attn.tv,www.attn.tv,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+795,cloudinary.com,cloudinary.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+796,service-now.com,service-now.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+797,wp.pl,wp.pl,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+798,imgur.com,imgur.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+799,samsungosp.com,www.samsungosp.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit) | RSA, 2048 (bit)",False
+800,lenovo.com,lenovo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+801,prnewswire.com,prnewswire.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+802,moloco.com,moloco.com,True,,TLSv1.3,prime256v1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+803,deepseek.com,deepseek.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+804,livejournal.com,,False,timeout,,,,,,
+805,fbsbx.com,fbsbx.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+806,ddns.net,,False,timeout,,,,,,
+807,discordapp.com,discordapp.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+808,herokuapp.com,www.herokuapp.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+809,recaptcha.net,recaptcha.net,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+810,sc-cdn.net,,False,dns,,,,,,
+811,rakuten.com,rakuten.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+812,ameblo.jp,ameblo.jp,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+813,liadm.com,,False,dns,,,,,,
+814,vtwenty.com,,False,dns,,,,,,
+815,onlyfans.com,onlyfans.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+816,everesttech.net,www.everesttech.net,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+817,2gis.com,2gis.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+818,33across.com,33across.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+819,erome.com,erome.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1) | RSA, 4096 (bit)",
+820,azure-devices.net,,False,dns,,,,,,
+821,adjust.com,adjust.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+822,disneyplus.com,disneyplus.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+823,people.com,people.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+824,sharethrough.com,sharethrough.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+825,px-cloud.net,px-cloud.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+826,a-mo.net,a-mo.net,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+827,telefonica.de,telefonica.de,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+828,fiverr.com,fiverr.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",False
+829,teads.tv,teads.tv,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+830,mixpanel.com,mixpanel.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+831,focus.de,focus.de,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+832,ampproject.org,ampproject.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+833,ted.com,ted.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit)",
+834,appspot.com,appspot.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+835,cloudsink.net,,False,dns,,,,,,
+836,kleinanzeigen.de,kleinanzeigen.de,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+837,usps.com,usps.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+838,allegro.pl,allegro.pl,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+839,digitaloceanspaces.com,digitaloceanspaces.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+840,ebay.de,ebay.de,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+841,uk.com,uk.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+842,salesforceliveagent.com,salesforceliveagent.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+843,chess.com,chess.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+844,gpcloudservice.com,,False,dns,,,,,,
+845,cdnhwc2.com,www.cdnhwc2.com,True,,TLSv1.2,,,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+846,adform.net,adform.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+847,vivo.com.cn,vivo.com.cn,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 4096 (bit)",False
+848,seznam.cz,seznam.cz,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+849,www.gov.br,www.gov.br,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit) | RSA, 2048 (bit)",False
+850,theverge.com,theverge.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+851,nstld.com,,False,dns,,,,,,
+852,yieldmo.com,yieldmo.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+853,google.com.br,google.com.br,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+854,instructure.com,instructure.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+855,discogs.com,discogs.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+856,pendo.io,pendo.io,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+857,frontiersin.org,frontiersin.org,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+858,academia.edu,academia.edu,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+859,flipkart.com,flipkart.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+860,deloitte.com,deloitte.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+861,me.com,me.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+862,unruly.co,unruly.co,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+863,spamhaus.org,spamhaus.org,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+864,usda.gov,usda.gov,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+865,myspace.com,myspace.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+866,turn.com,,False,dns,,,,,,
+867,my.com,,False,dns,,,,,,
+868,samsungacr.com,,False,dns,,,,,,
+869,parklogic.com,parklogic.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+870,unpkg.com,unpkg.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+871,contentsquare.net,,False,dns,,,,,,
+872,imgsmail.ru,imgsmail.ru,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+873,akamaitech.net,,False,dns,,,,,,
+874,adgrx.com,www.adgrx.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+875,agoda.com,agoda.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+876,max.com,max.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+877,pexels.com,pexels.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+878,ahacdn.me,ahacdn.me,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+879,readthedocs.io,readthedocs.io,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+880,ngenix.net,ngenix.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+881,nbcnews.com,nbcnews.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha512,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+882,biblegateway.com,biblegateway.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+883,xvideos.com,xvideos.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+884,ssl-images-amazon.com,,False,dns,,,,,,
+885,ebay.co.uk,ebay.co.uk,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",
+886,amazon.com.br,amazon.com.br,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+887,zoom.com,zoom.com,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+888,unrulymedia.com,unrulymedia.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+889,worldbank.org,worldbank.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+890,porkbun.com,porkbun.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+891,onetag-sys.com,onetag-sys.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",False
+892,poki.com,poki.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+893,dnse2.com,,False,dns,,,,,,
+894,bankofamerica.com,bankofamerica.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+895,otto.de,otto.de,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+896,perplexity.ai,perplexity.ai,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+897,epa.gov,epa.gov,True,,TLSv1.3,prime256v1,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit)",False
+898,wyzecam.com,wyzecam.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+899,mercadolivre.com.br,mercadolivre.com.br,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+900,smilewanted.com,smilewanted.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+901,appcenter.ms,appcenter.ms,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+902,classlink.com,classlink.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+903,tailscale.com,tailscale.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+904,figma.com,figma.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (prime256v1)",
+905,fwmrm.net,fwmrm.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+906,pornhub.com,pornhub.com,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1)",False
+907,company-target.com,,False,dns,,,,,,
+908,hbr.org,hbr.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+909,lg.com,lg.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+910,no-ip.com,no-ip.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+911,vivoglobal.com,vivoglobal.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 4096 (bit)",False
+912,wswebcdn.com,,False,timeout,,,,,,
+913,cpmstar.com,cpmstar.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+914,rustore.ru,rustore.ru,True,,TLSv1.2,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",False
+915,princeton.edu,princeton.edu,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",False
+916,amazonalexa.com,amazonalexa.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+917,latimes.com,latimes.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+918,pixiepuff.ru,pixiepuff.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+919,paramountplus.com,paramountplus.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+920,allaboutcookies.org,allaboutcookies.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+921,networkadvertising.org,networkadvertising.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+922,bytefcdn.com,,False,dns,,,,,,
+923,nexusmods.com,nexusmods.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+924,disqus.com,disqus.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+925,mlb.com,mlb.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+926,seedtag.com,seedtag.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+927,pikabu.ru,pikabu.ru,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+928,qualtrics.com,qualtrics.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",
+929,coupang.com,coupang.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+930,patreon.com,patreon.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+931,note.com,note.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+932,privacy-mgmt.com,,False,dns,,,,,,
+933,flashtalking.com,flashtalking.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)",,False
+934,repubblica.it,repubblica.it,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+935,mhverifier.ru,mhverifier.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+936,cootlogix.com,cootlogix.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+937,tiktokw.us,www.tiktokw.us,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+938,docker.io,docker.io,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+939,mayoclinic.org,mayoclinic.org,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+940,bund.de,bund.de,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+941,state.gov,www.state.gov,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+942,akamaitechnologies.com,,False,dns,,,,,,
+943,visa.cn,www.visa.cn,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1) | EC, (secp384r1)",
+944,character.ai,character.ai,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+945,pbs.org,pbs.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp384r1_sha384,"EC, (secp384r1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",
+946,genius.com,genius.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",False
+947,youku.com,youku.com,True,,TLSv1.2,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+948,volcgslb.com,,False,dns,,,,,,
+949,corriere.it,corriere.it,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+950,ozone.ru,ozone.ru,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 4096 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",
+951,leiniao.com,www.leiniao.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+952,huffpost.com,huffpost.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 4096 (bit) | RSA, 4096 (bit)",
+953,msftauth.net,,False,dns,,,,,,
+954,eu-1-id5-sync.com,eu-1-id5-sync.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+955,onet.pl,onet.pl,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 2048 (bit)",
+956,jetbrains.com,jetbrains.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+957,chaturbate.com,chaturbate.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1)",
+958,liftoff.io,liftoff.io,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+959,daum.net,daum.net,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+960,go-mpulse.net,,False,dns,,,,,,
+961,app-ads-services.com,app-ads-services.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+962,amazon.com.au,amazon.com.au,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+963,curseforge.com,curseforge.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+964,kunluncan.com,,False,timeout,,,,,,
+965,mercadolibre.com.ar,mercadolibre.com.ar,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+966,odoo.com,odoo.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",False
+967,eporner.com,eporner.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+968,ancestry.com,ancestry.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+969,twilio.com,twilio.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+970,wb.ru,wb.ru,True,,TLSv1.2,secp384r1,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+971,lowes.com,lowes.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1) | EC, (secp384r1)",
+972,hm.com,hm.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+973,change.org,change.org,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+974,manutouch.com.cn,manutouch.com.cn,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+975,washington.edu,washington.edu,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 2048 (bit)",False
+976,ctecdn.cn,,False,dns,,,,,,
+977,xhamster46.desi,xhamster46.desi,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+978,cmediahub.ru,www.cmediahub.ru,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (secp384r1) | EC, (secp384r1) | EC, (secp384r1)",False
+979,caixa.gov.br,caixa.gov.br,True,,TLSv1.3,prime256v1,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+980,webempresa.eu,webempresa.eu,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+981,a-msedge.net,,False,dns,,,,,,
+982,xnxx.com,xnxx.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 3072 (bit) | RSA, 4096 (bit)",
+983,mailchi.mp,mailchi.mp,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+984,amemv.com,amemv.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",False
+985,jd.com,jd.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+986,sofascore.com,sofascore.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit)",
+987,clever.com,clever.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+988,opera-api.com,,False,dns,,,,,,
+989,ys7.com,ys7.com,True,,TLSv1.3,X25519,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 4096 (bit) | RSA, 4096 (bit)",False
+990,playrix.com,playrix.com,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+991,btloader.com,btloader.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+992,flightradar24.com,flightradar24.com,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+993,n-tv.de,n-tv.de,True,,TLSv1.3,X25519MLKEM768,rsa_pss_rsae_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit) | RSA, 2048 (bit)",
+994,threema.ch,threema.ch,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1) | EC, (secp384r1)",
+995,0xrpc.io,,False,dns,,,,,,
+996,inkuai.com,,False,timeout,,,,,,
+997,hilton.com,hilton.com,True,,TLSv1.2,prime256v1,rsa_pkcs1_sha256,"RSA, 2048 (bit)","RSA, 2048 (bit)",False
+998,api.aws,,False,dns,,,,,,
+999,ecosia.org,ecosia.org,True,,TLSv1.3,X25519MLKEM768,ecdsa_secp256r1_sha256,"EC, (prime256v1)","EC, (prime256v1) | EC, (secp384r1)",
+1000,presage.io,presage.io,True,,TLSv1.3,X25519,ecdsa_secp256r1_sha256,"EC, (prime256v1)","RSA, 3072 (bit)",False

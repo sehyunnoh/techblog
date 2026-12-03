@@ -1,0 +1,7 @@
+OpenSSH_10.6p1, OpenSSL 3.5.9 29 Sep 2026
+run at 2026-12-03 10:08 UTC
+github.com: kex: algorithm: mlkem768x25519-sha256 kex: host key algorithm: ssh-ed25519 
+gitlab.com: kex: algorithm: mlkem768x25519-sha256 kex: host key algorithm: ssh-ed25519 
+bitbucket.org: kex: algorithm: mlkem768x25519-sha256 kex: host key algorithm: ssh-ed25519 
+codeberg.org: kex: algorithm: mlkem768x25519-sha256 kex: host key algorithm: ssh-ed25519 
+git.sr.ht: kex: algorithm: mlkem768x25519-sha256 kex: host key algorithm: ssh-ed25519 

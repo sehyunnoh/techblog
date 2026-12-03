@@ -1,0 +1,61 @@
+domains: 1000
+TLS handshake completed: 770 (bare name 713, www fallback 57)
+no handshake, by reason: {'dns': 192, 'no-handshake': 1, 'timeout': 25, 'connect': 7, 'tls-alert': 5}
+
+== key exchange, browser-like offer (X25519MLKEM768 + X25519 shares) ==
+negotiated X25519MLKEM768: 479 (62.2%)
+supports it but picked a classical group: 0 (0.0%)
+no post-quantum group at all: 291 (37.8%)
+  of which TLS 1.2 only: 124; TLS 1.3 without PQ: 167
+groups chosen by the non-PQ sites: {'prime256v1': 65, 'X25519': 208, 'secp384r1': 11, '': 7}
+
+== by rank band (share of completed handshakes that negotiated PQ) ==
+ranks 1-100: 47/76 = 61.8%
+ranks 101-300: 99/152 = 65.1%
+ranks 301-600: 134/219 = 61.2%
+ranks 601-1000: 199/323 = 61.6%
+
+== leaf certificate key (all completed handshakes) ==
+RSA 2048: 469 (60.9%)
+ECDSA P-256: 275 (35.7%)
+RSA 4096: 14 (1.8%)
+ECDSA P-384: 9 (1.2%)
+RSA 3072: 3 (0.4%)
+
+== leaf certificate key, PQ-negotiating sites only ==
+RSA 2048: 245 (51.1%)
+ECDSA P-256: 225 (47.0%)
+ECDSA P-384: 5 (1.0%)
+RSA 4096: 4 (0.8%)
+
+== both halves ==
+PQ key exchange and no P-256 key in leaf or sent chain: 253 (32.9%)
+PQ key exchange but a P-256 key somewhere in what was sent: 226
+leaf keys among the 'both' group: {'RSA 2048': 245, 'ECDSA P-384': 4, 'RSA 4096': 4}
+
+== sample: top-ranked sites without PQ (first 25) ==
+4 www.ezviz7.com TLSv1.2 prime256v1 pq_only_ok=False
+12 www.hicloudcam.com TLSv1.2 prime256v1 pq_only_ok=False
+18 azure.com TLSv1.3 X25519 pq_only_ok=False
+19 triplinkintl.com TLSv1.2 X25519 pq_only_ok=False
+27 mail.ru TLSv1.2 X25519 pq_only_ok=False
+29 amazon.com TLSv1.3 X25519 pq_only_ok=False
+30 office.com TLSv1.3 secp384r1 pq_only_ok=False
+31 sharepoint.com TLSv1.3 secp384r1 pq_only_ok=False
+32 live.com TLSv1.3 secp384r1 pq_only_ok=False
+34 github.com TLSv1.3 X25519 pq_only_ok=False
+37 cloud.microsoft TLSv1.3 X25519 pq_only_ok=False
+38 dzen.ru TLSv1.3 X25519 pq_only_ok=False
+39 wikipedia.org TLSv1.3 X25519 pq_only_ok=False
+41 fastly.net TLSv1.2 X25519 pq_only_ok=False
+42 netflix.com TLSv1.3 X25519 pq_only_ok=False
+46 bing.com TLSv1.3 secp384r1 pq_only_ok=False
+53 windows.net TLSv1.3 X25519 pq_only_ok=False
+63 myfritz.net TLSv1.3 X25519 pq_only_ok=False
+66 gandi.net TLSv1.3 X25519 pq_only_ok=False
+71 skype.com TLSv1.3 X25519 pq_only_ok=False
+72 yahoo.com TLSv1.3 X25519 pq_only_ok=False
+79 epicgames.com TLSv1.3 X25519 pq_only_ok=False
+80 opera.com TLSv1.3 X25519 pq_only_ok=False
+82 roblox.com TLSv1.3 X25519 pq_only_ok=False
+85 ntp.org TLSv1.2 prime256v1 pq_only_ok=False

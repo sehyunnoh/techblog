@@ -1,0 +1,153 @@
+---
+title: "62% of top sites already negotiate post-quantum TLS key exchange"
+description: "After the NSA's December 2 advisory I probed the Tranco top 1,000: 479 of 770 HTTPS sites chose X25519MLKEM768, yet 36% still serve P-256 certificates."
+takeaway: "479 of 770 top sites that answered over HTTPS picked X25519MLKEM768 when offered it. None of the other 291 accepted it when it was the only option, and the certificate side barely moved: 26 sites use RSA 3072+ or P-384 leaf keys."
+pubDate: 2026-12-03
+tags: ['security', 'web', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+On December 2 the NSA told the owners of US national security systems to "immediately accelerate the transition to post-quantum cryptography." The press release gives an unusual reason. Besides the familiar worry about future quantum computers, it says "Frontier SI companies have engaged with the U.S. government to responsibly disclose recent discoveries that impact the security of some cryptographic systems currently in use."[^1] The Hacker News thread passed 2,000 points within a day.
+
+Cryptography engineer Filippo Valsorda read the accompanying advisory line by line and came away with a blunt summary: 256-bit elliptic curves (P-256 and X25519) look weaker than anyone assumed, RSA and P-384 are a stopgap, and everyone should get their TLS connections onto the X25519MLKEM768 hybrid now.[^2] That is his interpretation, and he labels it as one. The NSA text itself names no algorithm as broken.
+
+Whatever the attack turns out to be, the first step he recommends can be checked from outside. A TLS handshake tells you which key exchange a server picked. So I asked the busiest thousand domains on the web.
+
+## Some vocabulary first
+
+When your browser opens an HTTPS connection, two separate jobs happen in the first round trip.
+
+**Key exchange** is how the browser and the server agree on a secret key that nobody watching the wire can compute. Today that is usually **X25519** or **P-256**, both elliptic-curve methods. If someone records the traffic now and breaks the key exchange later, they can decrypt the recording. That is the "harvest now, decrypt later" risk the NSA release mentions.
+
+**Authentication** is how the browser knows it is talking to the real site. The server proves it holds the private key that matches its **leaf certificate** (the certificate issued for that hostname). That key is typically RSA 2048 or ECDSA P-256. Breaking it later does not decrypt old traffic, but breaking it today lets an attacker impersonate the site.
+
+**ML-KEM** is the post-quantum key exchange NIST standardized as [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final). **X25519MLKEM768** is a **hybrid**: the client sends both an X25519 share and an ML-KEM-768 share, and the final secret depends on both. If either half holds, the connection stays private. It only works in TLS 1.3.
+
+## How I measured
+
+The list is the Tranco top 1,000 (list K97GW, created November 16), the same one I used for two earlier surveys.[^3] For each domain the script ran `openssl s_client` from OpenSSL 3.5.9, which implements the hybrid group, and offered what a current client would offer: key shares for X25519MLKEM768 and X25519, with P-256 and P-384 also listed. That lets the server choose any of them without an extra round trip. When the server did not pick the hybrid, a second connection offered X25519MLKEM768 alone, to catch servers that support it but prefer something else.[^4]
+
+<Mermaid
+  caption="Two probes per domain. The second one only runs when the first does not end on the hybrid, and it separates 'does not support' from 'supports but prefers classical'."
+  label="Flowchart: each Tranco domain is tried at the bare name, then www. Probe one offers X25519MLKEM768 and X25519 shares (P-256 and P-384 listed) and records TLS version, chosen group and certificate keys. If the hybrid was not chosen, probe two offers only X25519MLKEM768 and records whether the handshake completes."
+  code={`
+flowchart LR
+  D["Tranco domain<br/>(bare name, then www.)"] --> P1["probe 1: offer<br/>X25519MLKEM768 + X25519"]
+  P1 --> Q{"hybrid<br/>chosen?"}
+  Q -- yes --> DONE["post-quantum<br/>key exchange"]
+  Q -- no --> P2["probe 2: offer<br/>X25519MLKEM768 only"]
+  P2 --> R2["completes: supported,<br/>not preferred<br/>fails: not supported"]
+`}
+/>
+
+Only the handshake was sent. No HTTP request, no page content. Of the 1,000 domains, 770 completed a TLS handshake (713 at the bare name, 57 at `www.`). The other 230 are mostly names that do not resolve to an address at all (192), which is normal for CDN and tracking domains. The rest timed out (25), refused (7), or sent a TLS alert (5). A whole pass took 86 seconds with 32 threads, so I ran it twice, a few minutes apart. Both runs found exactly 479 hybrid sites, and none of the 767 domains that answered both times changed category.
+
+## Six in ten already use the hybrid
+
+479 of the 770 (62.2 percent) picked X25519MLKEM768. The other 291 chose a classical group.
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="Key exchange chosen by the 770 domains that completed a TLS handshake, when offered both the hybrid and classical groups. 'RSA transport' means a TLS 1.2 cipher with no ephemeral key exchange at all."
+  label="Bar chart: X25519MLKEM768 479, X25519 208, P-256 65, P-384 11, RSA key transport 7."
+  labels={['X25519MLKEM768', 'X25519', 'P-256', 'P-384', 'RSA transport']}
+  series={[{ name: 'domains', data: [479, 208, 65, 11, 7] }]}
+  xTitle="domains"
+/>
+
+The second probe produced a clean result I did not expect: zero. Not one of the 291 completed a handshake when the hybrid was the only thing offered. So in this list there is no server that has ML-KEM switched on but ranks it below X25519. Sites either have it or they don't, which suggests the deciding factor is the TLS stack or the CDN in front, not a tuning choice.
+
+The share also barely changes with rank. It is 61.8 percent in ranks 1 to 100, 65.1 percent in 101 to 300, 61.2 percent in 301 to 600 and 61.6 percent in 601 to 1000. Being bigger does not seem to buy anything here.
+
+Who is on which side is a little surprising. Google, Facebook, Apple, Microsoft, X, LinkedIn, TikTok and Cloudflare's own site all chose the hybrid. Amazon, GitHub, Wikipedia, Netflix and Yahoo chose plain X25519 over TLS 1.3. GitHub makes the contrast sharpest, because its SSH service does use a post-quantum key exchange (more on that below).
+
+Eleven domains chose P-384, seven of them Microsoft properties: office.com, sharepoint.com, live.com, bing.com, msn.com, outlook.com and visualstudio.com, while microsoft.com itself chose the hybrid. P-384 is the curve the advisory still accepts as an interim choice, according to Filippo's quotes from it, so these sites are not on the vulnerable 256-bit curves. They are not post-quantum either.
+
+The 291 classical sites split into 124 that only speak TLS 1.2 and 167 on TLS 1.3 without the hybrid. The TLS 1.2 group cannot add ML-KEM without first upgrading the protocol, so they have the longer road.
+
+## The certificate side has barely moved
+
+Key exchange is the easy half: it is a server setting, and a CDN can flip it for every customer at once. Authentication depends on the certificate, which means a CA, a key type the CA will issue, and clients that can verify it.
+
+<Chart
+  type="bar"
+  format="percent"
+  caption="Key type of the leaf certificate, as a share of all 770 sites and of the 479 that negotiated the hybrid. P-256 and RSA 2048 together cover 96.6% of all sites."
+  label="Grouped bar chart. All 770 sites: RSA 2048 60.9%, ECDSA P-256 35.7%, RSA 4096 1.8%, ECDSA P-384 1.2%, RSA 3072 0.4%. Hybrid sites: RSA 2048 51.1%, P-256 47.0%, RSA 4096 0.8%, P-384 1.0%, RSA 3072 0%."
+  labels={['RSA 2048', 'ECDSA P-256', 'RSA 4096', 'ECDSA P-384', 'RSA 3072']}
+  series={[
+    { name: 'all 770 sites', data: [60.9, 35.7, 1.8, 1.2, 0.4] },
+    { name: '479 hybrid sites', data: [51.1, 47.0, 0.8, 1.0, 0] },
+  ]}
+  yTitle="share of sites"
+/>
+
+275 of the 770 leaf certificates use a P-256 key. Among the hybrid sites the share is higher, 47 percent. No site served an ML-DSA (post-quantum signature) certificate, which fits Filippo's remark that ML-DSA in PKI is "nowhere near as available as X25519MLKEM768."
+
+If you apply the bar Filippo reads out of the advisory, RSA 3072 or larger, or P-384, only 26 sites clear it with their leaf key, and only 9 of those also negotiate the hybrid. Two caveats keep this from being a verdict. The advisory line he quotes is about roots, not leaf certificates, and it allows RSA 2048 "for legacy support in certain instances". And a root certificate usually is not sent in the handshake, so I could only see the leaf and whatever intermediates the server chose to include.
+
+There is also a mismatch in timing worth spelling out. The hybrid protects today's traffic against someone who breaks X25519 later. It does nothing about a P-256 certificate key if P-256 can be broken now, because then the attacker does not need to decrypt anything; they can pose as the site. Of the 479 hybrid sites, 226 had a P-256 key somewhere in the certificates they sent.
+
+## SSH got there first
+
+For a comparison, I ran a stock OpenSSH 10.6 client against five Git hosts and stopped it at the login step.[^5]
+
+| Host | Key exchange chosen | Host key used |
+|---|---|---|
+| github.com | mlkem768x25519-sha256 | ssh-ed25519 |
+| gitlab.com | mlkem768x25519-sha256 | ssh-ed25519 |
+| bitbucket.org | mlkem768x25519-sha256 | ssh-ed25519 |
+| codeberg.org | mlkem768x25519-sha256 | ssh-ed25519 |
+| git.sr.ht | mlkem768x25519-sha256 | ssh-ed25519 |
+
+All five use the ML-KEM hybrid. OpenSSH has shipped a post-quantum key exchange by default since 9.0 in April 2022 and made `mlkem768x25519-sha256` the default in 10.0, according to its own page.[^6] So GitHub's SSH endpoint has the hybrid and its HTTPS endpoint does not.
+
+The host key column shows the same split as TLS. Every host authenticated with Ed25519, one of the algorithms the advisory lists for inventory. That is partly my client's doing, since it asks for Ed25519 first and some of these hosts also publish other key types. Filippo's advice for SSH is to update to OpenSSH 10.6 and rotate to `ssh-mldsa44-ed25519` keys.[^2]
+
+## What the hybrid costs
+
+The main objection to ML-KEM has always been size, so I measured it on two of the sites. Same client, same server, one handshake each, offering either the hybrid plus X25519 or X25519 alone.[^7]
+
+<Chart
+  type="bar"
+  format="bytes"
+  caption="Bytes the client wrote and read during one TLS 1.3 handshake, as reported by openssl s_client. Most of the 'read' column is the certificate chain, which does not change."
+  label="Grouped bar chart. google.com: written 1,618 bytes with the hybrid vs 396 without; read 4,940 vs 3,853. cloudflare.com: written 1,622 vs 400; read 3,965 vs 2,876."
+  labels={['google.com written', 'google.com read', 'cloudflare.com written', 'cloudflare.com read']}
+  series={[
+    { name: 'hybrid offered', data: [1618, 4940, 1622, 3965] },
+    { name: 'X25519 only', data: [396, 3853, 400, 2876] },
+  ]}
+  yTitle="bytes"
+/>
+
+The client sends about 1.2 KB more and receives about 1.1 KB more. Everything the client writes grows from about 400 bytes to about 1,600, roughly four times as much. On bandwidth alone, two extra kilobytes per new connection is small next to a typical page. I did not measure latency, and connections that are resumed or reused do not pay it again.
+
+## What this does not show
+
+- It is one vantage point (a residential connection in eastern North America, IPv6 preferred) on one morning. CDN edges in other regions can run different configurations.
+- I probed the bare domain and `www.` only. Subdomains, APIs and origin servers behind the CDN are not here, and they may well differ.
+- A completed handshake on the hybrid shows the server supports it. It says nothing about whether the server's own backend connections are protected.
+- I could not read the NSA advisory PDF itself. The press release page links to it, but the file returned "Access Denied" both to `curl` and to a browser. The quotes about CNSA 2.0, RFC 10024 hybrids and RSA 3K roots are taken from Filippo's post, which quotes it directly.[^2]
+- Nothing here tells us what the disclosed "recent discoveries" are. The NSA statement does not say, and the reading that 256-bit curves are affected is Filippo's inference.
+
+## Takeaways
+
+- **Check your own endpoint.** With OpenSSL 3.5 or newer: `openssl s_client -connect example.com:443 -groups X25519MLKEM768`. If the handshake fails, you do not support the hybrid.
+- **Key exchange is mostly a switch.** 62 percent of top sites already have it, and in this sample nobody supported it and left it unused. If you are behind a CDN, it may already be on; if you terminate TLS yourself, check whether your TLS library has the group (OpenSSL 3.5, which I used, does).
+- **TLS 1.2-only servers are the slow lane.** 124 of the 770 cannot use the hybrid at all until they move to TLS 1.3.
+- **Certificates are the hard part.** 96.6 percent of leaf keys are RSA 2048 or P-256, and no public-web certificate is post-quantum yet. Know which key type you issue and how quickly you could rotate it.
+- **SSH is ahead.** All five Git hosts I tried already negotiate the ML-KEM hybrid. The open item there is host and user keys, not key exchange.
+
+[^1]: NSA, [NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/), press release, December 2, 2026, read in full. [Hacker News thread](https://news.ycombinator.com/item?id=50730738), 2,273 points when I checked on December 3.
+[^2]: Filippo Valsorda, [What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/), December 2, 2026, read in full. It quotes the NSA advisory "Immediate Actions to Push Toward Post-Quantum", including the inventory list, the RFC 10024 hybrid line and the "RSA 3K or P-384 as the base size for roots" line with its RSA 2K footnote.
+[^3]: Le Pochat et al., [Tranco](https://tranco-list.eu/), list [K97GW](https://tranco-list.eu/list/K97GW/1000), created 2026-11-16. The list is in [`tranco-K97GW-top1000.csv`](/files/tranco-K97GW-top1000.csv). Earlier surveys on the same list: [mail DNS](/posts/spamhaus-sender-rules-top-1000-domains-dns-check/) and [HTTP/2 and nginx headers](/posts/nginx-http2-flaws-top-1000-sites-h2-server-header/).
+[^4]: Script, per-domain results and summary: [`pq-tls-survey.py`](/files/pq-tls-survey.py), [`pq-tls-results.csv`](/files/pq-tls-results.csv), [`pq-tls-analyze.py`](/files/pq-tls-analyze.py), [`pq-tls-analysis-output.txt`](/files/pq-tls-analysis-output.txt) and the run log with the repeat-run comparison, [`pq-tls-survey-run.txt`](/files/pq-tls-survey-run.txt). OpenSSL 3.5.9 on Windows 11, 12-second timeout per connection, run on December 3, 2026 at 05:07 and 05:10 Eastern time. Certificates are recorded, not judged: the question is what the server offers.
+[^5]: [`pq-ssh-kex-check.sh`](/files/pq-ssh-kex-check.sh) and its output [`pq-ssh-kex-output.txt`](/files/pq-ssh-kex-output.txt). OpenSSH_10.6p1 with `BatchMode=yes`, so no authentication was attempted.
+[^6]: OpenSSH, [Post-Quantum Cryptography](https://www.openssh.org/pq.html), read in full.
+[^7]: [`pq-tls-handshake-bytes.sh`](/files/pq-tls-handshake-bytes.sh) and [`pq-tls-handshake-bytes-output.txt`](/files/pq-tls-handshake-bytes-output.txt). The byte counts are the "SSL handshake has read N bytes and written M bytes" line that `openssl s_client` prints.

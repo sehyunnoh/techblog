@@ -1,0 +1,5 @@
+1000 domains in 86 s, run at 2026-12-03 05:07 Eastern Standard Time
+repeat run: 1000 domains in 85 s, run at 2026-12-03 05:10 Eastern Standard Time
+  completed handshakes: 770 (first run) vs 768 (repeat)
+  negotiated X25519MLKEM768: 479 vs 479
+  domains that answered both runs: 767; PQ status differs between runs: 0
