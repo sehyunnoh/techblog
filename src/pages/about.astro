@@ -4,7 +4,7 @@ import { SITE, SOCIALS } from '../consts';
 import { withBase } from '../utils/url';
 
 // Bump this whenever the content below changes.
-const LAST_UPDATED = new Date('2026-11-14T00:00:00Z');
+const LAST_UPDATED = new Date('2026-12-03T00:00:00Z');
 const updated = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'long',
@@ -75,6 +75,7 @@ const updated = new Intl.DateTimeFormat('en-US', {
       repository</a>, which is public. You can also reach me on {SOCIALS.map((s, i) => (
         <>{i > 0 ? ' or ' : ''}<a href={s.href} rel="noopener">{s.label}</a></>
       ))}. The full history of every change to a post is in the repository's commits.
+      The <a href={withBase('/contact')}>Contact</a> page lists every way to reach me.
     </p>
 
     <h2>What this site is not</h2>

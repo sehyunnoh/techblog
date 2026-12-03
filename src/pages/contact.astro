@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../consts';
+import { withBase } from '../utils/url';
+
+// Bump this whenever the content below changes.
+const LAST_UPDATED = new Date('2026-12-03T00:00:00Z');
+const updated = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+}).format(LAST_UPDATED);
+
+const REPO = 'https://github.com/sehyunnoh/techblog';
+---
+
+<BaseLayout
+  title="Contact"
+  description={`How to reach ${SITE.author}, the person who runs ${SITE.title}: corrections, questions and everything else, through GitHub or LinkedIn.`}
+  path="/contact"
+  narrow
+>
+  <h1 class="page-title">Contact</h1>
+  <p class="page-sub">Last updated {updated}</p>
+
+  <div class="prose contact">
+    <p>
+      {SITE.title} is run by {SITE.author}. There is no contact form and no email address on this
+      site. Messages go through GitHub or LinkedIn, as described below.
+    </p>
+
+    <h2>Corrections and questions about a post</h2>
+    <p>
+      Open an issue on the <a href={`${REPO}/issues`} rel="noopener">site's GitHub repository</a>.
+      It is public, so the report and the fix stay visible to anyone who reads the same post later.
+      Please include the page URL and the sentence or number you think is wrong. If you have a
+      source that says otherwise, a link to it helps most.
+    </p>
+    <p>
+      You need a free GitHub account to open an issue. If you would rather not make one, use
+      LinkedIn instead.
+    </p>
+
+    <h2>Everything else</h2>
+    <p>
+      For anything that does not belong in a public issue, send a message on{' '}
+      <a href="https://www.linkedin.com/in/devnoh" rel="me noopener">LinkedIn</a>. GitHub has no
+      private messages, so it is only for the public issues above.
+    </p>
+
+    <h2>What to expect</h2>
+    <ul>
+      <li>A confirmed error is fixed in the post, and the change is visible in the repository's commit history.</li>
+      <li>I do not take payment for posts, links or product mentions, so requests for sponsored content will not get a yes.</li>
+      <li>
+        How this site handles visitor data is on the <a href={withBase('/privacy')}>Privacy</a> page,
+        and how posts are written is on the <a href={withBase('/about')}>About</a> page.
+      </li>
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-title {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: -0.028em;
+    font-weight: 680;
+  }
+
+  .page-sub {
+    margin: 0.4rem 0 1.75rem;
+    color: var(--fg-faint);
+    font-size: 0.8125rem;
+  }
+
+  .contact {
+    max-width: none;
+  }
+</style>
