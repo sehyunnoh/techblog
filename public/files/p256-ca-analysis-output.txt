@@ -1,0 +1,89 @@
+domains: 1000; chain received: 769
+no chain, by reason: {'no-handshake': 206, 'timeout': 25}
+Mozilla roots with a P-256 key: 3
+  Amazon Root CA 3
+  GlobalSign
+  e-Szigno Root CA 2017
+
+== leaf (server) key ==
+RSA-2048: 466/769 = 60.6%
+P-256: 277/769 = 36.0%
+RSA-4096: 14/769 = 1.8%
+P-384: 9/769 = 1.2%
+RSA-3072: 3/769 = 0.4%
+
+== key of the CA that signed the leaf ==
+RSA-2048: 406/769 = 52.8%
+P-256: 150/769 = 19.5%
+P-384: 96/769 = 12.5%
+RSA-4096: 65/769 = 8.5%
+RSA-3072: 51/769 = 6.6%
+(issuer not sent): 1/769 = 0.1%
+
+== leaf key x issuing-CA key ==
+leaf RSA-2048  issuer RSA-2048  361
+leaf P-256     issuer P-256     149
+leaf P-256     issuer P-384     89
+leaf RSA-2048  issuer RSA-4096  56
+leaf RSA-2048  issuer RSA-3072  48
+leaf P-256     issuer RSA-2048  33
+leaf RSA-4096  issuer RSA-2048  9
+leaf P-384     issuer P-384     7
+leaf P-256     issuer RSA-4096  5
+leaf RSA-4096  issuer RSA-4096  3
+leaf RSA-3072  issuer RSA-2048  3
+leaf RSA-4096  issuer RSA-3072  2
+leaf P-384     issuer P-256     1
+leaf P-384     issuer RSA-4096  1
+leaf RSA-2048  issuer ?         1
+leaf P-256     issuer RSA-3072  1
+
+== chains to a P-256 CA key (Chrome 2027-03-15 change) ==
+affected: 150/769 = 19.5%
+  P-256 intermediate on sent path: 150
+leaf key is P-256: 277; of those, CA also P-256: 149; affected sites with a non-P-256 leaf: 1
+affected leaf certs still valid on 2027-03-15: 4 (the other 146 expire before it)
+affected leaf expiry by month: {'2026-12': 2, '2027-01': 78, '2027-02': 52, '2027-03': 15, '2027-04': 1, '2027-05': 1, '2027-06': 1}
+still valid on 2027-03-15, by issuer: {'Sectigo Public Server Authentication CA OV E36': 2, 'Amazon ECDSA 256 M04': 1, 'Amazon ECDSA 256 S21': 1}
+
+== affected sites by first P-256 CA on the path ==
+  96  WE1
+  40  WE2
+   3  Sectigo Public Server Authentication CA OV E36
+   2  Apple Public Server ECC CA 1 - G1
+   2  Cloudflare TLS Issuing ECC CA 3
+   1  Apple Public EV Server ECC CA 1 - G1
+   1  Sectigo Public Server Authentication CA DV E36
+   1  Netflix Internal Services Intermediate Prod CA V12
+   1  Sectigo Public Server Authentication CA EV E36
+   1  Amazon ECDSA 256 M04
+   1  ZeroSSL ECC DV SSL CA 2
+   1  Amazon ECDSA 256 S21
+
+== by rank band ==
+ranks 1-100: 18/76 = 23.7%
+ranks 101-300: 35/152 = 23.0%
+ranks 301-600: 32/217 = 14.7%
+ranks 601-1000: 65/324 = 20.1%
+
+== top 20 ranked affected sites ==
+   1 google.com                   leaf P-256    issuer WE2
+   2 cloudflare.com               leaf P-256    issuer WE1
+   7 gstatic.com                  leaf P-256    issuer WE2
+   9 googleapis.com               leaf P-256    issuer WE2
+  10 youtube.com                  leaf P-256    issuer WE2
+  11 apple.com                    leaf P-256    issuer Apple Public EV Server ECC CA 1 - G1
+  25 googletagmanager.com         leaf P-256    issuer WE2
+  34 github.com                   leaf P-256    issuer Sectigo Public Server Authentication CA DV E36
+  49 googleusercontent.com        leaf P-256    issuer WE2
+  50 doubleclick.net              leaf P-256    issuer WE2
+  51 googlesyndication.com        leaf P-256    issuer WE2
+  52 youtu.be                     leaf P-256    issuer WE2
+  56 icloud.com                   leaf P-256    issuer Apple Public Server ECC CA 1 - G1
+  60 goo.gl                       leaf P-256    issuer WE2
+  68 googledomains.com            leaf P-256    issuer WE2
+  84 vimeo.com                    leaf P-256    issuer WE1
+  88 workers.dev                  leaf P-256    issuer WE1
+  92 blogspot.com                 leaf P-256    issuer WE2
+ 112 chatgpt.com                  leaf P-256    issuer WE1
+ 126 openai.com                   leaf P-256    issuer WE1

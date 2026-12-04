@@ -1,0 +1,142 @@
+---
+title: "Chrome's P-256 CA cutoff hits 1 in 5 top sites, mostly via Google's own CA"
+description: "150 of 769 top HTTPS sites chain to an ECDSA P-256 CA key, which Chrome plans to stop trusting on March 15, 2027. 136 of them go through Google's WE1 or WE2."
+takeaway: "150 of the 769 Tranco top-1,000 domains that sent a certificate chain are signed by a CA whose key is ECDSA P-256. 136 of those come from Google Trust Services' WE1 and WE2, and 146 of the 150 current certificates expire before the deadline anyway."
+pubDate: 2026-12-04
+tags: ['security', 'web', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+On December 3 the Chrome Security Team posted a one-minute announcement with a hard date in it: "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)." After that date, Chrome "will display a full-page interstitial to users visiting sites using TLS certificates that chain to an ECDSA P-256 CA."[^1] That is the full-screen warning page, not a small padlock change.
+
+The post doesn't say how many sites that covers. It also doesn't explain why, beyond "increased urgency", which arrives a day after the NSA told national security systems to move to post-quantum cryptography immediately. I looked at the key exchange side of that advisory [yesterday](/posts/post-quantum-tls-top-1000-sites-62-percent/). This time the question is narrower and easier to answer from outside: which of the busiest sites on the web sit under a P-256 CA key right now?
+
+The answer is 150 of 769. Most of them are Google's.
+
+## What a "CA key" is, and what it isn't
+
+When you connect to a site over HTTPS, the server sends a **certificate chain**. The first certificate, the **leaf**, is for the hostname and holds the server's own public key. It is signed by an **intermediate CA**, whose certificate is usually sent right after it. That intermediate is signed by a **root CA**, which the browser already trusts and which usually isn't sent at all.
+
+Every one of those certificates holds a public key, and each key can be RSA or ECDSA on some curve. P-256 (also called secp256r1 or prime256v1) is the most common elliptic curve on the web. P-384 is its larger sibling.
+
+Chrome's change is about the keys of the CAs, meaning the intermediates and roots. The leaf's key is a separate thing. Chrome's post "strongly encourage[s]" operators to move their own server keys off P-256 too, but the interstitial is triggered by the chain, not the leaf.[^1]
+
+One detail makes the measurement simpler than it sounds. A browser can sometimes find an alternative path from an intermediate up to a root, through cross-signed certificates. It can't route around the intermediate that signed the leaf, because that signature was made with one specific key. If that key is P-256, every path the browser could build goes through it.
+
+<Mermaid
+  caption="The chain google.com sent on December 4. The leaf and its issuing CA both use P-256 keys; the root above them uses P-384. Chrome's rule is about the CA key in the middle."
+  label="Diagram: leaf certificate for *.google.com with a P-256 key, signed by intermediate WE2 with a P-256 key, signed by GTS Root R4 with a P-384 key, which is also cross-signed by GlobalSign Root CA with an RSA key. WE2 is marked as the key Chrome's March 2027 rule hits."
+  code={`
+flowchart LR
+  L["leaf: *.google.com<br/>key: P-256<br/>(server key, not the target)"] -- signed by --> I["intermediate: WE2<br/>key: P-256<br/>(hit by the March 2027 rule)"]
+  I -- signed by --> R["root: GTS Root R4<br/>key: P-384"]
+  R -. cross-signed by .-> G["GlobalSign Root CA<br/>key: RSA"]
+`}
+/>
+
+## How I measured
+
+The domain list is the Tranco top 1,000 (list K97GW, created November 16), the same list behind my earlier surveys of mail DNS, HTTP/2 headers and post-quantum key exchange.[^2] For each domain, a Python script ran `openssl s_client -showcerts` (OpenSSL 3.5.9), trying the bare name first and `www.` second, and parsed every certificate the server sent with the `cryptography` package. For each certificate it recorded the subject, the issuer and the public key type.[^3]
+
+A site counts as affected if any CA certificate on the path from the leaf upward has a P-256 key. Since roots usually aren't sent, the script also looked up the root at the top of each chain by name in Mozilla's root bundle, as published by curl on December 3.[^4] Three roots in that bundle have P-256 keys (Amazon Root CA 3, GlobalSign ECC Root CA R4 and e-Szigno Root CA 2017). No chain in the survey ended at any of them, so every affected site below is affected because of an intermediate.
+
+769 of the 1,000 domains sent a chain. The other 231 gave no handshake (206, mostly names with no web server behind them) or timed out (25). A full pass took about 90 seconds with 32 threads, and I ran it twice, a few minutes apart. The first run got 768 chains, the second 769, and both found exactly 150 affected sites.
+
+## One in five, and most of them are one CA
+
+150 of 769 (19.5 percent) are signed by a P-256 CA key. When you group them by the intermediate that signed the leaf, the picture collapses into one company.
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="The 150 affected sites grouped by the P-256 intermediate that signed their certificate. WE1 and WE2 belong to Google Trust Services, the CA that Google, Cloudflare and many others use."
+  label="Bar chart: WE1 96, WE2 40, Sectigo E36 intermediates 5, Apple ECC intermediates 3, Cloudflare TLS Issuing ECC CA 3 2, Amazon ECDSA 256 intermediates 2, ZeroSSL ECC DV SSL CA 2 1, Netflix internal CA 1."
+  labels={['GTS WE1', 'GTS WE2', 'Sectigo E36 (DV/OV/EV)', 'Apple ECC CA 1 - G1', 'Cloudflare ECC CA 3', 'Amazon ECDSA 256', 'ZeroSSL ECC DV CA 2', 'Netflix internal CA']}
+  series={[{ name: 'sites', data: [96, 40, 5, 3, 2, 2, 1, 1] }]}
+  xTitle="sites"
+/>
+
+**WE1** and **WE2** are intermediates operated by Google Trust Services, Google's public CA. On the chain I fetched, WE2's key is P-256 and it is signed by GTS Root R4, whose key is P-384. Together they account for 136 of the 150 affected sites (91 percent).
+
+The list of affected domains reads like the top of the web: google.com (rank 1, WE2), cloudflare.com (2, WE1), gstatic.com, googleapis.com, youtube.com, googletagmanager.com, vimeo.com, workers.dev, chatgpt.com and openai.com, all through WE1 or WE2. The non-Google intermediates cover a handful of big names too: apple.com and icloud.com through Apple's own ECC intermediates, github.com through Sectigo's DV E36.[^3]
+
+The other large CAs mostly don't show up. Let's Encrypt's current ECDSA intermediates in this sample, YE1 and YE2 (60 sites), have P-384 keys. So does DigiCert's Global G3 TLS ECC intermediate (21 sites). An ECDSA certificate from those CAs is not affected.
+
+The share holds roughly steady across ranks: 23.7 percent in the top 100, 23.0 percent in ranks 101 to 300, 14.7 percent in ranks 301 to 600, and 20.1 percent in ranks 601 to 1,000.
+
+## A P-256 server key is not the same thing
+
+Yesterday's survey found 36 percent of these sites use a P-256 leaf key. You could guess that's the affected group. It isn't, quite.
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  stacked
+  caption="Sites by their own (leaf) key, split by the key of the CA that signed it. Only the 'issuer key P-256' segment of each bar is affected by Chrome's March 2027 rule."
+  label="Stacked bar chart. P-256 leaf (277 sites): issuer P-256 149, issuer P-384 89, issuer RSA 39. RSA leaf (483 sites): issuer RSA 482, issuer not sent 1. P-384 leaf (9 sites): issuer P-256 1, issuer P-384 7, issuer RSA 1."
+  labels={['P-256 leaf (277)', 'RSA leaf (483)', 'P-384 leaf (9)']}
+  series={[
+    { name: 'issuer key P-256', data: [149, 0, 1] },
+    { name: 'issuer key P-384', data: [89, 0, 7] },
+    { name: 'issuer key RSA', data: [39, 482, 1] },
+    { name: 'issuer not sent', data: [0, 1, 0] },
+  ]}
+  xTitle="sites"
+/>
+
+Of the 277 sites with a P-256 leaf, 149 also have a P-256 issuer. The other 128 sit under P-384 or RSA intermediates and keep working after March 15 as far as this rule goes. In the other direction, exactly one affected site has a leaf that isn't P-256 (a P-384 leaf under a P-256 intermediate). No RSA leaf in the sample sits under a P-256 CA.
+
+So "do I use ECDSA?" is the wrong check. The right one is "which intermediate signed my certificate, and what is its key?" You can read it from the same command the script uses:
+
+```sh
+openssl s_client -connect example.com:443 -servername example.com -showcerts </dev/null 2>/dev/null \
+  | grep -E '^ *[0-9] s:|a:PKEY'
+```
+
+Each certificate prints a line like `a:PKEY: EC, (prime256v1)`. Line `0` is your own key. If any line from `1` down says `prime256v1`, the chain has a P-256 CA key.
+
+## The certificates were going to be replaced anyway
+
+Here's the part that makes the headline number less alarming than it looks. The script also recorded each leaf certificate's expiry date.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Expiry month of the 150 affected leaf certificates as fetched on December 4, 2026. Chrome's cutoff is March 15, 2027; 146 of the 150 expire before it."
+  label="Bar chart of affected leaf certificate expiry by month: December 2026 2, January 2027 78, February 2027 52, March 2027 15, April 2027 1, May 2027 1, June 2027 1."
+  labels={['Dec 2026', 'Jan 2027', 'Feb 2027', 'Mar 2027', 'Apr 2027', 'May 2027', 'Jun 2027']}
+  series={[{ name: 'certificates', data: [2, 78, 52, 15, 1, 1, 1] }]}
+  yTitle="certificates"
+/>
+
+146 of the 150 certificates expire before March 15, most of them in January and February. That's what short-lived certificates look like. Only four of the current certificates are still valid on the cutoff date, two under Sectigo's OV E36 and two under Amazon's ECDSA 256 intermediates.[^5]
+
+So for almost every affected site, the outcome on March 15 depends not on the certificate it has today but on which intermediate the CA uses for the next two or three renewals. If Google Trust Services moves its ECDSA issuance to a CA key that isn't P-256, as Let's Encrypt's YE1 and YE2 already are, the 136 WE1/WE2 sites fix themselves without their operators doing anything. Chrome says it has "communicated with all CAs using impacted keys."[^1] I found no public schedule from Google Trust Services for doing that, so the number to watch is what WE1 and WE2 sites are served in February, not this one.
+
+The four long-lived certificates are the opposite case. A longer-lived certificate issued under a P-256 intermediate today will need to be replaced by hand before it expires.
+
+## What this survey does not show
+
+- **One client, one vantage point.** Servers can pick a certificate per client. Some send an ECDSA chain to clients that support ECDSA and an RSA chain otherwise. OpenSSL's defaults, like Chrome's, accept both, so the chain I saw should be close to what Chrome gets. Regional CDNs could still serve a different chain elsewhere.
+- **Chrome's path building isn't simulated.** I walked the chain as sent and looked the root up in Mozilla's bundle, not in the Chrome Root Store. That only matters for roots, and no affected site depended on a P-256 root.
+- **Tranco is a list of domains, not of sites people type.** About a fifth of the top 1,000 sent no chain at all, because they are API, CDN or tracking names with nothing on port 443.
+- **Chrome "intends" to do this.** The date and the interstitial are from Chrome's post. Exceptions, delays or a gradual rollout are possible and would not show up in a December survey.
+- **No reason given.** Chrome's post names no attack on P-256. I'm not going to guess at one.
+
+## Takeaways
+
+- 150 of the 769 Tranco top-1,000 domains that sent a certificate chain (19.5 percent) are signed by an ECDSA P-256 CA key, the kind Chrome plans to stop trusting on March 15, 2027. The count was identical in two runs.
+- 136 of those 150 come from two Google Trust Services intermediates, WE1 and WE2. Let's Encrypt's and DigiCert's current ECDSA intermediates in the sample use P-384 and are not affected.
+- A P-256 server key is not the trigger. 128 of the 277 sites with a P-256 leaf sit under a P-384 or RSA CA. Check the keys on lines `1` and below in `openssl s_client -showcerts`, not your own.
+- 146 of the 150 current certificates expire before the cutoff, so for most of these sites the real question is which intermediate their CA renews them under in January and February.
+
+[^1]: Chrome Security Team, [Keeping HTTPS Connections Safe in Chrome](https://blog.google/security/keeping-https-connections-safe-in-chrome/), December 3, 2026, read in full. [Hacker News thread](https://news.ycombinator.com/item?id=50756729), 233 points when I checked on December 4.
+[^2]: Le Pochat et al., [Tranco](https://tranco-list.eu/), list [K97GW](https://tranco-list.eu/list/K97GW/1000), created 2026-11-16. The list is in [`tranco-K97GW-top1000.csv`](/files/tranco-K97GW-top1000.csv). Earlier surveys on the same list: [mail DNS](/posts/spamhaus-sender-rules-top-1000-domains-dns-check/), [HTTP/2 and nginx headers](/posts/nginx-http2-flaws-top-1000-sites-h2-server-header/) and [post-quantum key exchange](/posts/post-quantum-tls-top-1000-sites-62-percent/).
+[^3]: Script, per-domain results (including each full chain as JSON) and summary: [`p256-ca-survey.py`](/files/p256-ca-survey.py), [`p256-ca-results.csv`](/files/p256-ca-results.csv), [`p256-ca-analyze.py`](/files/p256-ca-analyze.py), [`p256-ca-analysis-output.txt`](/files/p256-ca-analysis-output.txt) and the run log [`p256-ca-survey-run.txt`](/files/p256-ca-survey-run.txt). OpenSSL 3.5.9 and Python `cryptography` 51.0.1 on Windows 11, 12-second timeout per connection, run on December 4, 2026 at 05:05 and 05:08 Eastern time. The published CSV is the second run.
+[^4]: curl, [CA certificates extracted from Mozilla](https://curl.se/docs/caextract.html), bundle dated "Thu Dec 3 04:12:02 2026 GMT".
+[^5]: The expiry dates are each leaf certificate's `notAfter` field, in the `leaf_not_after` column of [`p256-ca-results.csv`](/files/p256-ca-results.csv). The month breakdown and the four certificates valid past March 15 are in [`p256-ca-analysis-output.txt`](/files/p256-ca-analysis-output.txt).

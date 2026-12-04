@@ -1,0 +1,5 @@
+1000 domains in 91 s, 113 Mozilla root names loaded, run at 2026-12-04 05:08 Eastern Standard Time
+
+Earlier run of the same script (before the leaf_not_after column was added), 2026-12-04 05:05 Eastern:
+1000 domains in 90 s; chain received: 768; affected (P-256 CA key on path): 150/768 = 19.5%; WE1 96, WE2 40
+The published p256-ca-results.csv is the 05:08 run: 769 chains, 150 affected.
