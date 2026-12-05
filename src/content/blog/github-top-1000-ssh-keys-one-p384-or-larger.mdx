@@ -1,0 +1,151 @@
+---
+title: "1 of 1,527 SSH keys on top GitHub accounts is P-384 or larger"
+description: "I pulled the public SSH keys of GitHub's 1,000 most-followed users. 71% of 1,527 keys are Ed25519, 26% are RSA, and one uses a curve larger than P-256."
+takeaway: "Of 1,527 public SSH keys on the 1,000 most-followed GitHub accounts, 1,095 are Ed25519, 394 RSA, 37 P-256 and 1 P-521. None is P-384. 432 of the 609 users with keys have no P-384, P-521 or RSA-3072+ key on file."
+pubDate: 2026-12-05
+tags: ['security', 'devops', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+This week's advice for developers came in two steps. First the NSA told national security systems to move to post-quantum cryptography right away, and Chrome put a date on dropping P-256 certificate authorities, which I measured [yesterday](/posts/chrome-p256-ca-distrust-top-1000-sites-one-in-five/). Then Bruce Schneier added a line to his post on the advisory: "I just heard from a reliable source that ECC P-256 was broken." He also wrote that he didn't know the details, "and they matter."[^1]
+
+By Friday, two widely shared posts were telling people to look at their SSH keys. Seth Larson walked through finding P-256 and Ed25519 keys in your agent and suggested a "next three months" timeline, not panic.[^2] Paul Bauer was blunter: GitHub "still suggests Ed25519 when generating new auth keys," which he called "probably no longer a good idea," and he moved his own key to ECDSA P-384.[^3] Both name the same fallback for now, P-384 or a large RSA key.
+
+So how many developers already have one of those on file? GitHub publishes every user's SSH authentication keys, so I counted. Among the 1,000 most-followed accounts, I found 1,527 public keys. Exactly one uses a curve larger than P-256, and it's P-521. Nobody has a P-384 key.
+
+## What an SSH key does, and what it doesn't
+
+An SSH connection to GitHub uses two different kinds of cryptography, and the advice this week mixes them up a little.
+
+The first is **key exchange** (KEX). Your client and the server agree on a fresh secret for this one session, and everything you send is encrypted with it. If someone records the traffic today and later gets a big enough quantum computer, a classical key exchange can be broken after the fact. That is "store now, decrypt later," and it is what the post-quantum hybrids like `mlkem768x25519-sha256` fix.
+
+The second is **authentication**. Your SSH key, the one in `~/.ssh/id_ed25519`, never encrypts anything. It signs a challenge to prove you are you, once, at login. The OpenSSH project's post-quantum FAQ makes the distinction plainly: for signatures there is "no analogous 'store now, decrypt later'," so a recording of yesterday's login gives an attacker nothing to decrypt.[^4] The risk for a signing key is forward-looking. If the key's algorithm is broken, someone can forge your login from your public key, which GitHub publishes for anyone to read.
+
+<Mermaid
+  caption="One SSH login to GitHub. The key exchange protects the session's traffic; your SSH key only signs. The two are chosen separately, so a post-quantum key exchange says nothing about your key."
+  label="Sequence diagram: the client and github.com run mlkem768x25519-sha256 key exchange to set up an encrypted session, then the client proves identity by signing with its user key (Ed25519, RSA or ECDSA), and GitHub checks the signature against the public key listed on the user's account."
+  code={`
+sequenceDiagram
+  participant C as your ssh client
+  participant G as github.com
+  C->>G: key exchange (KEX)
+  G->>C: picks mlkem768x25519-sha256 (hybrid, post-quantum)
+  Note over C,G: session is encrypted from here on
+  C->>G: user auth: signature made with your key
+  Note right of G: checks it against the public key<br/>listed at github.com/USER.keys
+  G->>C: accepted (or Permission denied)
+`}
+/>
+
+That split matters for reading the numbers below. Moving from Ed25519 to P-384 or RSA-3072 does not make your key quantum-safe. Shor's algorithm breaks all of them. What it does is move you off the 256-bit curves the rumor is about, onto the ones Schneier reads the NSA's list as still allowing ("elliptic curves other than P-384 or P-521" are the ones it implies a problem with).[^1] GitHub doesn't accept a post-quantum signature key for SSH yet, which both Larson and Bauer point out.[^2][^3]
+
+## How I counted
+
+I used GitHub's search API to list users with more than 1,000 followers, sorted by followers, which returns at most 1,000 accounts. For each one I called `GET /users/<login>/keys`, the same data as `https://github.com/<login>.keys`. Each key line starts with its algorithm name, and for `ssh-rsa` keys I decoded the blob and read the length of the modulus.[^5]
+
+The run took 45 seconds on December 5, 2026 (10:06 UTC). All 1,000 lookups succeeded. I dropped the logins from the published data and kept only each account's rank, since the point is the distribution, not who has an old key.
+
+Most-followed is not the same as typical. These are people with an audience, many with accounts a decade old, and 391 of them publish no SSH key at all (they may use HTTPS tokens, or simply not push from a terminal). The 609 who do publish one are the sample for everything below.
+
+## Ed25519 won, and RSA never left
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="All 1,527 public SSH keys on the 1,000 most-followed GitHub accounts, by algorithm. Security-key (sk-) variants are counted with their curve. No account has a P-384 key."
+  label="Bar chart of keys by algorithm: Ed25519 1,095, RSA 394, ECDSA P-256 37, ECDSA P-521 1, ECDSA P-384 0."
+  labels={['Ed25519', 'RSA', 'ECDSA P-256', 'ECDSA P-521', 'ECDSA P-384']}
+  series={[{ name: 'keys', data: [1095, 394, 37, 1, 0] }]}
+  xTitle="keys"
+  valueLabels
+/>
+
+Ed25519 is 1,095 of the 1,527 keys, 71.7 percent. That includes 9 hardware-backed `sk-ssh-ed25519` keys, the kind that live on a YubiKey or similar and need a touch to sign. It's the key GitHub's own documentation tells you to generate with `ssh-keygen -t ed25519`, and it has been for years, with RSA-4096 as the fallback for "a legacy system that doesn't support the Ed25519 algorithm."[^6]
+
+P-256 itself, the curve in Schneier's rumor, is rare. 37 keys (2.4 percent) across 25 accounts, 5 of them hardware-backed `sk-ecdsa` keys. P-384 doesn't appear once. The single P-521 key is the only key in the sample on the larger NIST curves.
+
+RSA is the interesting one, because it's the other fallback Larson and Bauer name. 394 keys are RSA, a quarter of the total, and most are already big enough:
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="The 394 RSA keys by modulus size. 274 are 3,072 bits or larger; 120 are 2,048 bits or smaller, below the size this week's advice names."
+  label="Bar chart of RSA keys by modulus size: 1,024 bits 3, 2,048 bits 117, 3,072 bits 169, 4,096 bits 105."
+  labels={['1024-bit', '2048-bit', '3072-bit', '4096-bit']}
+  series={[{ name: 'RSA keys', data: [3, 117, 169, 105] }]}
+  yTitle="keys"
+/>
+
+`ssh-keygen` has made 3,072-bit keys by default since OpenSSH 8.0 in 2019, which probably explains why that's the biggest bar.[^8] 117 keys are 2,048-bit and three are 1,024-bit, still listed on accounts that each have thousands of followers.
+
+## Per person: most would have to make a new key
+
+Counting keys overstates how much variety there is, because a few people list a lot of them. 280 of the 609 users have exactly one key, and one account has 28. The question that matters for "should I switch?" is per person: does this developer already have a key of the kind being recommended?
+
+<Chart
+  type="bar"
+  format="percent"
+  horizontal
+  caption="The 609 most-followed GitHub users who publish at least one SSH key. A user can be in more than one row except the last two, which split the sample in two."
+  label="Horizontal bar chart, share of 609 users: has an Ed25519 key 77.7%, has any RSA key 43.8%, has a P-256 key 4.1%, has P-384, P-521 or RSA of at least 3,072 bits 29.1%, has none of those 70.9%."
+  labels={['has an Ed25519 key', 'has any RSA key', 'has a P-256 key', 'has P-384/P-521 or RSA ≥ 3072', 'has none of those']}
+  series={[{ name: 'share of users', data: [77.7, 43.8, 4.1, 29.1, 70.9] }]}
+/>
+
+177 of the 609 (29.1 percent) already have a key that fits the advice, and for all but one of them that key is RSA of 3,072 bits or more. The other 432 (70.9 percent) would need to generate something new. 341 users have nothing but 256-bit curve keys, Ed25519 or P-256, and 126 have nothing but RSA.
+
+I also split the 1,000 accounts into four bands by follower rank to see whether the most-followed developers are any different. They aren't, much. Each band of 250 has between 145 and 157 users with keys, and between 79 and 94 of those hold only Ed25519 or P-256 keys.[^5]
+
+## The other half is already done
+
+The key exchange, the part that is exposed to "store now, decrypt later," turned out to be in much better shape. I connected to six public Git hosts with OpenSSH 10.6, which offers `mlkem768x25519-sha256` first, and logged what each server picked and offered. No login happened; each connection ended at "Permission denied (publickey)".[^7]
+
+| Host | Key exchange chosen | Post-quantum KEX the server offers |
+| --- | --- | --- |
+| github.com | `mlkem768x25519-sha256` | ML-KEM hybrid, sntrup761 hybrid |
+| gitlab.com | `mlkem768x25519-sha256` | ML-KEM hybrid |
+| bitbucket.org | `mlkem768x25519-sha256` | ML-KEM hybrid |
+| codeberg.org | `mlkem768x25519-sha256` | ML-KEM hybrid, sntrup761 hybrid |
+| git.sr.ht | `mlkem768x25519-sha256` | ML-KEM hybrid, sntrup761 hybrid |
+| ssh.dev.azure.com | `diffie-hellman-group-exchange-sha256` | none |
+
+Five of six negotiated the ML-KEM hybrid, which has been OpenSSH's default since 10.0.[^4] Azure DevOps was the exception. It offered no post-quantum method, picked classic Diffie-Hellman group exchange, and offered only RSA host key algorithms. If you push to Azure Repos over SSH from a recent OpenSSH (10.1 or later), you should already be seeing its warning that the session "may be vulnerable to 'store now, decrypt later' attacks."[^4]
+
+So for GitHub users the encryption side needs nothing from you beyond an up-to-date client. Your OpenSSH version decides it. If `ssh -Q kex` doesn't list `mlkem768x25519-sha256`, upgrading OpenSSH fixes more than changing your key would.
+
+## What the numbers don't say
+
+A few limits worth keeping in mind before acting on any of this.
+
+**The rumor is unconfirmed.** Schneier's line is secondhand and he says himself he doesn't know the details. Ed25519 and P-256 are different curves designed by different people, and nothing public this week shows a break in either. Moving keys is cheap insurance, not a response to a demonstrated attack.
+
+**The replacements are not post-quantum.** P-384 and RSA-3072 are as exposed to a large quantum computer as Ed25519 is. They are the classical keys that still fit the NSA's current list, which is a different property. When GitHub accepts an ML-DSA or hybrid signature key, everyone in this sample has to move again, including the 177 who already fit today's advice.
+
+**Listed keys aren't used keys.** The API shows which keys an account accepts, not which one signed the last push. An account with a 4,096-bit RSA key and three Ed25519 keys counts as "has RSA ≥ 3072" here, even if the RSA key sits unused on an old laptop. The flip side also holds. Every old key still listed, like the three 1,024-bit RSA keys, can still log in as that person.
+
+**Signing keys are a separate list.** GitHub also lets you upload SSH keys for signing commits, which this endpoint doesn't return. The same arithmetic applies to them, and since a commit signature is meant to be checked years later, a forged one hurts longer than a forged login.
+
+**This is 1,000 prominent accounts.** It says nothing direct about the median developer, and 39 percent of the sample publishes no key, so the real population of SSH users is smaller and probably skews older than this.
+
+If you do switch, Bauer's write-up shows the steps for an ECDSA P-384 key and a test that GitHub accepts it over the ML-KEM exchange.[^3] Add the new key before removing the old one, and remove the old one afterwards, since an unused key on your account still works for whoever holds it.
+
+## Takeaways
+
+- Of 1,527 public SSH keys on GitHub's 1,000 most-followed accounts, 1,095 (71.7 percent) are Ed25519, 394 are RSA, 37 are P-256 and one is P-521. None is P-384, the key this week's advice points to.
+- Per person, 432 of the 609 users who publish keys (70.9 percent) have no P-384, P-521 or RSA-3072+ key and would need a new one. Nearly all of the 177 who do are covered by an RSA key.
+- 120 of the 394 RSA keys are 2,048 bits or smaller, including three 1,024-bit keys, so "I use RSA" is not the same as already fitting the advice.
+- The session encryption is already post-quantum on GitHub, GitLab, Bitbucket, Codeberg and SourceHut with OpenSSH 10. Azure DevOps negotiated classic Diffie-Hellman and offered no post-quantum option.
+- None of the recommended replacement keys is quantum-safe. Expect a second migration when GitHub accepts a post-quantum signature key.
+
+[^1]: Bruce Schneier, [NSA Urging Rapid Transition to Post-Quantum Cryptography](https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html), December 3, 2026, read including the "EDITED TO ADD" paragraph. [Hacker News thread](https://news.ycombinator.com/item?id=50767100) on that line, 428 points when I checked on December 5.
+[^2]: Seth Larson, [How to find and upgrade SSH and PGP keys using P-256, ED25519, and Curve25519](https://sethmlarson.dev/how-to-find-and-upgrade-256-bit-curve-keys), December 4, 2026, read in full.
+[^3]: Paul Bauer, [Post-Quantum GitHub SSH](https://bauer.codes/post/2026/12/post-quantum-github-ssh/), December 4, 2026, read in full. His test output shows `kex=mlkem768x25519-sha256 auth=ECDSA-384` against GitHub.
+[^4]: OpenSSH, [Post-Quantum Cryptography](https://www.openssh.org/pq.html), read in full: `mlkem768x25519-sha256` became the default in OpenSSH 10.0 (April 2025), OpenSSH 10.1 warns on non-post-quantum key exchange, and signatures have "no analogous 'store now, decrypt later'."
+[^5]: Collection script, raw per-account results (logins removed, follower rank kept), analysis script and its output: [`github-ssh-keys-survey.py`](/files/github-ssh-keys-survey.py), [`github-ssh-keys-raw.json`](/files/github-ssh-keys-raw.json), [`github-ssh-keys-analyze.py`](/files/github-ssh-keys-analyze.py), [`github-ssh-keys-output.txt`](/files/github-ssh-keys-output.txt). GitHub REST API via `gh`, run December 5, 2026 at 10:06 UTC.
+[^6]: GitHub Docs, [Generating a new SSH key and adding it to the ssh-agent](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent), read December 5, 2026.
+[^7]: Probe script and output: [`github-ssh-forge-kex.sh`](/files/github-ssh-forge-kex.sh), [`github-ssh-forge-kex-output.txt`](/files/github-ssh-forge-kex-output.txt). OpenSSH 10.6p1 with OpenSSL 3.5.9 on Windows 11, run December 5, 2026 at 10:07 UTC, using `ssh -vvv` and the server's KEXINIT proposal.
+[^8]: OpenSSH, [Release notes for 8.0](https://www.openssh.org/txt/release-8.0): "ssh-keygen(1): Increase the default RSA key size to 3072 bits."

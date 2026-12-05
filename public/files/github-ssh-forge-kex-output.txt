@@ -1,0 +1,26 @@
+OpenSSH_10.6p1, OpenSSL 3.5.9 29 Sep 2026
+probed (UTC): 2026-12-05T10:07:10Z
+== github.com
+chosen kex:     mlkem768x25519-sha256
+server PQ kex:  mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+host key algos: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-rsa
+== gitlab.com
+chosen kex:     mlkem768x25519-sha256
+server PQ kex:  mlkem768x25519-sha256
+host key algos: ssh-dss,ecdsa-sha2-nistp256,ssh-ed25519,rsa-sha2-256,rsa-sha2-512,ssh-rsa
+== bitbucket.org
+chosen kex:     mlkem768x25519-sha256
+server PQ kex:  mlkem768x25519-sha256
+host key algos: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-256,rsa-sha2-512,ssh-rsa
+== codeberg.org
+chosen kex:     mlkem768x25519-sha256
+server PQ kex:  mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+host key algos: rsa-sha2-512,rsa-sha2-256,ecdsa-sha2-nistp256,ssh-ed25519
+== git.sr.ht
+chosen kex:     mlkem768x25519-sha256
+server PQ kex:  mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+host key algos: rsa-sha2-512,rsa-sha2-256,ecdsa-sha2-nistp256,ssh-ed25519
+== ssh.dev.azure.com
+chosen kex:     diffie-hellman-group-exchange-sha256
+server PQ kex:  <none>
+host key algos: rsa-sha2-512,rsa-sha2-256
