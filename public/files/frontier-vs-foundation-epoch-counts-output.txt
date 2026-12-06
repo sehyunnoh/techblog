@@ -1,0 +1,119 @@
+large_scale rows: 539, with compute value: 331
+frontier (Epoch top-5) rows: 138
+latest publication date in large_scale: 2026-11-05
+
+>1e23: 331 models
+  by year: {'2019': 1, '2020': 2, '2021': 10, '2022': 23, '2023': 58, '2024': 101, '2025': 104, '2026': 32}
+
+>1e25 (EU AI Act systemic-risk presumption): 25 models
+  by year: {'2023': 3, '2024': 6, '2025': 9, '2026': 7}
+  accessibility: {'API access': 13, 'Unreleased': 3, 'Open weights (restricted use)': 3, 'Open weights (unrestricted)': 3, 'Hosted access (no API)': 2, 'Open weights (non-commercial)': 1}
+  organizations: {'OpenAI': 4, 'xAI': 3, 'Meta AI': 2, 'Nvidia': 2, 'Anthropic': 2, 'Microsoft': 1, 'Mistral AI': 1, 'Moonshot': 1, 'Thinking Machines': 1, 'Meituan Inc': 1, 'Cursor': 1, 'Alibaba': 1, 'Huawei': 1, 'ByteDance': 1, 'Saudi Aramco': 1}
+  countries: {'United States of America': 18, 'China': 5, 'France': 1, 'Saudi Arabia': 1}
+  compute confidence: {'Likely': 12, 'Confident': 7, 'Speculative': 6}
+
+>1e26 (CA SB 53 frontier model; EO 14110 reporting): 4 models
+  by year: {'2025': 3, '2026': 1}
+  accessibility: {'API access': 4}
+  organizations: {'OpenAI': 2, 'xAI': 2}
+  countries: {'United States of America': 4}
+  compute confidence: {'Likely': 3, 'Speculative': 1}
+
+All models > 1e26 FLOP, newest first:
+  2026-09-03  9.40e+26  GPT-6 Astra                               OpenAI                          API access                      Likely
+  2025-07-09  5.00e+26  Grok 4                                    xAI                             API access                      Speculative
+  2025-02-27  3.80e+26  GPT-4.5                                   OpenAI                          API access                      Likely
+  2025-02-17  3.50e+26  Grok 3                                    xAI                             API access                      Likely
+
+Epoch frontier (top-5 at release) models published 2026:
+  2026-09-03  9.40e+26  GPT-6 Astra                               OpenAI                          API access
+
+All models > 1e25 FLOP, newest first:
+  2026-10-15  2.40e+25  MAI-Base-2                                Microsoft                       Unreleased                      Confident
+  2026-10-06  1.24e+25  Mistral Large 4                           Mistral AI                      Open weights (restricted use)   Confident
+  2026-09-03  9.40e+26  GPT-6 Astra                               OpenAI                          API access                      Likely
+  2026-07-16  2.00e+25  Kimi K3                                   Moonshot                        Open weights (non-commercial)   Speculative
+  2026-07-15  1.10e+25  Inkling                                   Thinking Machines               Open weights (unrestricted)     Likely
+  2026-06-29  1.01e+25  LongCat-2.0                               Meituan Inc                     Open weights (unrestricted)     Likely
+  2026-05-18  3.87e+25  Composer 2.5                              Cursor                          API access                      Likely
+  2025-09-05  1.51e+25  Qwen3-Max                                 Alibaba                         API access                      Speculative
+  2025-08-07  6.60e+25  GPT-5                                     OpenAI                          API access                      Speculative
+  2025-07-09  5.00e+26  Grok 4                                    xAI                             API access                      Speculative
+  2025-04-10  1.07e+25  Pangu Ultra                               Huawei                          Hosted access (no API)          Confident
+  2025-04-05  5.18e+25  Llama 4 Behemoth (preview)                Meta AI                         Unreleased                      Likely
+  2025-03-18  3.91e+25  Llama Nemotron Ultra 253B                 Nvidia                          Open weights (restricted use)   Likely
+  2025-02-27  3.80e+26  GPT-4.5                                   OpenAI                          API access                      Likely
+  2025-02-24  3.35e+25  Claude 3.7 Sonnet                         Anthropic                       API access                      Likely
+  2025-02-17  3.50e+26  Grok 3                                    xAI                             API access                      Likely
+  2024-10-28  2.50e+25  Doubao-pro                                ByteDance                       API access                      Likely
+  2024-08-13  2.96e+25  Grok-2                                    xAI                             API access                      Confident
+  2024-07-23  3.80e+25  Llama 3.1-405B                            Meta AI                         Open weights (restricted use)   Confident
+  2024-06-20  2.70e+25  Claude 3.5 Sonnet                         Anthropic                       API access                      Speculative
+  2024-06-14  1.80e+25  Nemotron-4 340B                           Nvidia                          Open weights (unrestricted)     Confident
+  2024-03-04  1.05e+25  Aramco Metabrain AI                       Saudi Aramco                    Unreleased                      Likely
+  2023-12-06  5.00e+25  Gemini 1.0 Ultra                          Google DeepMind                 API access                      Speculative
+  2023-11-22  1.00e+25  Inflection-2                              Inflection AI                   Hosted access (no API)          Confident
+  2023-03-15  2.10e+25  GPT-4 (Mar 2023)                          OpenAI                          API access                      Likely
+
+Epoch frontier (top-5 at release) models published 2024-2025:
+  2024-01-17  n/a       GLM-4 (0116)                              Z.ai (Zhipu AI)
+  2024-02-15  n/a       Gemini 1.5 Pro                            Google DeepMind
+  2024-03-04  n/a       Claude 3 Opus                             Anthropic
+  2024-04-09  n/a       GPT-4 Turbo (Apr 2024)                    OpenAI
+  2024-05-13  n/a       GPT-4o                                    OpenAI
+  2024-06-14  1.80e+25  Nemotron-4 340B                           Nvidia
+  2024-06-20  2.70e+25  Claude 3.5 Sonnet                         Anthropic
+  2024-07-23  3.80e+25  Llama 3.1-405B                            Meta AI
+  2024-08-06  n/a       GPT-4o (Aug 2024)                         OpenAI
+  2024-08-13  2.96e+25  Grok-2                                    xAI
+  2024-08-29  n/a       GLM-4-Plus                                Z.ai (Zhipu AI)
+  2024-11-20  n/a       GPT-4o (Nov 2024)                         OpenAI
+  2025-01-29  n/a       GPT-4o (Jan 2025)                         OpenAI
+  2025-02-17  3.50e+26  Grok 3                                    xAI
+  2025-02-27  3.80e+26  GPT-4.5                                   OpenAI
+  2025-03-18  3.91e+25  Llama Nemotron Ultra 253B                 Nvidia
+  2025-03-27  n/a       GPT-4o (Mar 2025)                         OpenAI
+  2025-04-05  5.18e+25  Llama 4 Behemoth (preview)                Meta AI
+  2025-07-09  5.00e+26  Grok 4                                    xAI
+
+large_scale rows from 2025-2026 with NO compute estimate, by organization (compute undisclosed):
+  71 rows; {'OpenAI': 17, 'Google DeepMind': 7, 'Anthropic': 6, 'ByteDance': 6, 'MiniMax': 4, 'Amazon': 4, 'Nvidia': 3, 'Google': 3, 'Alibaba': 3, 'ElevenLabs': 2, 'Kuaishou Technology': 2, 'Mistral AI': 2}
+  Google DeepMind: 9 Gemini 3.1 Pro; Gemini 3 Pro; Gemini 2.5 Pro (Jun 2025); Veo 3; Gemini 2.5 Pro (May 2025); Gemini 2.5 Flash; Gemini 2.5 Pro (Mar 2025); Chirp 3 Speech-to-Text
+  Anthropic: 6 Claude Opus 4.7; Claude Sonnet 4.6; Claude Opus 4.6; Claude Opus 4.5; Claude Opus 4; Claude Sonnet 4
+  OpenAI: 17 GPT-5.5 Pro; GPT-5.5; GPT-5.4; GPT-5.4 Pro; GPT-5.3 Codex; GPT-5.2 Codex; GPT-5.2; GPT-5.2 Pro
+  DeepSeek: 0 
+
+large_scale models published 2025-2026, by domain (first listed) and accessibility:
+  total rows: 207
+  domain: {'Language': 139, 'Multimodal': 25, 'Video': 18, 'Speech': 8, 'Image generation': 6, 'Biology': 3, 'Vision': 3, '': 2, 'Earth science': 1, 'Other': 1}
+  accessibility: {'open weights': 121, 'API or hosted only': 75, 'unreleased': 6, '(blank/other)': 5}
+  Language: 139 e.g. Inkling 2 Small (Thinking Machines); Ripple-65B Preview (Ricursive Intelligence); DeepSeek V4.1 Flash 1017 (DeepSeek); MAI-Base-2 (Microsoft); Mistral Large 4 (Mistral AI); Beam 1.0 (Reflection)
+  Multimodal: 25 e.g. GPT-6 Astra (OpenAI); GPT-5.5 Pro (OpenAI); GPT-5.5 (OpenAI); GPT-5.4 (OpenAI); GPT-5.4 Pro (OpenAI); Gemini 3.1 Pro (Google DeepMind)
+  Image generation: 6 e.g. Cosmos-Predict2-14B-Text2Image (Nvidia); Imagen 4 (Google); gpt-image-1 (OpenAI); Seedream 3.0 (ByteDance); Ideogram 3.0 (Ideogram); Seedream 2.0 (ByteDance)
+  Video: 18 e.g. Emu3.5 (Beijing Academy of Artificial Intelligence / BAAI); Wan 2.2 14B T2V (Alibaba); Minimax Hailuo 02 (MiniMax); Cosmos-Predict2-2B-Video2World (Nvidia); Cosmos-Predict2-14B-Video2World (Nvidia); Seedance 1.0 (ByteDance)
+  Speech: 8 e.g. Eleven v3 (ElevenLabs); Minimax-Speech-02-HD (MiniMax); MiniMax-Speech-02-turbo (MiniMax); Amazon Nova Sonic (Amazon); Chirp 3 Speech-to-Text (Google); Chirp 3 HD Text-to-Speech (Google)
+  Biology: 3 e.g. Odyssey 102B (Anthrogen); Evo 2 40B (Arc Institute); Evo 2 7B (Arc Institute)
+  Robotics: 1 e.g. Cosmos-1.0-
+Diffusion-14B Video2World (Nvidia)
+  Vision: 3 e.g. MiMo-VL-7B-SFT (Xiaomi Corp); Seed1.5-VL (ByteDance); MiniMax-VL-01 (MiniMax)
+
+all_ai_models: models published in 2026, how many have a training-compute estimate, by organization:
+  latest publication date in all_ai_models: 2026-12-01
+  Anthropic        2026 models= 15  with compute estimate=  0  {'API or hosted only': 12, '(blank/other)': 2, 'unreleased': 1}
+     newest: Claude Fable 5.2 (2026-11-09); Claude Mythos 5.2 (2026-11-09); Claude Haiku 5.5 (2026-10-07); Claude Sonnet 5.5 (2026-09-28)
+  OpenAI           2026 models= 32  with compute estimate=  1  {'API or hosted only': 28, '(blank/other)': 3, 'unreleased': 1}
+     newest: GPT-6.2 Astra (2026-11-17); GPT-6.2 Sol (2026-11-17); GPT-6.1 Terra (2026-10-26); GPT-Live-1.1 Quip (2026-10-15)
+  Google DeepMind  2026 models= 22  with compute estimate=  1  {'API or hosted only': 15, '(blank/other)': 1, 'unreleased': 1, 'open weights': 5}
+     newest: Gemini 4 Neon (2026-11-18); Gemini 4 Hydrogen (2026-11-12); Gemini 4 Carbon (2026-11-10); Genie 4 (2026-10-27)
+  xAI              2026 models= 10  with compute estimate=  0  {'API or hosted only': 10}
+     newest: Grok Voice 3.0 (2026-10-14); Grok Imagine Video 1.5 Lite (2026-10-01); Grok 4.7 (2026-09-21); Grok 4.6 (2026-08-12)
+  Meta             2026 models= 10  with compute estimate=  0  {'API or hosted only': 8, 'open weights': 2}
+     newest: Muse Ember (2026-11-09); Muse Spark Open (2026-10-15); Muse Wonder (2026-10-12); Muse Wonder Full (2026-10-12)
+  DeepSeek         2026 models=  6  with compute estimate=  6  {'open weights': 6}
+     newest: DeepSeek V4.1 Flash 1017 (2026-10-17); DeepSeek V4.1 Flash (2026-09-09); DeepSeek V4 Pro 0813 (2026-08-13); DeepSeek V4 Flash 0731 (2026-07-31)
+  Moonshot         2026 models=  5  with compute estimate=  3  {'open weights': 5}
+     newest: Kimi K3.1 Pro (2026-10-23); Kimi K3 (2026-07-16); Kimi K2.7 Code (2026-06-12); Kimi K2.6 (2026-04-20)
+  Mistral AI       2026 models=  3  with compute estimate=  1  {'open weights': 3}
+     newest: Mistral Large 4 (2026-10-06); Mistral Medium 3.5 (2026-04-29); Mistral Small 4 (2026-03-16)
+  Alibaba          2026 models= 26  with compute estimate=  0  {'API or hosted only': 10, '(blank/other)': 3, 'open weights': 13}
+     newest: Qwen4-Max (2026-11-16); Qwen-Image-2.1-Pro (2026-10-09); Qwen-Image-2.1 (2026-09-20); Qwen 3.8 27B (2026-08-14)

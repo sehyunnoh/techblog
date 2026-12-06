@@ -1,0 +1,161 @@
+---
+title: 'Frontier vs Foundation Models: One Is a Category, One Is a Rank'
+description: 'A foundation model is trained broadly and adapted to many tasks; a frontier model is among the most capable right now. Definitions, legal thresholds and 2026 models compared.'
+pubDate: 2026-12-06
+updatedDate: 2026-12-06
+tags: ['ai', 'llm', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+Two phrases show up in almost every AI announcement, policy paper and job posting: **foundation model** and **frontier model**. They are often used as if they meant the same thing. They don't, and the difference is simple once you see it.
+
+A foundation model is a *kind* of model, defined by how it is built and used. A frontier model is a *position*, defined by how a model compares with everything else available right now. Every frontier model today is a foundation model, but most foundation models are not frontier models, and a model that is frontier this year usually won't be in two.
+
+This guide covers where each term comes from, how laws in the EU and California turned them into numbers, why those numbers are hard to check from outside, and which models fall where as of December 2026.
+
+## The short version
+
+<Mermaid
+  caption="Frontier models are a small, moving subset of foundation models. Narrow models trained for one job sit outside both."
+  label="Diagram: a large box labeled foundation models (trained on broad data, adapted to many tasks) contains open-weight models such as DeepSeek V4 and Mistral Large 4, non-text models such as video, speech and biology models, and a smaller inner box labeled frontier models (the most capable at the moment) containing the newest GPT, Claude, Gemini and Grok releases. Outside both boxes sits a box of narrow models such as a spam classifier or a single-language translation model."
+  code={`
+flowchart TB
+  subgraph F["Foundation models: trained on broad data, adapted to many tasks"]
+    direction TB
+    subgraph X["Frontier models: the most capable right now"]
+      X1["newest GPT, Claude,<br/>Gemini, Grok releases"]
+    end
+    O["open-weight LLMs<br/>(DeepSeek V4, Kimi K3,<br/>Mistral Large 4, Qwen)"]
+    N["non-text foundation models<br/>(video, speech, biology)"]
+    P["last year's frontier models"]
+    X ~~~ O
+    O ~~~ N
+    N ~~~ P
+  end
+  S["Narrow models<br/>(spam filter, one-task classifier)"]
+  F ~~~ S
+`}
+/>
+
+| | Foundation model | Frontier model |
+|---|---|---|
+| What it describes | How a model is trained and used | How a model ranks against others |
+| Core test | Broad training data, adaptable to many downstream tasks | Matches or beats the most capable models available |
+| Does it expire? | No. GPT-3 is still a foundation model | Yes. The bar rises with every release |
+| Coined by | Stanford researchers, 2021 | Policy and industry groups, 2023 |
+| Legal number attached | None in its own right | 10<sup>25</sup> FLOP (EU), 10<sup>26</sup> FLOP (California) |
+
+## Where "foundation model" comes from
+
+The term was introduced in August 2021 by a group of more than a hundred researchers at Stanford, in a long report called *On the Opportunities and Risks of Foundation Models*. Their definition is still the one most people use: models "trained on broad data at scale" that "are adaptable to a wide range of downstream tasks." The examples they gave were BERT, DALL-E and GPT-3.[^1]
+
+The name was chosen on purpose. The authors wrote that they wanted to "underscore their critically central yet incomplete character." A foundation is something you build on, and it isn't the finished building. A chatbot, a code assistant and a medical summarizer can all be built on the same base model, by fine-tuning it or simply by prompting it differently.
+
+The report also named the downside of that arrangement: "the defects of the foundation model are inherited by all the adapted models downstream."[^1] When thousands of products sit on a handful of base models, a bias or a security weakness in one base model shows up everywhere at once. The authors called this *homogenization*, and it is a large part of why regulators care about these models at all.
+
+Notice what the definition does not say. It says nothing about size, quality or being new. A small open model trained on broad web text and fine-tuned for many uses fits it. So do models for video, speech or protein sequences, as long as they are trained broadly and reused for many tasks.
+
+## Where "frontier model" comes from
+
+"Frontier" entered common use in 2023, mostly from governments and the companies building the largest models. The UK government's discussion paper for the AI Safety Summit in November 2023 defined frontier AI as "highly capable general-purpose AI models that can perform a wide variety of tasks and match or exceed the capabilities present in today's most advanced models." At the time it named the models behind ChatGPT, Claude and Bard.[^2]
+
+The Frontier Model Forum, an industry body founded the same year, gives a more precise version for its own membership: a general-purpose model that "outperforms, based on a range of conventional performance benchmarks or high-risk capability assessments, all other models that have been widely deployed for at least 12 months."[^3]
+
+Both definitions start from "general-purpose," which is the foundation model idea, and then add a ranking on top. That's why the two terms nest. It also explains why "frontier" expires. The UK paper's "today's most advanced models" and the Forum's 12-month window are moving targets by design. GPT-4 was a frontier model in 2023. It's still a foundation model, but nobody would call it frontier now.
+
+## How the law turns "frontier" into a number
+
+A ranking like "matches the most advanced models" is hard to write into law, because a regulator has to decide who is covered before the evaluations are in. So lawmakers reached for a proxy they could measure: **training compute**, counted in FLOP (floating-point operations, the individual multiplications and additions a computer performs while training the model). More compute has generally meant a more capable model, so a compute threshold is a rough stand-in for "near the frontier."
+
+| Rule | Term it uses | Threshold | Status |
+|---|---|---|---|
+| US Executive Order 14110 (Oct 2023) | "dual-use foundation model" | Reporting above 10<sup>26</sup> operations | Revoked January 20, 2025[^4][^5] |
+| EU AI Act, Article 51 | "general-purpose AI model with systemic risk" | Presumed above 10<sup>25</sup> FLOP | GPAI rules apply from August 2, 2025[^6] |
+| California SB 53 (Sept 2025) | "frontier model" | Above 10<sup>26</sup> operations | Signed September 29, 2025[^7] |
+
+California's law is the clearest example of the two terms working together. SB 53 first defines a **foundation model** as one that is "trained on a broad data set," "designed for generality of output," and "adaptable to a wide range of distinctive tasks," which is close to Stanford's wording. Then it defines a **frontier model** as "a foundation model that was trained using a quantity of computing power greater than 10^26 integer or floating-point operations," counting fine-tuning and reinforcement learning on top of the original run. Its heaviest duties fall on "large frontier developers," those with more than $500 million in annual revenue.[^7]
+
+The EU uses different words for nearly the same structure. A "general-purpose AI model" is one that "displays significant generality and is capable of competently performing a wide range of distinct tasks." It is presumed to carry systemic risk when its training compute "is greater than 10<sup>25</sup>" FLOP, and the Commission can also designate a model below that line based on its capabilities.[^6]
+
+The US executive order also drew the 10<sup>26</sup> line, and its definition of a "dual-use foundation model" added a size floor ("at least tens of billions of parameters") and a list of dangerous capabilities.[^4] It was revoked in January 2025, so today the two thresholds that matter are the EU's 10<sup>25</sup> and California's 10<sup>26</sup>, a factor of ten apart.
+
+## How many models cross those lines
+
+Epoch AI, a research group that tracks AI models, publishes estimates of training compute for thousands of them under a Creative Commons license.[^8] I downloaded its datasets on December 6, 2026 (latest entry dated December 1) and counted the models with an estimate above each threshold.[^9]
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Models whose estimated training compute exceeds the EU (10^25 FLOP) and California (10^26) thresholds, by release year, from Epoch AI's data. Only models with a published estimate are counted, which leaves out most 2026 flagship models."
+  label="Bar chart by year. Above 10^25 FLOP: 2023 3, 2024 6, 2025 9, 2026 7. Above 10^26 FLOP: 2023 0, 2024 0, 2025 3, 2026 1."
+  labels={['2023', '2024', '2025', '2026']}
+  series={[
+    { name: 'above 10^25 FLOP (EU)', data: [3, 6, 9, 7] },
+    { name: 'above 10^26 FLOP (California)', data: [0, 0, 3, 1] },
+  ]}
+  yTitle="models"
+  valueLabels
+/>
+
+Twenty-five models have an estimate above 10<sup>25</sup> FLOP. The first are GPT-4 (March 2023), Inflection-2 and Gemini 1.0 Ultra. Only four are above 10<sup>26</sup>: Grok 3, GPT-4.5 and Grok 4 in 2025, and GPT-6 Astra, released September 2026, at about 9.4 × 10<sup>26</sup>. That last figure is Epoch's own estimate from reported hardware (at least 100,000 GPUs for about 90 days), not a number OpenAI published.
+
+Those counts are almost certainly too low, and the reason is the most useful thing to know about frontier models.
+
+## The catch: you usually can't check the number
+
+Training compute is a number only the developer knows for sure, and the companies at the top mostly don't publish it. I counted, for each major lab, how many of its 2026 models in Epoch's database come with any compute estimate:
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="Models released in 2026 in Epoch AI's database, and how many have a training compute estimate. Labs that publish open weights and token counts get estimates; the closed frontier labs mostly don't."
+  label="Horizontal bar chart. Anthropic 15 models, 0 with estimate. OpenAI 32 and 1. Google DeepMind 22 and 1. xAI 10 and 0. Alibaba 26 and 0. DeepSeek 6 and 6. Moonshot 5 and 3. Mistral AI 3 and 1."
+  labels={['Anthropic', 'OpenAI', 'Google DeepMind', 'xAI', 'Alibaba', 'DeepSeek', 'Moonshot', 'Mistral AI']}
+  series={[
+    { name: '2026 models', data: [15, 32, 22, 10, 26, 6, 5, 3] },
+    { name: 'with a compute estimate', data: [0, 1, 1, 0, 0, 6, 3, 1] },
+  ]}
+  xTitle="models"
+/>
+
+None of Anthropic's 15 models this year has an estimate, including Claude Fable 5.2 and Claude Opus 5.5. Of OpenAI's 32, one has an estimate: GPT-6 Astra. Google DeepMind's single estimate is for WeatherNext 3, a weather model, so none of its Gemini 4 releases has one, and neither do any of xAI's ten. The labs most people would call "frontier" are exactly the ones whose compute can't be checked from outside.
+
+DeepSeek is the opposite case. All six of its 2026 models have estimates, because DeepSeek publishes its weights along with the number of active parameters and training tokens. Epoch's note for DeepSeek-V4-Pro is a single line of arithmetic: 6 × 49 billion active parameters × 33 trillion tokens ≈ 9.7 × 10<sup>24</sup> FLOP. That "6ND" rule of thumb (about six operations per parameter per training token) is the same heuristic Epoch's note uses for Kimi K3, where it had to guess the token count. Mistral Large 4's estimate comes from GPU-hours in its tech report instead.[^9]
+
+So in practice, "frontier" is decided two ways. The law asks the developer to self-report against a compute threshold. Everyone else judges by benchmarks and release dates. Epoch's own "frontier" list, defined as models that were in the top 5 by training compute when released, has only one 2026 entry, GPT-6 Astra, because it can only rank models whose compute it can estimate.[^8]
+
+## Which models are where, December 2026
+
+With that caveat, here's how the models in Epoch's database sort into groups this year. "Frontier" here means the newest flagship releases from the labs that the definitions above point to, not a measured compute figure.
+
+| Group | Examples (2025 and 2026 releases) | Access |
+|---|---|---|
+| Frontier, closed | GPT-6.2 Astra and Sol (OpenAI), Claude Fable 5.2 and Opus 5.5 (Anthropic), Gemini 4 Carbon and Hydrogen (Google DeepMind), Grok 4.7 (xAI) | API only |
+| Large open-weight foundation models | DeepSeek V4 Pro and V4.1 Flash, Kimi K3 and K3.1 Pro (Moonshot), Mistral Large 4, Qwen 3.8 (Alibaba) | Downloadable weights, licenses vary |
+| Non-text foundation models | Wan 2.2 and Seedance (video), Imagen 4 and Seedream (images), Chirp 3 and Eleven v3 (speech), Evo 2 (DNA) | Mixed |
+
+Two things stand out. First, the open-weight group is no longer small. Of the 207 models released in 2025 and 2026 in Epoch's large-scale list (trained with more than 10<sup>23</sup> FLOP), 121 have downloadable weights and 75 are available only through an API or hosted app. Some open models also clear the EU line: Kimi K3 (about 2 × 10<sup>25</sup>, an estimate Epoch labels speculative) and Mistral Large 4 (1.24 × 10<sup>25</sup>). Under the EU definition those are general-purpose models presumed to carry systemic risk even though anyone can download them.
+
+Second, "foundation model" covers far more than chatbots. In the same 207 models, 139 are language models, 25 multimodal, 18 video, 8 speech and 6 image generation. Each one is trained broadly and reused for many tasks, which is all the 2021 definition asks.
+
+## Which word to use
+
+Use **foundation model** when you mean the architecture of how AI products get built: one large model trained once, then adapted many ways. It's the right word for an open-weight model you fine-tune, a speech model behind several apps, or GPT-3. It doesn't go out of date.
+
+Use **frontier model** when you mean the leading edge, and say *when*. "A frontier model in late 2026" is a meaningful phrase. "A frontier model" with no date is an ad that will be wrong in a year.
+
+If you're dealing with regulation, use the law's own term and threshold, because they differ. The EU says "general-purpose AI model with systemic risk" and starts at 10<sup>25</sup> FLOP. California says "frontier model" and starts at 10<sup>26</sup> operations. And it's the developer, not an outside observer, who usually knows which side of either line a model is on.
+
+[^1]: Rishi Bommasani et al., [On the Opportunities and Risks of Foundation Models](https://arxiv.org/abs/2108.07258), Stanford Center for Research on Foundation Models, arXiv:2108.07258, August 2021. Quotes are from the abstract.
+[^2]: UK Government, [Frontier AI: capabilities and risks, discussion paper](https://www.gov.uk/government/publications/frontier-ai-capabilities-and-risks-discussion-paper/frontier-ai-capabilities-and-risks-discussion-paper), October 2023.
+[^3]: Frontier Model Forum, [About](https://www.frontiermodelforum.org/about-us/), read December 6, 2026.
+[^4]: [Executive Order 14110](https://www.govinfo.gov/content/pkg/FR-2023-11-01/html/2023-24283.htm), Safe, Secure, and Trustworthy Development and Use of Artificial Intelligence, 88 FR 75191, sections 3(k) and 4.2(b).
+[^5]: [Executive Order 14148](https://govinfo.gov/content/pkg/FR-2025-01-28/html/2025-01901.htm), Initial Rescissions of Harmful Executive Orders and Actions, January 20, 2025, section 2(ggg).
+[^6]: EU AI Act (Regulation (EU) 2024/1689), [Article 3(63)](https://artificialintelligenceact.eu/article/3/), [Article 51](https://artificialintelligenceact.eu/article/51/) and [Article 113](https://artificialintelligenceact.eu/article/113/), read December 6, 2026.
+[^7]: California [SB 53](https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260SB53) (Transparency in Frontier Artificial Intelligence Act), chaptered text, section 22757.11, approved by the Governor September 29, 2025.
+[^8]: Epoch AI, [Data on AI Models](https://epoch.ai/data/ai-models), CC BY, datasets updated December 4, 2026 (frontier list November 16, 2026). Epoch defines frontier models as those in the top 5 by training compute at release, and large-scale models as those above 10<sup>23</sup> FLOP.
+[^9]: Counting script and full output: [`frontier-vs-foundation-epoch-counts.py`](/files/frontier-vs-foundation-epoch-counts.py), [`frontier-vs-foundation-epoch-counts-output.txt`](/files/frontier-vs-foundation-epoch-counts-output.txt). Run December 6, 2026 on Epoch's `large_scale_ai_models.csv`, `frontier_ai_models.csv` and `all_ai_models.csv`. All compute figures are Epoch's estimates, many marked "Likely" or "Speculative."
