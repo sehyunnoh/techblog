@@ -1,0 +1,156 @@
+---
+title: 'Open-Weight Models in 2026: Who Builds Them, How Far Behind'
+description: 'The best open-weight model now matches where closed models were 7.5 months ago. A guide to what open weights means, which countries and labs release them, and how big the gap is.'
+pubDate: 2026-12-06
+updatedDate: 2026-12-06
+tags: ['ai', 'llm', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+An **open-weight model** is an AI model whose trained parameters, the "weights," you can download and run on your own hardware. A closed model like Claude or GPT is only available through its maker's app or API. You send it text and get text back, but the model itself never leaves their servers.
+
+That difference decides a lot in practice: whether your data has to leave your network, whether you can fine-tune the model on your own material, whether a price change or a shutdown can break your product. This guide covers what "open weights" does and doesn't include, which countries and labs release them, how good the best ones are, and how far they trail the closed frontier, using Epoch AI's public model and benchmark data as of December 6, 2026.[^1]
+
+If you're new to the terms "frontier model" and "foundation model," the [earlier guide on the two](/guides/frontier-vs-foundation-models-explained/) explains them.
+
+## Open weights is not the same as open source
+
+The weights are the result of training. They aren't the recipe. To rebuild a model from scratch you would also need the training data, or at least a precise description of it, and the code that did the training.
+
+The Open Source Initiative's Open Source AI Definition 1.0 asks for all three. A model only counts as open source if it ships "Data Information" detailed enough "that a skilled person can build a substantially equivalent system," the "complete source code used to train and run the system," and the parameters, all under open terms.[^2] Most models people call "open" today publish only the third.
+
+<Mermaid
+  caption="What a release can include. Most open-weight releases stop at the weights; open source in the OSI sense also needs the data description and the training code."
+  label="Diagram: three levels of openness. Closed: API access only. Open weights: downloadable parameters, usually with a license that may restrict use. Open source (OSI definition): parameters plus detailed training data information plus the complete training code, all under open terms."
+  code={`
+flowchart LR
+  A["Closed<br/>API or app only"] --> B["Open weights<br/>download the parameters<br/>(license may restrict use)"]
+  B --> C["Open source (OSI 1.0)<br/>parameters + training data info<br/>+ full training code"]
+`}
+/>
+
+The license matters as much as the download. Epoch sorts each open-weight release into one of three license groups. Of the 396 open-weight models it lists from January 2025 on, 260 are labeled "unrestricted," 98 "restricted use" (licenses that attach conditions to how or by whom the model can be used), and 38 "non-commercial."[^3] Kimi K3, one of the strongest open models this year, was released non-commercial, and its successor K3.1 Pro under a restricted license. Read the license before you build a product on one.
+
+## Who builds them
+
+Counting every open-weight model Epoch lists from January 2025 through early December 2026, two countries account for most of them:
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="Open-weight models released from January 2025 to early December 2026, by the country of the developing organization (Epoch AI data). Ten countries with four or more releases are shown."
+  label="Horizontal bar chart. China 163, United States 146, France 24, South Korea 18, Canada 6, Israel 5, Germany 4, United Kingdom 4, Russia 4, Thailand 4."
+  labels={['China', 'United States', 'France', 'South Korea', 'Canada', 'Israel', 'Germany', 'United Kingdom', 'Russia', 'Thailand']}
+  series={[{ name: 'open-weight models', data: [163, 146, 24, 18, 6, 5, 4, 4, 4, 4] }]}
+  xTitle="models"
+  valueLabels
+/>
+
+The counts include every size and domain, from small language models to image and video models, so they measure how active a country is, not how strong its models are. Here are the main families, again from Epoch's records:[^3]
+
+| Country | Labs and model families | Notes |
+|---|---|---|
+| China | Alibaba (Qwen), DeepSeek (V4, V4.1), Moonshot (Kimi K3), Z.ai (GLM-5), MiniMax, Ant Group, Xiaomi | Holds the top four spots on capability (below) |
+| United States | Meta (Muse Spark Open), Google DeepMind (Gemma 4), Nvidia (Nemotron), OpenAI (gpt-oss), Allen Institute for AI (OLMo), IBM, Thinking Machines (Inkling), Reflection (Beam) | Nvidia alone released 40 |
+| France | Mistral AI (Mistral Large 4, Medium, Small), LightOn, PleIAs | Mistral Large 4 is Europe's strongest |
+| South Korea | LG AI Research (EXAONE, K-EXAONE), SK Telecom (A.X), Upstage (Solar Open), Trillion Labs, NAVER, NC AI, Motif Technologies | Not yet in Epoch's capability index |
+| Canada | Cohere (Command A, North Mini Code) | |
+| Germany | Black Forest Labs (FLUX image models), OpenGPT-X (Teuken) | Mostly image generation |
+| UAE | TII (Falcon), MBZUAI (K2 Think) | |
+| Switzerland | ETH Zurich (Apertus) | |
+
+One pattern is worth knowing. Several of these companies keep their best model closed and open the next tier. Alibaba's strongest model in Epoch's index, Qwen4-Max, is API-only, scoring 159.8 against 152.6 for its best open model. Meta's closed Muse Wonder scores 161.7 and its open Muse Spark Open 155.4. "Open" often describes a company's release choice for a particular model, not the company.
+
+## How to measure "how good"
+
+Comparing models across dozens of benchmarks gets messy fast, because no model is tested on all of them and old benchmarks saturate. Epoch's answer is the **Epoch Capabilities Index (ECI)**, which combines scores from many benchmarks into one number, weighting the harder benchmarks more. The scale is set so that Claude 3.5 Sonnet scores 130 and GPT-5 scores 150, and Epoch describes it as linear: a 10-point step should be equally impressive anywhere on the scale. At launch, Epoch found that about 5 ECI points corresponded roughly to a doubling of METR's time horizon, a measure of how long a task an AI agent can complete.[^4]
+
+As of the latest data, the ten best open-weight models are:
+
+| ECI | Model | Developer | Country | Total parameters |
+|---|---|---|---|---|
+| 160.9 | Kimi K3.1 Pro | Moonshot | China | 2,800B |
+| 159.2 | DeepSeek V4.1 Flash (1017) | DeepSeek | China | 552B |
+| 158.4 | Kimi K3 | Moonshot | China | 2,800B |
+| 156.9 | GLM-5.3 | Z.ai | China | 744B |
+| 156.9 | DeepSeek V4.1 Flash | DeepSeek | China | 552B |
+| 155.8 | DeepSeek V4 Pro (0813) | DeepSeek | China | 1,600B |
+| 155.4 | Muse Spark Open | Meta | US | 816B |
+| 154.5 | Mistral Large 4 | Mistral AI | France | 1,050B |
+| 154.3 | DeepSeek V4 Flash (0731) | DeepSeek | China | 284B |
+| 153.6 | GLM-5.3-Flash | Z.ai | China | 320B |
+
+For comparison, the top closed models are Claude Fable 5.2 (172.9), Gemini 4 Neon (171.6) and GPT-6.2 Astra (171.4), all from US labs. The best open model is 12 points behind. That's more than half of the 20-point distance between Claude 3.5 Sonnet and GPT-5, and it's roughly where the closed frontier stood in April 2026.
+
+## How far behind, over time
+
+To turn points into time, I asked the same question at the end of every quarter: take the best open model available on that date, and find when a closed model first scored at least that high. The difference is how many months behind the open frontier was.[^5]
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Best closed-weight and best open-weight ECI score available at each quarter end, from Epoch AI's index. The vertical distance has hovered around 10 to 12 points since late 2025."
+  label="Line chart of best ECI score. Closed: Dec 2023 121.6, Mar 2024 125.6, Jun 2024 130.0, Sep 2024 135.3, Dec 2024 141.2, Mar 2025 141.2, Jun 2025 147.4, Sep 2025 150.0, Dec 2025 157.3, Mar 2026 160.2, Jun 2026 163.9, Sep 2026 168.9, Dec 2026 172.9. Open: 113.3, 113.3, 122.4, 127.9, 131.6, 138.6, 140.7, 143.3, 146.2, 148.8, 153.0, 158.4, 160.9."
+  labels={['Dec 23', 'Mar 24', 'Jun 24', 'Sep 24', 'Dec 24', 'Mar 25', 'Jun 25', 'Sep 25', 'Dec 25', 'Mar 26', 'Jun 26', 'Sep 26', 'Dec 26']}
+  series={[
+    { name: 'best closed', data: [121.6, 125.6, 130.0, 135.3, 141.2, 141.2, 147.4, 150.0, 157.3, 160.2, 163.9, 168.9, 172.9] },
+    { name: 'best open', data: [113.3, 113.3, 122.4, 127.9, 131.6, 138.6, 140.7, 143.3, 146.2, 148.8, 153.0, 158.4, 160.9] },
+  ]}
+  yTitle="ECI"
+/>
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Months since a closed model first reached the score of the best open model available at each quarter end. The low point was March 2025, after DeepSeek-R1; since mid-2025 the lag has stayed between 5.9 and 8.4 months, and it is 7.5 now."
+  label="Bar chart of months behind. Dec 2023 9.5, Mar 2024 12.5, Jun 2024 5.1, Sep 2024 4.5, Dec 2024 3.5, Mar 2025 3.3, Jun 2025 6.3, Sep 2025 5.9, Dec 2025 8.4, Mar 2026 7.7, Jun 2026 6.5, Sep 2026 6.8, Dec 2026 7.5."
+  labels={['Dec 23', 'Mar 24', 'Jun 24', 'Sep 24', 'Dec 24', 'Mar 25', 'Jun 25', 'Sep 25', 'Dec 25', 'Mar 26', 'Jun 26', 'Sep 26', 'Dec 26']}
+  series={[{ name: 'months behind', data: [9.5, 12.5, 5.1, 4.5, 3.5, 3.3, 6.3, 5.9, 8.4, 7.7, 6.5, 6.8, 7.5] }]}
+  yTitle="months"
+  valueLabels
+/>
+
+The story the two charts tell: open models closed in fast through 2024, came closest in early 2025, when DeepSeek-R1 (January 2025) reached a score that OpenAI's o1 had first set only about a month earlier, and then fell back. Today's best open model, Kimi K3.1 Pro, scores 160.9. The first closed model to reach that was GPT-5.5 Pro, in April 2026, seven and a half months ago.
+
+Epoch's own analysts reached a smaller number with a gentler rule. Their May 2026 data insight found open models lagged by an average of four months (8 ECI points) between January and May 2026, counting an open model as caught up when the closed model was no longer *significantly* better. They note the estimate "would grow to six months" if the open model's score had to be strictly higher, which is the rule I used.[^6] A separate Epoch analysis of cybersecurity benchmarks put the open-weight lag at 6 to 7 months in October 2026.[^7] So depending on the rule, the honest answer is "four to eight months."
+
+Single benchmarks show where the gap is small and where it isn't. These are from evaluations Epoch runs itself:[^5]
+
+| Benchmark | Best closed | Best open | Gap |
+|---|---|---|---|
+| GPQA Diamond (graduate-level science questions) | 96.8% GPT-6.2 Astra | 94.2% Kimi K3.1 Pro | 2.6 points |
+| FrontierMath Tiers 1 to 3 (research-level math) | 95.1% Claude Fable 5.2 | 78.2% Kimi K3.1 Pro | 16.9 points |
+| SWE-bench Verified (fixing real GitHub issues) | 83.5% Claude Opus 4.7 | 78.7% GLM-5.2 | 4.8 points |
+
+GPQA Diamond is close to saturated (Epoch sets its ceiling at 97 percent), so a small gap there says little. The hard math benchmark shows the real distance. Epoch's SWE-bench Verified runs stop at models from mid-2026, so that row compares spring releases rather than today's flagships.
+
+## Can you actually run one?
+
+"Open" doesn't mean "runs on your laptop." The top ten open models above range from 284 billion to 2.8 trillion total parameters. Even stored at 8 bits, one byte per parameter, Kimi K3.1 Pro's weights alone take about 2.8 terabytes, which means a rack of data-center GPUs. Many are mixture-of-experts models, which use only part of the network for each token. DeepSeek V4 Pro, for example, uses 49 billion of its 1.6 trillion parameters per token, according to Epoch's compute notes. That makes each answer cheaper to compute, but all the weights still have to sit in memory.
+
+For most people "open weights" means one of two things: running a much smaller model locally, or renting the big one from a hosting provider other than its maker. On the first, Epoch found in August 2025 that a single high-end gaming GPU could run open models matching the frontier of 6 to 12 months earlier, while warning that small models "are more likely to be optimized for specific benchmarks."[^8]
+
+## Things to keep in mind
+
+**Benchmarks may flatter open models.** Epoch's ECI documentation says there is "some evidence that open-weight models tend to optimize on benchmarks more aggressively, suggesting that the gap between open and proprietary models could be understated."[^4] A lag of 7.5 months on paper may be longer in daily use.
+
+**Coverage is uneven.** Epoch's index covers 114 open-weight models, and all of them come from China, the US, France, the UAE and the UK. None of South Korea's 18 recent open models has an ECI score, so this data can't say how EXAONE or Solar Open compare. Country-specific strengths, such as Korean-language quality, aren't what these benchmarks measure anyway.
+
+**The leaderboard moves monthly.** Every model named here may be outdated within a quarter. This guide will be updated in place, and the script reruns on Epoch's latest download.
+
+## Which to choose
+
+Use a closed model when you need the very best results on hard reasoning, math or long agentic coding tasks, and can send your data to an API. Use an open-weight model when control matters more than the last few points: data that must stay on your servers, fine-tuning on your own material, predictable cost at scale, or a product that can't depend on someone else's model staying available. At a seven-month lag, an open model in late 2026 is about as capable as the best model anyone could buy in spring 2026, which was enough for a great deal of real work.
+
+[^1]: Epoch AI, [Data on AI Models](https://epoch.ai/data/ai-models) and [AI Benchmarking data](https://epoch.ai/data/ai-benchmarking-dashboard), CC BY, downloaded December 6, 2026. The capability index data runs to models released November 20, 2026.
+[^2]: Open Source Initiative, [The Open Source AI Definition, version 1.0](https://opensource.org/ai/open-source-ai-definition), read December 6, 2026.
+[^3]: Counts from Epoch's `all_ai_models.csv`, models with an "Open weights" accessibility label and a publication date from January 1, 2025. Country is the developing organization's first listed country. Full output in footnote 5.
+[^4]: Epoch AI, [Epoch Capabilities Index](https://epoch.ai/eci), "Common questions" section, read December 6, 2026.
+[^5]: Analysis script and full output: [`open-weight-gap-epoch.py`](/files/open-weight-gap-epoch.py), [`open-weight-gap-epoch-output.txt`](/files/open-weight-gap-epoch-output.txt). Run December 6, 2026 on Epoch's `eci_scores.csv`, `gpqa_diamond.csv`, `swe_bench_verified.csv`, `frontiermath_tiers_1_3_v2.csv`, `model_metadata.csv` and `all_ai_models.csv`. Open and closed labels come from Epoch's "Accessibility group" column; ECI ties to the point estimate only.
+[^6]: Jack Edwards and Luke Emberson, Epoch AI, [Open models lag state-of-the-art closed models by 4 months](https://epoch.ai/data-insights/open-closed-eci-gap), May 29, 2026.
+[^7]: Epoch AI, [Open-weight models trail closed models in cyber capabilities by 6–7 months](https://epoch.ai/data-insights/open-closed-cyber-eci-gap), October 16, 2026.
+[^8]: Venkat Somala and Luke Emberson, Epoch AI, [Frontier AI performance becomes accessible on consumer hardware within a year](https://epoch.ai/data-insights/consumer-gpu-model-gap), August 15, 2025.

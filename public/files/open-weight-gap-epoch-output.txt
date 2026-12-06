@@ -1,0 +1,118 @@
+ECI rows: 264  open: 114  closed: 129  latest date: 2026-11-20
+
+Quarter-end snapshot: best closed vs best open ECI, gap in points, and time lag
+(lag = how long before the best open model, a closed model first reached its score)
+  2023-03-28  closed  121.6 (GPT-4 (Mar 2023)      )  open  101.9 (LLaMA-65B               )  gap  19.7  closed first reached open-best on 2023-03-14 (GPT-4 (Mar 2023)), behind  0.5 mo
+  2023-06-28  closed  121.6 (GPT-4 (Mar 2023)      )  open  101.9 (LLaMA-65B               )  gap  19.7  closed first reached open-best on 2023-03-14 (GPT-4 (Mar 2023)), behind  3.5 mo
+  2023-09-28  closed  121.6 (GPT-4 (Mar 2023)      )  open  109.7 (Stable Beluga 2         )  gap  11.9  closed first reached open-best on 2023-03-14 (GPT-4 (Mar 2023)), behind  6.5 mo
+  2023-12-28  closed  121.6 (GPT-4 (Mar 2023)      )  open  113.3 (Mixtral 8x7B            )  gap   8.3  closed first reached open-best on 2023-03-14 (GPT-4 (Mar 2023)), behind  9.5 mo
+  2024-03-28  closed  125.6 (Claude 3 Opus         )  open  113.3 (Mixtral 8x7B            )  gap  12.2  closed first reached open-best on 2023-03-14 (GPT-4 (Mar 2023)), behind 12.5 mo
+  2024-06-28  closed  130.0 (Claude 3.5 Sonnet     )  open  122.4 (Qwen2-72B               )  gap   7.6  closed first reached open-best on 2024-01-25 (GPT-4 Turbo (Nov 202), behind  5.1 mo
+  2024-09-28  closed  135.3 (o1-mini               )  open  127.9 (Llama 3.1-405B          )  gap   7.4  closed first reached open-best on 2024-05-13 (GPT-4o (May 2024)), behind  4.5 mo
+  2024-12-28  closed  141.2 (o1                    )  open  131.6 (DeepSeek-V3             )  gap   9.5  closed first reached open-best on 2024-09-12 (o1-mini), behind  3.5 mo
+  2025-03-28  closed  141.2 (o1                    )  open  138.6 (DeepSeek-R1             )  gap   2.6  closed first reached open-best on 2024-12-17 (o1), behind  3.3 mo
+  2025-06-28  closed  147.4 (o3-pro                )  open  140.7 (DeepSeek-R1 (May 2025)  )  gap   6.8  closed first reached open-best on 2024-12-17 (o1), behind  6.3 mo
+  2025-09-28  closed  150.0 (GPT-5                 )  open  143.3 (Qwen3-235B-A22B-Thinking)  gap   6.7  closed first reached open-best on 2025-03-31 (Gemini 2.5 Pro (Mar ), behind  5.9 mo
+  2025-12-28  closed  157.3 (GPT-5.2 Pro           )  open  146.2 (DeepSeek-V3.2           )  gap  11.1  closed first reached open-best on 2025-04-16 (o3), behind  8.4 mo
+  2026-03-28  closed  160.2 (GPT-5.4 Pro           )  open  148.8 (Kimi K2.5               )  gap  11.4  closed first reached open-best on 2025-08-07 (GPT-5), behind  7.7 mo
+  2026-06-28  closed  163.9 (Claude Fable 5        )  open  153.0 (GLM-5.2                 )  gap  10.9  closed first reached open-best on 2025-12-11 (GPT-5.2 Pro), behind  6.5 mo
+  2026-09-28  closed  168.9 (GPT-6 Astra           )  open  158.4 (Kimi K3                 )  gap  10.5  closed first reached open-best on 2026-03-05 (GPT-5.4 Pro), behind  6.8 mo
+  2026-12-06  closed  172.9 (Claude Fable 5.2      )  open  160.9 (Kimi K3.1 Pro           )  gap  12.0  closed first reached open-best on 2026-04-23 (GPT-5.5 Pro), behind  7.5 mo
+
+Best open model per country (ECI):
+  China                      n= 56  best  160.9 Kimi K3.1 Pro (Moonshot, 2026-10-23)  orgs: {'Alibaba': 23, 'DeepSeek': 14, 'Moonshot': 7, 'Z.ai (Zhipu AI)': 6, 'Baichuan': 2, 'DeepSeek,Peking University': 2}
+  United States of America   n= 45  best  155.4 Muse Spark Open (Meta AI, 2026-10-15)  orgs: {'Meta AI': 17, 'Google DeepMind': 7, 'Microsoft': 5, 'Hugging Face,ServiceNow,Nvidia,BigCode': 3, 'Thinking Machines': 3, 'MosaicML': 2}
+  France                     n=  8  best  154.5 Mistral Large 4 (Mistral AI, 2026-10-29)  orgs: {'Mistral AI': 8}
+  United Kingdom             n=  1  best  109.7 Stable Beluga 2 (Stability AI, 2023-07-20)  orgs: {'Stability AI': 1}
+  United Arab Emirates       n=  4  best  107.2 Falcon-180B (Technology Innovation Institute, 2023-09-06)  orgs: {'Technology Innovation Institute': 4}
+
+Best open model per organization (ECI, top 20):
+   160.9  Moonshot                     China                    Kimi K3.1 Pro (2026-10-23, Open weights (restricted use))
+   159.2  DeepSeek                     China                    DeepSeek V4.1 Flash 1017 (2026-10-17, Open weights (unrestricted))
+   156.9  Z.ai (Zhipu AI)              China                    GLM-5.3 (2026-08-14, Open weights (restricted use))
+   155.4  Meta AI                      United States of America Muse Spark Open (2026-10-15, Open weights (restricted use))
+   154.5  Mistral AI                   France                   Mistral Large 4 (2026-10-29, Open weights (restricted use))
+   152.6  Alibaba                      China                    Qwen 3.8 27B (2026-08-14, Open weights (unrestricted))
+   151.7  Thinking Machines            United States of America Inkling 2 Mini (2026-11-20, Open weights (unrestricted))
+   150.8  Reflection                   United States of America Beam 1.0 (2026-10-05, Open weights (unrestricted))
+   147.8  MiniMax                      China                    MiniMax-M3 (2026-06-01, Open weights (restricted use))
+   147.0  Nvidia                       United States of America Nemotron 3 Ultra (2026-06-04, Open weights (unrestricted))
+   144.1  Google DeepMind              United States of America Gemma 4 31B IT (2026-04-02, Open weights (restricted use))
+   140.3  OpenAI                       United States of America gpt-oss-120b (2025-08-05, Open weights (unrestricted))
+   129.3  Microsoft Research           United States of America Phi-4 (2024-12-12, Open weights (unrestricted))
+   116.4  Microsoft                    United States of America phi-3-small 7.4B (2024-04-23, Open weights (unrestricted))
+   109.7  Stability AI                 United Kingdom           Stable Beluga 2 (2023-07-20, Open weights (non-commercial))
+   107.2  Technology Innovation Instit United Arab Emirates     Falcon-180B (2023-09-06, Open weights (restricted use))
+    96.6  Hugging Face,ServiceNow,Nvid United States of America StarCoder 2 15B (2024-02-20, Open weights (restricted use))
+    94.8  01.AI                        China                    Yi 6B (2023-11-22, Open weights (restricted use))
+    92.4  Baichuan                     China                    Baichuan2-13B (2023-09-06, Open weights (restricted use))
+    86.0  MosaicML                     United States of America MPT-30B (2023-06-22, Open weights (unrestricted))
+
+Top closed per organization (ECI):
+   172.9  Anthropic                    Claude Fable 5.2 (2026-11-09)
+   171.6  Google DeepMind              Gemini 4 Neon (2026-11-18)
+   171.4  OpenAI                       GPT-6.2 Astra (2026-11-17)
+   161.7  Meta AI                      Muse Wonder (2026-10-12)
+   159.8  Alibaba                      Qwen4-Max (2026-11-16)
+   157.6  xAI                          Grok 4.6 (2026-08-12)
+   145.5  ByteDance                    Doubao Seed 1.8 (2025-12-18)
+   145.0  Google                       Gemini 3.1 Flash-Lite (2026-03-03)
+
+GPQA Diamond (Epoch-run) (gpqa_diamond.csv): 349 rows
+  columns: ['Model version', 'mean_score', 'Best score (across scorers)', 'Release date', 'Organization', 'Country', 'Training compute (FLOP)', 'Training compute notes']
+  rows with accessibility from model_metadata.csv: 349
+  top closed: GPT-6.2 Astra (max) 96.8% (United States, 2026-11-17); Gemini 4 Hydrogen (xhigh) 96.8% (United States, 2026-11-12); Gemini 4 Carbon (high) 96.5% (United States, 2026-11-10); Gemini 4 Argon (high) 96.4% (United States, 2026-10-13); Gemini 4 Neon (xhigh) 96.3% (United States, 2026-11-18)
+  top open: Kimi K3.1 Pro (Together, max) 94.2% (China, 2026-10-23); DeepSeek V4.1 Flash 1017 (max) 93.2% (China, 2026-10-17); Kimi K3 (max) 93.1% (China, 2026-07-16); Kimi K3 (high) 91.9% (China, 2026-07-16); GLM-5.2 91.9% (China, 2026-06-16)
+
+SWE-bench Verified (Epoch-run) (swe_bench_verified.csv): 35 rows
+  columns: ['Model version', 'mean_score', 'Best score (across scorers)', 'Release date', 'Organization', 'Country', 'Training compute (FLOP)', 'Training compute notes']
+  rows with accessibility from model_metadata.csv: 35
+  top closed: Claude Opus 4.7 (max) 83.5% (United States, 2026-04-16); GPT-5.5 (xhigh) 80.6% (United States, 2026-04-23); Gemini 3.5 Flash 79.3% (United States, 2026-05-19); Claude Opus 4.6 (no thinking) 78.7% (United States, 2026-02-05); Qwen3.7 Max 77.3% (China, 2026-05-19)
+  top open: GLM-5.2 78.7% (China, 2026-06-16); DeepSeek v4 Pro (max) 77.6% (China, 2026-04-24); Kimi K2.6 76.7% (China, 2026-04-20); GLM-5.1 74.2% (China, 2026-04-07); Kimi K2.5 73.8% (China, 2026-01-27)
+
+FrontierMath Tiers 1-3 v2 (Epoch-run) (frontiermath_tiers_1_3_v2.csv): 134 rows
+  columns: ['Model version', 'mean_score', 'Best score (across scorers)', 'Release date', 'Organization', 'Country', 'Training compute (FLOP)', 'Training compute notes']
+  rows with accessibility from model_metadata.csv: 134
+  top closed: Claude Fable 5.2 (max) 95.1% (United States, 2026-11-09); GPT-6.1 Sol (max) 93.7% (United States, 2026-09-29); GPT-6 Astra (max) 93.7% (United States, 2026-09-03); GPT-6.2 Sol (max) 92.6% (United States, 2026-11-17); GPT-6.2 Astra (max) 92.6% (United States, 2026-11-17)
+  top open: Kimi K3.1 Pro (Together, max) 78.2% (China, 2026-10-23); Kimi K3 (max) 72.2% (China, 2026-07-16); DeepSeek V4.1 Flash 1017 (max) 71.2% (China, 2026-10-17); Muse Spark Open (xhigh) 69.8% (United States, 2026-10-15); Amazon Ergo 69.8% (United States, 2026-12-01)
+
+all_ai_models: open-weight models published 2025-01-01 or later, by country and organization
+  total 396
+  China                         163  {'Alibaba': 51, 'DeepSeek': 26, 'Z.ai (Zhipu AI)': 13, 'Ant Group': 10, 'Moonshot': 9, 'MiniMax': 9, 'Xiaomi Corp': 8}
+  United States of America      146  {'Nvidia': 40, 'Google DeepMind': 20, 'IBM': 11, 'Allen Institute for AI': 8, 'Meta AI': 5, 'Google': 5, 'Microsoft': 5}
+  France                         24  {'Mistral AI': 20, 'LightOn': 2, 'PleIAs': 2}
+  South Korea                    18  {'LG AI Research': 9, 'SK Telecom': 2, 'Upstage': 2, 'Trillion Labs': 2, 'Motif Technologies': 1, 'NC AI': 1, 'NAVER': 1}
+  (blank)                         8  {'': 5, 'Ricursive Intelligence': 1, 'Deep Cogito': 1, 'hexgrad': 1}
+  Canada                          6  {'Cohere': 6}
+  Israel                          5  {'Lightricks': 3, 'AI21 Labs': 2}
+  Germany                         4  {'Black Forest Labs': 3, 'OpenGPT-X': 1}
+  United Kingdom                  4  {'Stability AI': 2, 'DeepMind': 1, 'Intelligent Internet': 1}
+  Russia                          4  {'Sber': 2, 'T-Bank': 1, 'Yandex': 1}
+  Thailand                        4  {'Typhoon / SCB 10X': 2, 'Mahidol University': 2}
+  United Arab Emirates            2  {'Mohamed bin Zayed University of Artificial Intelligence (MBZUAI)': 1, 'Technology Innovation Institute': 1}
+  Switzerland                     2  {'ETH Zurich': 2}
+  Singapore                       2  {'AI Singapore': 1, 'National University of Singapore': 1}
+  Ukraine                         1  {'Ukrainian Catholic University': 1}
+  Bulgaria                        1  {'INSAIT': 1}
+  [South Korea] newest: Motif-3 (Motif Technologies, 2026-08-07); K-EXAONE 2.0 (LG AI Research, 2026-07-31); A.X K2 (SK Telecom, 2026-07-29); Solar Open2 250B (Upstage, 2026-06-28); EXAONE 4.5 (LG AI Research, 2026-04-09); Solar Open 100B (Upstage, 2025-12-31)
+  [Japan] newest: Llama-Primus-Nemotron-70B (Trend Micro, 2025-04-21); SHIFT-SUV (Luminary Cloud, 2025-04-09)
+  [Switzerland] newest: Apertus 8B (ETH Zurich, 2025-09-02); Apertus 70B (ETH Zurich, 2025-09-02); Boltz-2 (Massachusetts Institute of Technology (MIT), 2025-06-06); MamayLM (INSAIT, 2025-04-23)
+  [United Arab Emirates] newest: K2 Think (Mohamed bin Zayed University of Artificial Intelligence (MBZUAI), 2025-09-09); Falcon-H1 (Technology Innovation Institute, 2025-05-21)
+  [Canada] newest: North Mini Code (Cohere, 2026-06-09); Command A+ (Cohere, 2026-05-20); Olmo 3 32B Instruct (Allen Institute for AI, 2025-11-20); Olmo 3 7B Think (Allen Institute for AI, 2025-11-20); Olmo 3.1 32B Think (Allen Institute for AI, 2025-11-20); Cohere Command A Reasoning (Cohere, 2025-08-21)
+  [United Kingdom] newest: DiffusionGemma 26B-A4B (DeepMind, 2026-06-10); II-Medical-8B (Intelligent Internet, 2025-05-15); Stable Video 4D 2.0 (SV4D 2.0) (Stability AI, 2025-03-25); Stable Point Aware 3D (SPAR3D) (Stability AI, 2025-01-08)
+  [Germany] newest: FLUX 3 Action (Black Forest Labs, 2026-09-22); FLUX.2 (Black Forest Labs, 2025-11-25); Teuken 7B (OpenGPT-X, 2025-08-21); FLUX.1 Kontext [dev] (Black Forest Labs, 2025-06-26); TerraMind (IBM, 2025-04-15); Prithvi-EO-2.0 600M (IBM Research, 2025-02-03)
+
+License type of open-weight models published since 2025-01-01 (all_ai_models):
+  {'Open weights (unrestricted)': 260, 'Open weights (restricted use)': 98, 'Open weights (non-commercial)': 38}
+
+Top 10 open-weight models by ECI, with parameter count from all_ai_models:
+   160.9  Kimi K3.1 Pro                  Moonshot         params=2,800B
+   159.2  DeepSeek V4.1 Flash 1017       DeepSeek         params=552B
+   158.4  Kimi K3                        Moonshot         params=2,800B
+   156.9  GLM-5.3                        Z.ai (Zhipu AI)  params=744B
+   156.9  DeepSeek V4.1 Flash            DeepSeek         params=552B
+   155.8  DeepSeek V4 Pro 0813           DeepSeek         params=1,600B
+   155.4  Muse Spark Open                Meta AI          params=816B
+   154.5  Mistral Large 4                Mistral AI       params=1,050B
+   154.3  DeepSeek V4 Flash 0731         DeepSeek         params=284B
+   153.6  GLM-5.3-Flash                  Z.ai (Zhipu AI)  params=320B
