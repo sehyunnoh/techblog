@@ -1,0 +1,54 @@
+wildcard domains skipped: 22 cloudfront.net cloud.microsoft pv-cdn.net amazonvideo.com t.me chatgpt.com static.microsoft example.com awswaf.com licdn.com telegram.me chatgpt.site elasticbeanstalk.com awsglobalaccelerator.com amazontrust.com claude.ai firetvcaptiveportal.com vercel.app supabase.co eeroup.com rings.solutions contentsquare.net
+records (domain,selector) after wildcard filter: 1941
+domains with >=1 published key: 479 of 1000
+
+per (domain,selector) record: {
+  'rsa 1024-2047': 1084,
+  'rsa 2048': 839,
+  'revoked (empty p=)': 2,
+  'rsa <1024': 12,
+  malformed: 3,
+  'rsa >2048': 1
+}
+unique keys: 1300 {
+  'rsa 1024-2047': 730,
+  'rsa 2048': 556,
+  'rsa <1024': 10,
+  malformed: 3,
+  'rsa >2048': 1
+}
+RSA modulus sizes (records): { '512': 1, '768': 11, '1024': 1084, '2048': 839, '4096': 1 }
+domains by WEAKEST published key: {
+  '2048': 73,
+  '<1024': 12,
+  '1024-2047': 394,
+  '>2048': 0,
+  'ed25519 only': 0
+} total 479
+domains publishing any ed25519 key: 0
+selector hits: s1:224 google:223 s2:218 m1:139 selector1:127 k1:114 smtpapi:112 mandrill:103 k3:101 k2:101 selector2:74 mail:69 default:50 cm:48 mte1:32 mte2:31 mx:25 mailjet:25 pic:23 krs:21 dkim:21 smtp:20 key1:9 email:7 key2:6 pm:4 fm2:2 fm1:2 mta:2 zoho:2 dkim1:1 everlytickey1:1 everlytickey2:1 dkim2:1
+sub-2048 RSA by selector: s2:158 m1:132 smtpapi:112 k1:111 google:108 mandrill:101 selector1:67 mail:57 cm:44 default:37 selector2:25 mx:23 pic:23 mailjet:22 krs:19 smtp:17 dkim:14 s1:11 email:5 key1:3 pm:2 zoho:2 dkim1:1 dkim2:1 key2:1
+rank 1-100: domains with key=34, with any sub-2048 RSA=27
+rank 101-500: domains with key=173, with any sub-2048 RSA=147
+rank 501-1000: domains with key=272, with any sub-2048 RSA=232
+sub-1024 detail: 118:cm:768 340:mx:768 352:cm:768 448:cm:768 552:cm:768 620:pm:768 683:pm:768 743:default:768 753:mail:512 895:key1:768 899:key1:768 965:key1:768
+other classes: 5:default:revoked (empty p=) 10:selector1:revoked (empty p=) 167:pm:malformed 269:smtp:malformed 860:mandrill:malformed
+
+=== shared-key split (dkim-top1000-shared-keys.mjs) ===
+{
+  domainsWithWeak: 406,
+  onlyViaSharedVendorKeys: 32,
+  withOwnWeakKey: 374,
+  domainsWithOwnKeys: 459,
+  ownKeysAll2048plus: 85
+}
+[
+  [ '298a44c22d9ef0d6', 100, 1024, 'mandrill' ],
+  [ 'cf73ac5d54e4f91a', 94, 1024, 'k1' ],
+  [ '8ab1323c54ce166e', 112, 1024, 'smtpapi' ],
+  [ '00378095be01df44', 101, 2048, 'k3' ],
+  [ 'c3de30663256fd64', 101, 2048, 'k2' ],
+  [ '5777d81080d47a70', 32, 2048, 'mte1' ],
+  [ '2c909ebe31186a67', 30, 2048, 'mte2' ]
+]
+own unique keys 1290 { '512': 1, '768': 9, '1024': 727, '2048': 552, '4096': 1 }

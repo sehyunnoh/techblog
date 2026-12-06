@@ -1,0 +1,8 @@
+badkeys 0.0.22, blocklist dated 2026-12-05T20:53:47Z, run 2026-12-06 ~10:15 UTC, after the 42-selector rescan
+Input: 1,300 distinct DKIM key records (badkeys --dkim -a reported 1,300 entries)
+
+Findings (domain names withheld, see post):
+  1 x rsa 1024-bit  blocklist/debianssl  (CVE-2008-0166 Debian OpenSSL weak key), selector "default", one domain in the top 1,000
+  3 x unparseable (base64error)
+  2 x unparseable (keyparseerror)
+No other check (roca, fermat, sharedprimes, smallfactors, pattern, ...) flagged a key.

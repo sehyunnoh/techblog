@@ -1,0 +1,171 @@
+---
+title: "406 of 479 top domains publish a DKIM key under 2,048 bits"
+description: "Of the top-1,000 domains with a DKIM key I could find, 406 publish an RSA key under 2,048 bits, and one key is a 2008 Debian weak key. I queried 42 common selectors."
+takeaway: "Querying 42 common DKIM selectors on the Tranco top 1,000 found keys on 479 domains. 406 of them publish at least one RSA key under 2,048 bits, only 73 publish nothing smaller, none publishes Ed25519, and badkeys matched one key to the 2008 Debian OpenSSL bug."
+pubDate: 2026-12-06
+tags: ['security', 'data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+A short post called "DKIM was introduced at a very unlucky time" reached the Hacker News front page this weekend.[^1] Its author scraped the DKIM records of the Tranco top million domains and ran every key through badkeys, a scanner for known-broken keys. Ninety-six domains still publish keys made by Debian's broken OpenSSL package from 2006 to 2008, which means anyone can sign mail as them. The same scan found 386 keys under 768 bits and 2,122 between 768 and 1,023.
+
+It landed in an odd week for anyone who owns a domain. On Friday, Anthropic and OpenAI said in a joint statement that unreleased models had found "weaknesses in some of the cryptography that protects the internet," without saying which.[^2] Most people can't do much with that. But the key that signs their company's email is public, sitting in DNS, and anyone can check how big it is.
+
+When I counted mail authentication records for the top 1,000 domains [three weeks ago](/posts/spamhaus-sender-rules-top-1000-domains-dns-check/), I left DKIM out, because you can't list a domain's DKIM keys without knowing their names. This time I guessed the names. Out of 1,000 domains, 479 answered on at least one of 42 common ones. 406 of those 479 publish an RSA key shorter than the 2,048 bits the DKIM standard has recommended since 2018, and one of the keys is a Debian weak key from the post above.
+
+## What DKIM is, and why the key is public
+
+DKIM (DomainKeys Identified Mail) is a signature added to outgoing email. The sending server hashes the important headers and the body, signs the hash with a private key, and puts the signature in a `DKIM-Signature` header. That header names two things: the domain (`d=example.com`) and a **selector** (`s=google`), which is just a label for which key was used. The receiving server builds a DNS name from them and fetches the public key from a TXT record there.
+
+<Mermaid
+  caption="How a receiving server finds a DKIM key. The selector comes from the message itself, so nobody can list a domain's keys without guessing selector names."
+  label="Flowchart: an incoming message carries a DKIM-Signature header with d=example.com and s=selector1. The receiver looks up the TXT record at selector1._domainkey.example.com, which either holds the public key directly or is a CNAME pointing to a key hosted by the email provider. The receiver reads the p= public key and verifies the signature."
+  code={`
+flowchart TD
+  M["Incoming message<br/>DKIM-Signature: d=example.com; s=selector1"] --> Q["DNS TXT lookup<br/>selector1._domainkey.example.com"]
+  Q -->|TXT record on the domain| K["v=DKIM1; k=rsa; p=MIIB..."]
+  Q -->|CNAME| V["key hosted by the email provider"]
+  V --> K
+  K --> C{"signature valid?"}
+  C -->|yes| P["pass: mail is from example.com"]
+  C -->|no| F["fail"]
+`}
+/>
+
+Two details make DKIM keys age badly. Nothing in the standard forces rotation, so a key published in 2009 still verifies mail today if nobody removed it. And the size limit is partly a DNS problem. RFC 8301, the 2018 update that set today's rules, says many DNS tools could only handle "a single 256-octet string in a TXT record," and RSA keys much longer than 1,024 bits don't fit.[^3] That is why so many providers stopped at 1,024.
+
+RFC 8301's rule has two halves. Signers "MUST use RSA keys of at least 1024 bits" and "SHOULD use RSA keys of at least 2048 bits," and verifiers "MUST NOT consider signatures using RSA keys of less than 1024 bits as valid."[^3] So a 1,024-bit key is allowed but discouraged, and anything smaller is supposed to fail outright.
+
+## How I counted
+
+The domain list is Tranco list K97GW, the same top 1,000 I used for the earlier mail and TLS posts.[^4] For each domain I asked for the TXT record at `<selector>._domainkey.<domain>` for 42 selector names: the defaults of Google Workspace (`google`), Microsoft 365 (`selector1`, `selector2`), SendGrid (`s1`, `s2`), Mailchimp (`k1` to `k3`), Mailchimp Transactional (`mandrill`, `mte1`, `mte2`) and a few dozen generic names like `default`, `mail` and `dkim`.[^5]
+
+That's 42,000 DNS queries, sent to Cloudflare's and Google's public resolvers with 64 in flight. The run took 43 seconds on December 6, 2026. Node's resolver follows CNAMEs, so a selector that points at a provider's hosted key returns that key. I kept every answer containing a `p=` tag and decoded the key to read its modulus size. 117 queries failed with something other than "no such name" (timeouts and server failures) and are not retried.
+
+Twenty-two domains answered every selector with the same record, which is what a wildcard looks like rather than real keys, and I dropped them. That left 1,941 records on 479 domains, holding 1,300 distinct keys.
+
+The method has a big blind spot. A domain whose keys use selectors outside my list looks keyless here, so "479 of 1,000" is a floor, not a measure of DKIM adoption. Results lean toward domains that use a big provider's default name.
+
+## Most published keys are 1,024 bits
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="Every DKIM record found on the Tranco top 1,000 (1,941 records on 479 domains), by RSA key size. No Ed25519 key showed up under any of the 42 selectors."
+  label="Bar chart of DKIM records by key size: 512-bit 1, 768-bit 11, 1,024-bit 1,084, 2,048-bit 839, 4,096-bit 1, Ed25519 0."
+  labels={['512-bit', '768-bit', '1,024-bit', '2,048-bit', '4,096-bit', 'Ed25519']}
+  series={[{ name: 'records', data: [1, 11, 1084, 839, 1, 0] }]}
+  xTitle="records"
+  valueLabels
+/>
+
+1,084 of the 1,941 records, 56 percent, are 1,024-bit RSA. Almost every other record is exactly 2,048. There is one 4,096-bit key, and nothing in between: providers pick 1,024 or 2,048 and nobody picks 1,536 or 3,072.
+
+Twelve records are below RFC 8301's floor. Eleven are 768-bit and one is 512-bit, spread over twelve domains. A receiver following the RFC treats signatures from these as failed, so in practice they either sign nothing or their mail already fails DKIM.
+
+Two records are revoked, which in DKIM means an empty `p=` tag, the documented way to retire a key. Three more wouldn't decode at all. Ed25519, which RFC 8463 added to DKIM in 2018, never appeared.[^6] A domain that signs with Ed25519 publishes that key under a selector name of its own choosing, which my list may simply not include, so this doesn't prove nobody uses it. It does mean none of the default setups I queried use it.
+
+Per domain, the picture is starker. A domain is only as strong as the weakest key it still publishes, because a forger can sign with whichever one they break:
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  caption="The 479 top-1,000 domains with at least one DKIM key found, grouped by the weakest key each one publishes. 406 publish something under 2,048 bits."
+  label="Bar chart of domains by their weakest published DKIM key: only 2,048-bit or larger 73, weakest is 1,024-bit 394, weakest is under 1,024 bits 12."
+  labels={['only 2,048-bit or larger', 'weakest is 1,024-bit', 'weakest is under 1,024']}
+  series={[{ name: 'domains', data: [73, 394, 12] }]}
+  xTitle="domains"
+  valueLabels
+/>
+
+Only 73 domains, 15 percent, publish nothing below 2,048 bits. Being near the top of the list doesn't help much. In ranks 1 to 100, 27 of the 34 domains with a key found have a sub-2,048 key (79 percent). Ranks 101 to 500 come to 147 of 173 (85 percent) and ranks 501 to 1,000 to 232 of 272 (85 percent).
+
+## One key, a hundred domains
+
+Counting distinct keys rather than records turned up something I didn't expect. A handful of keys are byte-for-byte identical across dozens of domains:
+
+| Selector | Domains with the same key | Key size | How it's published |
+|---|---|---|---|
+| `smtpapi` | 112 | 1,024 | TXT copied onto each domain |
+| `mandrill` | 100 | 1,024 | TXT copied onto each domain |
+| `k1` | 94 | 1,024 | CNAME to `dkim.mcsv.net` |
+| `k2`, `k3` | 101 each | 2,048 | CNAME to `dkim2`/`dkim3.mcsv.net` |
+| `mte1`, `mte2` | 32 and 30 | 2,048 | CNAME (Mailchimp Transactional) |
+
+These are provider keys. The email company holds one private key and signs for every customer domain that publishes its public half. For the CNAME rows, the provider controls the record and can swap the key for every customer at once. For the TXT rows it can't. Each customer pasted a copy, and the copy stays until that customer deletes it.
+
+Mailchimp Transactional (formerly Mandrill) is the clean example. Its December 2023 release notes tell customers to create two CNAMEs, `mte1` and `mte2`, pointing at `dkim1.mandrillapp.com` and `dkim2.mandrillapp.com`.[^7] In this sample, 32 domains did. Twenty-five of them still have the old 1,024-bit `mandrill` TXT record next to the new one, and 75 more have only the old record.
+
+`smtpapi` looks the same, but I couldn't find a SendGrid document that names it, so treat the attribution as unconfirmed. SendGrid's documentation does say it has generated 2,048-bit keys for new domain setups since May 2021, and that "existing domain authentication configurations don't change automatically."[^8]
+
+The vendor keys aren't the main story, though. Only 32 of the 406 weak domains are weak just because of a shared key. The other 374 publish a 1,024-bit or smaller key of their own.
+
+## Defaults decide the size
+
+The two biggest corporate mail platforms both still offer 1,024 bits, and one of them defaults to it.
+
+<Chart
+  type="bar"
+  format="plain"
+  stacked
+  caption="DKIM records under the selectors the large email platforms use by default, split by key size. About half the google and selector1 records are 1,024-bit."
+  label="Stacked bar chart of records by selector. google: 108 at 1,024 bits, 115 at 2,048. selector1: 67 and 60. selector2: 25 and 49. s1: 11 and 213. s2: 158 and 60. k1: 111 and 3. smtpapi: 112 and 0. mandrill: 101 and 1. m1: 132 and 7."
+  labels={['google', 'selector1', 'selector2', 's1', 's2', 'k1', 'smtpapi', 'mandrill', 'm1']}
+  series={[
+    { name: '1,024-bit', data: [108, 67, 25, 11, 158, 111, 112, 101, 132] },
+    { name: '2,048-bit', data: [115, 60, 49, 213, 60, 3, 0, 1, 7] },
+  ]}
+  yTitle="records"
+/>
+
+Google Workspace's admin console lets you choose. Its help page offers 2,048 bits "if your domain provider supports 2048-bit keys" and 1,024 if it doesn't.[^9] Under the `google` selector, 108 of 223 domains (48 percent) publish the 1,024-bit option.
+
+Microsoft 365 is more explicit. In the PowerShell reference for `New-DkimSigningConfig`, the `KeySize` parameter lists "1024 (default)" and 2048.[^10] The same page explains that switching to 2,048 "applies only to the next active selector during the first key rotation," and the second selector only follows on the rotation after that. The data looks like that halfway state: `selector1` is 53 percent 1,024-bit, `selector2` is 34 percent.
+
+`s1`, SendGrid's first default selector, is 95 percent 2,048-bit, which fits its 2021 change. `s2` goes the other way (73 percent 1,024-bit), but plenty of senders besides SendGrid use a selector called `s2`, so I wouldn't pin that on one company.
+
+## And one Debian key
+
+I ran all 1,300 distinct keys through badkeys 0.0.22 with its current blocklist, the same tool the original post used.[^11] Five keys came back unparseable. One came back as a match: a 1,024-bit RSA key under the `default` selector on a domain in the top 1,000, flagged as `debianssl`.
+
+That's CVE-2008-0166. Debian's security advisory says its OpenSSL package became predictable after a Debian-specific change, starting with a version uploaded on September 17, 2006, and was fixed in May 2008.[^12] As the original post explains, the only varying input left was the process ID, so there were just 32,768 possible keys per architecture and key type, and all of them were enumerated long ago.[^1] Anyone who looks up the public key can find the matching private key and produce mail that passes DKIM for that domain.
+
+I'm not naming the domain, for the same reason the original author didn't. The scan scripts are published, so the result is reproducible, but I've left the raw per-domain records out of the published files.
+
+## What the numbers don't say
+
+**A published key isn't necessarily in use.** DNS shows which keys a receiver would accept, not which one signed yesterday's newsletter. Many of these 1,024-bit records are probably leftovers from an old setup. That's not as reassuring as it sounds. An unused key that is still published still verifies whatever is signed with it.
+
+**1,024-bit RSA isn't known to be broken.** RFC 8301 calls short keys easier prey for "off-line attacks," and its recommendation is 2,048, but I found no public report of anyone factoring a 1,024-bit DKIM key. The Debian key is a different problem: it was predictable from the start.
+
+**The selector list decides everything.** 42 guesses miss custom selectors, dated selectors like `20230601`, and most Ed25519 deployments. The original post covered a million domains with its own selector method, so its counts and mine aren't comparable.
+
+**Nothing here is post-quantum.** Swapping 1,024 for 2,048 bits makes a key much more expensive to factor on today's computers. It does nothing about a large quantum computer, and DKIM has no post-quantum algorithm yet.
+
+If you run a domain, the fix is undramatic. Look up the selector in the `s=` tag of your own outgoing mail, check the key size (`dig TXT selector._domainkey.yourdomain`), rotate to 2,048 bits where your provider allows it, and delete records for providers you no longer use.
+
+## Takeaways
+
+- 42 common selectors found DKIM keys on 479 of the Tranco top 1,000 domains. 406 of them (85 percent) publish at least one RSA key under 2,048 bits, and only 73 publish nothing smaller.
+- 1,084 of 1,941 records are 1,024-bit. Twelve are 768 or 512 bits, below the size receivers must reject, and no Ed25519 key appeared under any selector I queried.
+- Defaults explain a lot. Microsoft's `New-DkimSigningConfig` still defaults to 1,024 bits, and 48 percent of `google` selector keys are 1,024-bit.
+- Old provider keys linger. 100 domains still carry the same 1,024-bit Mandrill TXT key, 25 of them next to Mailchimp's newer 2,048-bit CNAME setup.
+- One top-1,000 domain publishes a CVE-2008-0166 Debian weak key, which lets anyone forge DKIM-valid mail for it.
+
+[^1]: robin, [DKIM was introduced at a very unlucky time; or, happy 20 years of CVE-2008-0166](https://dreamstation.systems/personal/dkimdebian.html), December 5, 2026, read in full. [Hacker News thread](https://news.ycombinator.com/item?id=50776787), 212 points when I checked on December 6.
+[^2]: Anthropic, [Joint statement from Anthropic and OpenAI on recent advances in cryptography](https://www.anthropic.com/news/joint-statement-cryptography), December 5, 2026, read in full.
+[^3]: S. Kitterman, [RFC 8301: Cryptographic Algorithm and Key Usage Update to DomainKeys Identified Mail (DKIM)](https://www.rfc-editor.org/rfc/rfc8301), January 2018, sections 1 and 3.2.
+[^4]: Le Pochat et al., [Tranco](https://tranco-list.eu/), list [K97GW](https://tranco-list.eu/list/K97GW/1000), created 2026-11-16. The list as I used it is in [`tranco-K97GW-top1000.csv`](/files/tranco-K97GW-top1000.csv).
+[^5]: Scan, analysis and shared-key scripts with their combined output: [`dkim-top1000-scan.mjs`](/files/dkim-top1000-scan.mjs), [`dkim-top1000-analyze.mjs`](/files/dkim-top1000-analyze.mjs), [`dkim-top1000-shared-keys.mjs`](/files/dkim-top1000-shared-keys.mjs), [`dkim-top1000-output.txt`](/files/dkim-top1000-output.txt). Node.js on Windows 11, resolvers 1.1.1.1 and 8.8.8.8, run December 6, 2026 at 10:15 UTC. The raw per-domain records are not published (see the Debian section).
+[^6]: J. Levine, [RFC 8463: A New Cryptographic Signature Method for DomainKeys Identified Mail (DKIM)](https://www.rfc-editor.org/rfc/rfc8463), September 2018.
+[^7]: Mailchimp Developer, [release notes for December 19, 2023](https://mailchimp.com/developer/release-notes/2023/12/19/), read December 6, 2026.
+[^8]: Twilio SendGrid Docs, [Migrating to 2048 Bit DomainKeys Identified Mail (DKIM)](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/migrating-to-2048-bit-domainkeys-identified-mail-dkim), read December 6, 2026.
+[^9]: Google Workspace Admin Help, [Set up DKIM](https://support.google.com/a/answer/174124), read December 6, 2026.
+[^10]: Microsoft Learn, [How to use DKIM for email in your custom domain](https://learn.microsoft.com/en-us/defender-office-365/email-authentication-dkim-configure), read December 6, 2026, `New-DkimSigningConfig` and `Rotate-DkimSigningConfig` sections.
+[^11]: [badkeys](https://badkeys.info/) 0.0.22 with the blocklist dated December 5, 2026. Commands and summary: [`dkim-top1000-badkeys.sh`](/files/dkim-top1000-badkeys.sh), [`dkim-top1000-badkeys-output.txt`](/files/dkim-top1000-badkeys-output.txt).
+[^12]: Debian Security Advisory [DSA-1571-1: openssl, predictable random number generator](https://www.debian.org/security/2008/dsa-1571), May 13, 2008.
