@@ -1,0 +1,45 @@
+== Feature releases and the gap before each ==
+ 0.16 -> 0.17  2016-04-07 -> 2018-04-06   728 days
+ 0.17 -> 0.18  2018-04-06 -> 2019-03-14   342 days
+ 0.18 -> 0.19  2019-03-14 -> 2021-02-25   713 days
+ 0.19 -> 0.20  2021-02-25 -> 2022-06-14   473 days
+ 0.20 -> 0.21  2022-06-14 -> 2023-08-02   414 days
+ 0.21 -> 1.0   2023-08-02 -> 2024-11-19   475 days
+  1.0 -> 1.1   2024-11-19 -> 2026-03-25   490 days
+  1.1 -> 26.3  2026-03-25 -> 2026-12-03   253 days
+feature releases after 0.16: 8 in 3891 days = 0.75 per year
+median gap 475 days, shortest 253, longest 728
+three per year = one every 122 days; gaps at or under that: 0
+
+== Release-candidate phase (first rc -> final) ==
+0.21  0.21rc1a                     first rc 2023-07-31, final 2023-08-02: 2 days
+1.0   1.0rc1, 1.0rc2, 1.0rc4       first rc 2024-09-23, final 2024-11-19: 57 days
+1.1   1.1rc1, 1.1rc2, 1.1rc3       first rc 2025-11-25, final 2026-03-25: 119 days
+26.3  26.3rc1, 26.3rc2, 26.3rc3    first rc 2026-10-08, final 2026-12-03: 56 days
+
+== Patch releases per line (published GitHub releases) ==
+0.18  6 patch releases, last 0.18.6 on 2021-02-26, 714 days after the line's first release; ages [25, 57, 124, 225, 621, 714], 4 later than day 122
+0.19  4 patch releases, last 0.19.4 on 2022-03-01, 368 days after the line's first release; ages [15, 56, 282, 368], 2 later than day 122
+0.20  2 patch releases, last 0.20.2 on 2022-12-07, 176 days after the line's first release; ages [57, 176], 1 later than day 122
+0.21  2 patch releases, last 0.21.2 on 2024-01-08, 159 days after the line's first release; ages [29, 159], 1 later than day 122
+1.0   2 patch releases, last 1.0.2 on 2025-08-06, 259 days after the line's first release; ages [176, 259], 2 later than day 122
+1.1   4 patch releases, last 1.1.4 on 2026-09-28, 187 days after the line's first release; ages [20, 120, 122, 187], 1 later than day 122
+
+== Branch points and commits per cycle ==
+ 0.19 -> 0.20  merge base 2021-02-25  commits  4911  per release-gap day  10.4
+ 0.20 -> 0.21  merge base 2022-06-13  commits  4498  per release-gap day  10.9
+ 0.21 -> 1.0   merge base 2023-07-31  commits  5441  per release-gap day  11.5
+  1.0 -> 1.1   merge base 2024-09-04  commits  6154  per release-gap day  12.6
+  1.1 -> 26.3  merge base 2025-11-13  commits  5253  per release-gap day  20.8
+
+== Development windows (branch point to branch point) ==
+0.20  2021-02-25 -> 2022-06-13  473 days of development before branching
+0.21  2022-06-13 -> 2023-07-31  412 days of development before branching
+1.0   2023-07-31 -> 2024-09-04  401 days of development before branching
+1.1   2024-09-04 -> 2025-11-13  434 days of development before branching
+26.3  2025-11-13 -> 2026-10-01  321 days of development before branching
+main is 653 commits ahead of 26.3's branch point as of this run
+
+== Weekly development builds published as GitHub pre-releases ==
+2025: 41
+2026: 53

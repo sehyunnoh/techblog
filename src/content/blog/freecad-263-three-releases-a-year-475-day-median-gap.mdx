@@ -1,0 +1,151 @@
+---
+title: "FreeCAD's median release gap is 475 days; 26.3 promises 122"
+description: "Since 2016 FreeCAD has shipped a feature release every 475 days at the median, and never inside the 122 days a three-a-year plan needs. I recomputed it from GitHub."
+takeaway: "Eight FreeCAD feature releases since 0.16 came 253 to 728 days apart, median 475, and none within 122 days. The plan is still reachable: 26.3 went from branch to final in 63 days, so 27.1 needs a branch by about January 31, 2027."
+pubDate: 2026-12-07
+tags: ['data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+FreeCAD 26.3 came out on December 3. The version number looks like a typo if you last used FreeCAD a year ago, since the previous release was 1.1. The release notes explain it in their first line: "This is the first release on our new schedule of three releases per year with calendar-based version numbers, so 26.3 follows 1.1: nothing was skipped and nothing was renamed. The next release will be 27.1."[^1] The Hacker News submission put the schedule in its title, and that is the part people argued about.[^2]
+
+Three releases a year means one every 122 days or so. I wanted to know how far that is from what FreeCAD has actually done, so I pulled every release, release candidate and tag date from the GitHub API and recomputed the cadence.[^3] The short answer is that FreeCAD has never shipped two feature releases within 122 days of each other. Not once since 2016. The longer answer is that this matters less than it seems, because one number from the 26.3 cycle says the new plan is reachable anyway.
+
+## What a FreeCAD release actually involves
+
+A few terms first, since they decide what "a release every four months" means in practice.
+
+FreeCAD develops on one main line of code, `main`. When a release gets close, the maintainers cut a **release branch** (for 26.3 it is called `releases/FreeCAD-26-3`). From then on, `main` keeps taking new features while the branch only takes fixes. Builds from the branch go out as **release candidates** (26.3rc1, rc2, rc3) for testers, and when the remaining bugs are acceptable, the branch is tagged as the final release. Later fixes on the same branch ship as **patch releases** like 1.1.1 or 1.1.4.
+
+<Mermaid
+  caption="How the 26.3 release moved from main to a final build, with dates from GitHub. Work for the next release continued on main the whole time."
+  label="Flowchart. Main branch development continues throughout. On 2026-10-01 the release branch releases/FreeCAD-26-3 splits from main. On that branch, 26.3rc1 is published 2026-10-08, rc2 2026-10-18, rc3 2026-11-27, and the final 26.3 release 2026-12-03. Meanwhile main continues with work for 27.1."
+  code={`
+flowchart LR
+  A["main<br/>work since the 1.1 branch<br/>(2025-11-13)"] --> B["branch point<br/>2026-10-01"]
+  B --> R1["26.3rc1<br/>Oct 8"] --> R2["26.3rc2<br/>Oct 18"] --> R3["26.3rc3<br/>Nov 27"] --> F["26.3 final<br/>Dec 3"]
+  B --> M["main keeps going<br/>work for 27.1"]
+`}
+/>
+
+That split is the key to the whole question. A release has two clocks. One is the **development window**, from the previous release's branch point to this one's, which decides how much new work lands. The other is the **stabilization tail**, from branch point to final, which decides how long testers wait. Because `main` keeps moving during the tail, the two overlap. A project can ship every 122 days with a two-month tail, as long as it cuts a branch every 122 days.
+
+Calendar versioning is the other change. The notes don't define the scheme beyond "26.3 follows 1.1" and "the next release will be 27.1." Reading those two together, the first number is the year and the second counts releases within it, but that is my inference. I tried to read the full release notes on the FreeCAD wiki for more detail, and the wiki's bot filter refused my requests, so I haven't seen whatever it says about freeze dates or how long each release gets fixes.[^4]
+
+## Eight releases, none inside 122 days
+
+I took the first release of each feature line from 0.16 onward. Releases 0.13 to 0.15 all show the same GitHub publish date, July 3, 2015, because they were uploaded in bulk long after shipping, so I left them out. 0.19 has a git tag but no GitHub release, so for it I used the date of the tagged commit.
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Days between consecutive FreeCAD feature releases, labeled by the newer release. The dashed line is 122 days, the average gap a three-a-year schedule allows."
+  label="Line chart of days since the previous feature release: 0.17 728, 0.18 342, 0.19 713, 0.20 473, 0.21 414, 1.0 475, 1.1 490, 26.3 253. A dashed reference line sits at 122 days for every release."
+  labels={['0.17', '0.18', '0.19', '0.20', '0.21', '1.0', '1.1', '26.3']}
+  series={[
+    { name: 'days since previous release', data: [728, 342, 713, 473, 414, 475, 490, 253] },
+    { name: 'three per year (122 days)', data: [122, 122, 122, 122, 122, 122, 122, 122], dashed: true },
+  ]}
+  yTitle="days"
+/>
+
+Eight gaps between April 2016 and December 2026. The median is 475 days, the shortest is 253 (1.1 to 26.3) and the longest is 728 (0.16 to 0.17). Over those 3,891 days FreeCAD shipped 0.75 feature releases a year. Three a year would be four times that.
+
+The gaps were also steady for a long time. From 0.19 to 1.1, four cycles in a row landed between 414 and 490 days apart. That's a project with a rhythm, about one release every 15 months, not a project that ships whenever it feels like it. 26.3 is the first break from that rhythm, and it still took 253 days, roughly twice the new target.
+
+So the headline claim, judged against history, is a big change rather than a small adjustment. That much is easy. The more useful question is whether the parts of a cycle that FreeCAD controls can be made to fit.
+
+## Where the days actually go
+
+Splitting each recent cycle into its two clocks shows where the time went. The development window comes from the merge base between consecutive release tags, which is where the older release branch left `main`.[^3] The tail is branch point to first release candidate, then first candidate to final.
+
+<Chart
+  type="bar"
+  format="plain"
+  horizontal
+  stacked
+  caption="Days from the previous branch point to each final release, split into development on main, branch to first RC, and RC to final. The 27.1 row is schedule arithmetic, not data: a 122-day window plus 26.3's 63-day tail."
+  label="Stacked horizontal bars. 1.0: 401 days development, 19 days branch to rc1, 57 days rc1 to final. 1.1: 434, 12, 119. 26.3: 321, 7, 56. 27.1 at three per year (arithmetic): 122, 7, 56."
+  labels={['1.0', '1.1', '26.3', '27.1 (3/yr math)']}
+  series={[
+    { name: 'development on main', data: [401, 434, 321, 122] },
+    { name: 'branch to rc1', data: [19, 12, 7, 7] },
+    { name: 'rc1 to final', data: [57, 119, 56, 56] },
+  ]}
+  xTitle="days"
+/>
+
+Two things stand out. The development windows are long: 401, 434 and 321 days. Even the shortest is more than two and a half times 122.
+
+The tails, though, are already short enough. 26.3 went from branch point (October 1) to final (December 3) in 63 days, with three release candidates in between. 1.0 took 76 days. 1.1 is the outlier at about 131 days, almost four months of release candidates from November 25, 2025 to March 25, 2026. A 1.1-style tail alone would eat the whole 122-day budget, but since `main` keeps moving during the tail, even that wouldn't block the next release. It would just mean two releases in testing at once.
+
+This changes what "three releases a year" requires. FreeCAD doesn't need to stabilize faster than it did for 26.3. It needs to cut the branch on a date, about every four months, and ship whatever is on `main` at that point. The arithmetic for the next one, using only numbers above: 122 days after December 3, 2026 is April 4, 2027. Subtract 26.3's 63-day tail and the 27.1 branch would need to be cut around January 31, 2027. That is exactly 122 days after 26.3's own branch point. As long as the next branch is cut on time, the schedule holds, whatever the history says.
+
+Whether the branch gets cut on time is a people question that commit counts can't answer. I'll check in February.
+
+## Smaller releases, by construction
+
+If the development window shrinks from about a year to four months, each release has to carry less. GitHub's compare API gives a rough sense of how much less. For two release tags, it counts the commits in the newer one that the older one doesn't contain.[^3]
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Commits in each FreeCAD feature release that the previous release did not contain, from GitHub's compare API. Release-branch fixes are included, so this overstates new development somewhat."
+  label="Bar chart of commits per release: 0.20 4,911, 0.21 4,498, 1.0 5,441, 1.1 6,154, 26.3 5,253."
+  labels={['0.20', '0.21', '1.0', '1.1', '26.3']}
+  series={[{ name: 'commits', data: [4911, 4498, 5441, 6154, 5253] }]}
+  yTitle="commits"
+  valueLabels
+/>
+
+Every release since 0.20 brought between 4,498 and 6,154 commits. 26.3 brought 5,253 over a 321-day window, about 16 commits per day of development. If that pace held, a 122-day window would produce around 2,000 commits per release, roughly 40 percent of 26.3.
+
+The pace isn't guaranteed to hold. As of my run, `main` was 653 commits ahead of 26.3's branch point after 67 days, about 10 a day.[^5] Two months right after a release is a short sample, so I wouldn't read much into it yet. Either way, the releases will be smaller. The project now builds and publishes weekly development snapshots too: GitHub lists 94 of them, the oldest from April 2025.
+
+A smaller release is good for some users and annoying for others. Addon authors and anyone writing documentation get three releases a year to test against instead of roughly one. People who stick to stable releases get features months sooner. The 26.3 notes still warn that "some defaults and behaviours changed so it is worth reading the release notes and start with a fresh configuration," and that advice will now come around three times a year.[^1]
+
+## Patch releases are the part most likely to change
+
+The schedule question nobody has answered in public, at least anywhere I could read, is what happens to fixes for older releases.
+
+<Chart
+  type="bar"
+  format="plain"
+  stacked
+  caption="Patch releases per FreeCAD line, split by whether they shipped within 122 days of the line's first release. 11 of 20 came later, after a three-a-year successor would already exist."
+  label="Stacked bar chart of patch releases per line. 0.18: 2 within 122 days, 4 later. 0.19: 2 within, 2 later. 0.20: 1 within, 1 later. 0.21: 1 within, 1 later. 1.0: 0 within, 2 later. 1.1: 3 within, 1 later."
+  labels={['0.18', '0.19', '0.20', '0.21', '1.0', '1.1']}
+  series={[
+    { name: 'within 122 days', data: [2, 2, 1, 1, 0, 3] },
+    { name: 'after day 122', data: [4, 2, 1, 1, 2, 1] },
+  ]}
+  yTitle="patch releases"
+/>
+
+Each line from 0.18 to 1.1 got between two and six patch releases, 20 in total. 11 of the 20 shipped more than 122 days after their line's first release, when, under the new plan, the next feature release would already be out. The most telling case is 1.0. Its first patch release, 1.0.1, came 176 days after 1.0.0. On a four-month schedule, the next feature release would have shipped before the first bug-fix release of the old one.
+
+There are two obvious ways to handle that. FreeCAD could stop patching a line once its successor ships, which is simple and means users are expected to upgrade every four months. Or it could keep patching two lines at once, which means backporting every fix to two branches. FreeCAD has done long support before: 0.18 got its last patch 714 days after release. The release notes and announcement I read don't say which, and the wiki page that might have the answer was the one I couldn't open.[^4] If you run FreeCAD somewhere upgrades are slow, like a classroom image or a shop machine, this is the detail to watch.
+
+## Caveats on the numbers
+
+- **GitHub dates are publish dates.** Some older GitHub releases were published well after they were created (0.21.2's release record was created in November 2023 and published in January 2024). For the gaps between feature releases this shifts nothing by more than a few days, but the patch timings carry that noise.
+- **0.21's release-candidate phase looks like two days** in the data because only one candidate, 0.21rc1a, exists as a GitHub release. Older lines did their testing in ways that didn't leave GitHub pre-releases, so I only used tails for 1.0, 1.1 and 26.3.
+- **Commit counts are a size proxy.** They include fixes made on the release branch and count a one-line typo fix the same as a new solver.
+- **The schedule is one sentence.** Everything I said about 27.1 is arithmetic on public dates, not something the project has announced.
+
+## Takeaways
+
+- FreeCAD's eight feature releases since 0.16 came 253 to 728 days apart, with a median of 475. None came within the 122 days that three releases a year implies.
+- The release tail is already short enough. 26.3 went from branch point to final in 63 days. The gap that has to shrink is the development window, which was 321 to 434 days in the last three cycles.
+- If 26.3's 63-day tail repeats, 27.1 needs a branch around January 31, 2027 to ship near April 4. That date is the first real test of the plan.
+- At 26.3's pace of about 16 commits per development day, a four-month release would carry around 2,000 commits instead of 4,500 to 6,000.
+- 11 of 20 past patch releases shipped after day 122. How FreeCAD supports older lines under the new schedule is the open question for anyone who can't upgrade three times a year.
+
+[^1]: FreeCAD, [FreeCAD 26.3 release on GitHub](https://github.com/FreeCAD/FreeCAD/releases/tag/26.3), December 3, 2026, read in full. The same schedule sentences appear in the project's announcement, [FreeCAD 26.3 is out](https://www.freecad.org/news/freecad-26-3-is-out/), also December 3, 2026.
+[^2]: [Hacker News thread](https://news.ycombinator.com/item?id=50790663), "FreeCAD 26.3 released, moving to three releases a year," 126 points when I checked on December 7, 2026.
+[^3]: GitHub REST API for [FreeCAD/FreeCAD](https://github.com/FreeCAD/FreeCAD): the releases, git refs, commits and [compare](https://docs.github.com/en/rest/commits/commits#compare-two-commits) endpoints. Script and its full output: [`freecad-release-cadence.py`](/files/freecad-release-cadence.py), [`freecad-release-cadence-output.txt`](/files/freecad-release-cadence-output.txt). Python 3 on Windows 11, run December 7, 2026.
+[^4]: FreeCAD wiki, [Release notes 26.3](https://wiki.freecad.org/Release_notes_26.3). Not read: the wiki returned an "Access Denied" page from its bot filter to my automated requests on December 7, 2026.
+[^5]: GitHub compare of `26.3...main`, part of the same script run as note 3. The count changes every day, so a rerun will give a larger number.
