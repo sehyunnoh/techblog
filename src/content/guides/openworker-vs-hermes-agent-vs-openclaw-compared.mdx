@@ -1,0 +1,187 @@
+---
+title: 'OpenWorker vs Hermes Agent vs OpenClaw: Safety Defaults, Activity and Fit'
+description: 'OpenWorker asks before it acts, Hermes Agent lets a second model decide, and OpenClaw runs commands without asking by default. A comparison of three open source AI agents.'
+pubDate: 2026-12-08
+updatedDate: 2026-12-08
+tags: ['ai', 'llm', 'security', 'architecture']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+Three open source AI agents keep coming up together: **OpenWorker**, **Hermes Agent** and **OpenClaw**. All three take a request in plain language, call a model, and then act on your machine. They read files, run shell commands, send messages and come back with a result. All three are free, all three let you bring your own model, and Hermes Agent tagged its 1.0 release today.
+
+They are not three versions of the same product. Each was built around a different picture of where an agent lives and who watches it. That picture shows up in one place more clearly than anywhere else: what happens, out of the box, when the agent wants to run a command on your computer.
+
+This guide compares the three on that question, then on how they are built and how fast they move. The repository numbers were taken on December 8, 2026 with a script you can rerun. I did not install or run any of the three, and the limits of that are listed at the end.
+
+## The short version
+
+| | OpenWorker | Hermes Agent | OpenClaw |
+|---|---|---|---|
+| What it is | A desktop app that does office and code tasks, plus an SDK | A self-improving agent for the terminal, chat apps and a desktop app | A personal assistant that lives in your chat apps |
+| Where you talk to it | Desktop window, Slack mentions | Terminal UI, Telegram, Discord, Slack, WhatsApp, Signal, email, desktop app | 20+ chat services, native apps, web Control UI |
+| Main language | Python 37%, Rust 31%, TypeScript 17% | Python 68%, TypeScript 28% | TypeScript 89% |
+| Before a shell command runs | Asks you | A second model decides, asks you only if unsure | Runs it, no prompt |
+| License | MIT | MIT | MIT |
+| Who runs it | Published under Andrew Ng's GitHub account | Nous Research | OpenClaw Foundation, a 501(c)(3) nonprofit |
+
+One sentence each: OpenWorker is a cautious coworker that sits in a window on your desktop. Hermes Agent is an agent that tries to get better at your tasks the more you use it, and that you can leave running on a server. OpenClaw is an assistant you text, with the gateway on your own hardware.[^1][^2][^3]
+
+## Three shapes of agent
+
+Some terms first. An **agent harness** is the program around the model: it sends your request to the model, reads back which tool the model wants to call, runs that tool, and loops. A **gateway** here means a long-running background process that keeps connections open to chat services so you can message the agent from your phone. A **sandbox** is a fenced-off place, usually a container, where commands run without seeing the rest of your machine.
+
+<Mermaid
+  caption="Where you talk to each agent, what runs the agent loop, and where its commands execute by default. All three run commands directly on your computer unless you turn a sandbox on."
+  label="Three rows. OpenWorker: the desktop app talks to a local Python agent server, which runs commands on your computer, with an optional OpenShell sandbox. Hermes Agent: the terminal UI, desktop app and chat apps talk to one Hermes gateway process, which runs commands through the local backend by default, or Docker, SSH or cloud backends. OpenClaw: chat apps, native apps and the Control UI talk to the OpenClaw Gateway, which runs tools on the host for the main session unless sandboxing is configured"
+  code={`flowchart LR
+  subgraph OC["OpenClaw"]
+    direction LR
+    C1["WhatsApp, Telegram,<br/>iMessage, apps, ..."] --> C2["OpenClaw Gateway<br/>(on your hardware)"]
+    C2 --> C3["Host for the main session<br/>(sandbox: off by default)"]
+  end
+  subgraph HA["Hermes Agent"]
+    direction LR
+    B1["Terminal UI, desktop,<br/>Telegram, Slack, ..."] --> B2["One Hermes<br/>gateway process"]
+    B2 --> B3["Backend: local by default<br/>(Docker, SSH, Modal, ...)"]
+  end
+  subgraph OW["OpenWorker"]
+    direction LR
+    A1["Desktop app<br/>or Slack mention"] --> A2["Local agent server<br/>(Python)"]
+    A2 --> A3["Your computer<br/>(OpenShell sandbox: opt-in)"]
+  end`}
+/>
+
+**OpenWorker** is a desktop app first. Its README describes going "from a request to a prepared brief, an organized folder, or a reviewed pull request", and it ships "specialist coworkers", starting with security review. Under the window sits a local Python agent server built on aisuite, a provider-neutral model library from the same GitHub account. A separate Harness SDK, with a Rust engine and a TypeScript package on npm, lets you put the same agent loop into your own app.[^1]
+
+**Hermes Agent** is built around what Nous Research calls a closed learning loop. After a complex task it can write a **skill** (a saved, reusable set of instructions for a kind of task), improve that skill as it is used, keep curated memory, and search its own past sessions. One gateway process serves the terminal UI and the chat apps. Where its commands run is a setting: local, Docker, SSH, or hosted sandboxes such as Modal and Daytona that sleep when idle.[^2]
+
+**OpenClaw** starts from the chat app. You install it, connect WhatsApp or Telegram or one of 20+ other services, and message it like a person. Its README calls the design "trusted gateway, untrusted execution, policy enforced by code". Models and even whole agent harnesses are plugins, and new features are meant to arrive as plugins shared through its ClawHub registry.[^3]
+
+Hermes Agent even ships an importer for OpenClaw users. It copies the persona file, memories, skills, command allowlist and, only if you pass a flag, API keys.[^2] That tells you who Hermes sees as its main competitor.
+
+## What each one does before running a command
+
+This is the section to read if you only read one. An agent that can run shell commands can delete files, push code or leak keys, either because the model misread you or because it read a web page or an email that contained instructions meant for it. That second case is called **prompt injection**, and none of these projects claims to prevent it. What they differ on is what stands between the model's decision and your machine.
+
+| Default setting | OpenWorker | Hermes Agent | OpenClaw |
+|---|---|---|---|
+| Shell commands | Approval-gated: you approve each action until you create a rule | `approvals.mode: smart`: a helper model approves low-risk commands, denies dangerous ones, asks you when unsure | `exec.security: full`, `exec.ask: off` on the gateway host: commands run with no prompt |
+| Sandbox | Off. Commands run directly until you turn on OpenShell (or the built-in macOS or Windows sandbox) | Off. `terminal.backend: local` runs on your machine | Off. `agents.defaults.sandbox` is off; tools run on the host for the main session |
+| A floor nothing overrides | "Hard floors": dangerous, irreversible operations always go to a human, in every mode | A hardline blocklist (`rm -rf /`, fork bombs, disk formats and similar) that even `--yolo` cannot lift | Not documented as such in the exec approval pages I read |
+| When nobody is watching | Unattended runs never approve themselves; requests wait in an inbox | `unattended_mode: deny`, and since 1.0 self-started turns refuse merges, releases and pushes to `main` | If an approval would be needed and no approval UI is available, the fallback is `deny` |
+| Strangers messaging it | Not applicable for the desktop app | Unknown DM senders get a pairing code you must approve | Unknown DM senders are paired by default; you approve them |
+
+Sources for every cell are in the references.[^4][^5][^6][^7][^8]
+
+Read the OpenClaw row carefully. "Runs with no prompt" sounds alarming, and it is a deliberate choice, not an oversight. OpenClaw's model is that you, the owner, talk to your own assistant from your own phone, so the main session is trusted the way your own shell is. Its README says so directly: "Tools run on the host for the main session unless you configure sandboxing", and it tells you to read the security and sandboxing guides "before connecting other users or exposing the Gateway remotely".[^3] Turning on `sandbox.mode: "non-main"` puts every session other than yours into a container, which is the setting most people who add a second user will want.[^6]
+
+Hermes's `smart` mode is a middle path with a catch worth naming. A helper model judging whether a command is risky is still a model. Hermes's own docs describe its deny rules as "a shell-command policy, not a complete shell interpreter or an OS capability sandbox" and point you to an isolated backend for real containment.[^4] OpenWorker makes the same point about its reviewer model in auto-approve mode: "Reviewer verdicts are judgments, not guarantees".[^1]
+
+None of the three sandboxes by default. That is the line I would remember. If you want commands fenced off from your home folder, SSH keys and cloud credentials, you have to switch it on in all three.
+
+## How fast each one moves
+
+All three are young and change daily, but at very different speeds. I counted commits on each default branch over the 30 days before December 8, using GitHub's commit history API.
+
+<Chart
+  type="bar"
+  horizontal
+  height={220}
+  format="plain"
+  valueLabels
+  caption="Average commits per day on the default branch, November 8 to December 8, 2026. Hermes Agent merged 21,467 commits in 30 days, OpenClaw 12,189 and OpenWorker 190."
+  label="Horizontal bar chart of commits per day: Hermes Agent 715.6, OpenClaw 406.3, OpenWorker 6.3"
+  labels={['Hermes Agent', 'OpenClaw', 'OpenWorker']}
+  series={[{ name: 'Commits per day', data: [715.6, 406.3, 6.3] }]}
+  xTitle="Commits per day"
+/>
+
+716 commits a day is not a typo, and it is not the same thing as 716 human decisions a day. Hermes's own 1.0 release notes count about 22,110 commits and 5,345 merged pull requests since v0.23.0, and say about half of those pull requests are plugin catalog entries.[^9] Much of the code is very likely written with coding agents. The commit count measures churn, not care.
+
+Who writes the commits differs more than the totals suggest. In each project's last 500 commits, I counted those made by bot accounts (logins ending in `[bot]` or `-bot`).
+
+<Chart
+  type="bar"
+  horizontal
+  stacked
+  height={220}
+  format="plain"
+  caption="Authors of the last 500 commits on each default branch, as of December 8, 2026. Half of OpenClaw's came from bot accounts, mostly one account named roboclaw-bot."
+  label="Stacked horizontal bar chart. OpenClaw: 254 by people, 246 by bot accounts. Hermes Agent: 498 by people, 2 by bots. OpenWorker: 500 by people, 0 by bots"
+  labels={['OpenClaw', 'Hermes Agent', 'OpenWorker']}
+  series={[
+    { name: 'Personal accounts', data: [254, 498, 500] },
+    { name: 'Bot accounts', data: [246, 2, 0] },
+  ]}
+  xTitle="Commits"
+/>
+
+The spread of people matters too. Those 500 commits came from 136 distinct authors on Hermes Agent, 42 on OpenClaw and 27 on OpenWorker, where two people wrote 469 of the 500.[^10] OpenWorker is a small team's product with an open repository. Hermes and OpenClaw are crowds.
+
+Releases follow the same pattern. In the 90 days to December 8, OpenClaw published 47 stable releases and 26 pre-releases, Hermes Agent 22 and 9, and OpenWorker 2 and 1. OpenWorker's desktop app updates itself, so its GitHub release list (latest stable v0.3.1, October 5) may lag behind what installed copies run.[^10]
+
+## What each costs to install
+
+| | Download | Notes |
+|---|---|---|
+| OpenWorker 0.3.1 | 62.3 MiB (Windows), 78.1 MiB (macOS Apple silicon), 92.7 MiB (Linux x86_64) | Tauri desktop shell, Python server inside |
+| OpenClaw 2026.12.5 | 241.3 MiB (macOS Apple silicon), 468.2 MiB (Linux AppImage); npm package 295.0 MiB unpacked before its 75 direct dependencies | Needs Node 24.16+ or 26.1+ for the npm route |
+| Hermes Agent 1.0.0 | Not on the GitHub release | Installed by a script; on Windows it sets up Python 3.14, Node, ripgrep and FFmpeg. Since 1.0 the desktop app downloads Chromium (about 200 MB) on first browser use |
+
+The Hermes row has a trap. The `hermes-agent` package on PyPI is version 0.19.0 from July 20, 2026, about 40 GitHub releases behind. `pip install hermes-agent` gets you a five-month-old agent, so use the official installer.[^2][^10]
+
+## How to choose
+
+| If you... | Lean toward |
+|---|---|
+| Want a desktop app that asks before every action, and a short path to approving more over time | OpenWorker |
+| Want to build agent features into your own app with an SDK | OpenWorker (Harness SDK) |
+| Want an agent that runs on a cheap server or a sleeping cloud sandbox and that you reach from Telegram | Hermes Agent |
+| Care about the agent writing and refining its own skills, or about exporting trajectories to train models | Hermes Agent |
+| Want an assistant you text from WhatsApp or iMessage, with native phone apps, voice and a plugin registry | OpenClaw |
+| Plan to let other people message your agent | Any, but turn on sandboxing first. In OpenClaw that means `sandbox.mode: "non-main"` |
+
+If you are new to agents and nervous about what one might do, OpenWorker's defaults are the most conservative of the three. If you already run your own servers and want something that keeps working while you sleep, Hermes Agent was built for that. If you want the assistant to feel like a contact in your phone, that is OpenClaw's whole idea.
+
+## Two traps in the names
+
+"OpenWorker" is a crowded name. The project in this guide is `andrewyng/openworker`. A search also turns up `openworker-io/openworker`, an unrelated "AI employment framework" with one star, and many forks of the real one. "Hermes" is also the name of Nous Research's family of language models, which are a different thing from Hermes Agent: the agent can use any model, not only Hermes ones.
+
+Star counts are another trap. On December 8 OpenClaw had 395,865 stars, Hermes Agent 269,303 and OpenWorker 22,133.[^10] Those tell you about attention, not quality, and I would not choose an agent by them. GitHub's API also reports Hermes Agent's license as "NOASSERTION" even though its `LICENSE` file is plain MIT. That is a detection quirk, not a different license.[^11]
+
+## Takeaways
+
+- None of the three sandboxes commands by default. If isolation matters to you, turn it on yourself in whichever you pick.
+- OpenWorker asks first, Hermes Agent lets a helper model decide, and OpenClaw trusts its owner's session and runs commands with no prompt.
+- Hermes Agent and OpenClaw change by hundreds of commits a day; half of OpenClaw's recent commits come from bot accounts. Expect behavior to move under you.
+- Install Hermes Agent with the official installer, not `pip`: the PyPI package is from July.
+- Pick by where you want to talk to the agent: a desktop window (OpenWorker), a terminal or server you reach from chat (Hermes Agent), or your phone's messaging apps (OpenClaw).
+
+## What I did not check
+
+- I did not install or run any of the three, so nothing here says how good their results are, how reliable they are, or how well Hermes's learning loop works in practice.
+- Defaults come from each project's README and docs on December 8. I did not confirm them in running software. OpenClaw's onboarding wizard may set different values than the config defaults the docs list.
+- I did not audit any sandbox or approval code, and I did not look at what each one sends over the network besides OpenClaw's documented daily update check.
+- The bot count only catches accounts whose login ends in `[bot]` or `-bot`. A person committing code an agent wrote counts as a person.
+- All three move fast. Check the current docs before relying on a specific setting.
+
+## How I measured this
+
+Repository facts come from the GitHub REST and GraphQL APIs and from the npm and PyPI registries, collected on December 8, 2026 by [openworker-hermes-openclaw-facts.py](/files/openworker-hermes-openclaw-facts.py). It is read-only and needs the `gh` CLI and npm; pass a date to move the 30 and 90 day windows. The full output is in [openworker-hermes-openclaw-facts-output.txt](/files/openworker-hermes-openclaw-facts-output.txt). Commit counts use the default branch history, contributor counts include anonymous committers, and release counts come from GitHub releases only.
+
+## References
+
+[^1]: OpenWorker, [README](https://github.com/andrewyng/openworker/blob/main/README.md). Desktop app and Harness SDK, the local Python server built on aisuite, the four governance tiers ("hard floors", approval-gated actions, the audit trail and the OpenShell sandbox), the reviewer-model quote, unattended runs, and the MIT license.
+[^2]: Hermes Agent, [README](https://github.com/NousResearch/hermes-agent/blob/main/README.md) and [documentation](https://hermes-agent.nousresearch.com/docs/). The learning loop, terminal backends, messaging platforms, installers, and the OpenClaw importer.
+[^3]: OpenClaw, [README](https://github.com/openclaw/openclaw/blob/main/README.md). Channels, the gateway model, the security section, the update check, the OpenClaw Foundation and the MIT license.
+[^4]: Hermes Agent, [Security](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/security.md). Approval modes and the `smart` default, `unattended_mode`, the hardline blocklist, the deny rule caveat, and DM pairing with `pair` as the default for chat DMs.
+[^5]: Hermes Agent, [Configuration](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/configuration.md). `terminal.backend: local` in the default configuration.
+[^6]: OpenClaw docs, [Sandboxing](https://github.com/openclaw/openclaw/blob/main/docs/gateway/sandboxing.md). "Sandboxing is off by default", the `agents.defaults.sandbox` setting and the `non-main` mode example.
+[^7]: OpenClaw docs, [Exec approvals](https://github.com/openclaw/openclaw/blob/main/docs/tools/exec-approvals.md). `exec.security` defaults to `full` on gateway and node hosts, `exec.ask` defaults to `off`, and the ask fallback defaults to `deny`.
+[^8]: OpenWorker, [docs/openshell.md](https://github.com/andrewyng/openworker/blob/main/docs/openshell.md). "Nothing changes until you choose. The desktop app runs commands directly, as it always has, until you turn OpenShell on for the machine."
+[^9]: Hermes Agent, [v1.0.0 release notes](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.0), December 8, 2026. Commit and pull request counts since v0.23.0, the refusal of merges and pushes in self-started turns, and Chromium no longer bundled with Desktop.
+[^10]: GitHub API and registry data for `andrewyng/openworker`, `NousResearch/hermes-agent` and `openclaw/openclaw`, the `openclaw` npm package and the `hermes-agent` PyPI package, taken December 8, 2026 with the script above.
+[^11]: Hermes Agent, [LICENSE](https://github.com/NousResearch/hermes-agent/blob/main/LICENSE). The MIT License, copyright 2025 Nous Research.

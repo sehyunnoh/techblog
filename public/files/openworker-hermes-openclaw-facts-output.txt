@@ -1,0 +1,50 @@
+Snapshot for 2026-12-08 (30 days from 2026-11-08, 90 days from 2026-09-09)
+
+== OpenWorker (andrewyng/openworker)
+  created 2026-07-20, license MIT
+  stars 22,133, forks 3,280, open issues+PRs 481
+  code by language (bytes): Python 37%, Rust 31%, TypeScript 17%
+  commits on default branch: last 30 days 190, last 90 days 842, all time 1,279
+  commits per day, last 30 days: 6.3
+  contributors (incl. anonymous): 77
+  GitHub releases: 9 total; last 90 days 2 stable + 1 pre-release
+  latest stable release: v0.3.1 on 2026-10-05
+  last 500 commits: 0 by bot accounts (0%), 27 distinct authors
+  top 5 authors of those: rohitprasad15 289, devikaverma 180, hunkim 3, Ayushdevo 3, oaustegard 2
+
+== Hermes Agent (NousResearch/hermes-agent)
+  created 2025-07-22, license NOASSERTION
+  stars 269,303, forks 61,443, open issues+PRs 54,690
+  code by language (bytes): Python 68%, TypeScript 28%, JavaScript 2%
+  commits on default branch: last 30 days 21,467, last 90 days 51,332, all time 84,904
+  commits per day, last 30 days: 715.6
+  contributors (incl. anonymous): 7,294
+  GitHub releases: 63 total; last 90 days 22 stable + 9 pre-release
+  latest stable release: v1.0.0 on 2026-12-08
+  last 500 commits: 2 by bot accounts (0%), 136 distinct authors
+  top 5 authors of those: teknium1 116, unsupportedpastels 53, c2h5oh 41, kshitijk4poor 21, BearHuddleston 12
+
+== OpenClaw (openclaw/openclaw)
+  created 2025-11-24, license MIT
+  stars 395,865, forks 83,125, open issues+PRs 10,142
+  code by language (bytes): TypeScript 89%, Swift 5%, JavaScript 2%
+  commits on default branch: last 30 days 12,189, last 90 days 48,011, all time 138,711
+  commits per day, last 30 days: 406.3
+  contributors (incl. anonymous): 3,897
+  GitHub releases: 314 total; last 90 days 47 stable + 26 pre-release
+  latest stable release: v2026.12.5 on 2026-12-08
+  last 500 commits: 246 by bot accounts (49%), 42 distinct authors
+  top 5 authors of those: roboclaw-bot 216, daniel-lxs 71, obviyus 39, steipete 35, openclaw-mantis[bot] 15
+
+== Install sizes
+  OpenWorker v0.3.1 openworker-linux-x86_64.tar.gz: 92.7 MiB
+  OpenWorker v0.3.1 OpenWorker-macos-arm64.dmg: 78.1 MiB
+  OpenWorker v0.3.1 OpenWorker-windows-setup.exe: 62.3 MiB
+  OpenClaw npm 2026.12.5: 295.0 MiB unpacked, 20,968 files, 75 direct dependencies (before they are installed)
+  OpenClaw OpenClaw-2026.12.5-amd64.AppImage: 468.2 MiB
+  OpenClaw OpenClaw-2026.12.5-amd64.deb: 392.6 MiB
+  OpenClaw OpenClaw-2026.12.5-arm64.dmg: 241.3 MiB
+  OpenClaw OpenClaw-2026.12.5-x86_64.dmg: 258.8 MiB
+  OpenClaw OpenClaw-2026.12.5.dmg: 368.8 MiB
+  Hermes Agent v1.0.0: 0 assets attached to the GitHub release (installers are served from Nous Research's own hosts)
+  Hermes Agent on PyPI: version 0.19.0 uploaded 2026-07-20, wheel 9.7 MiB, 120 declared dependencies
