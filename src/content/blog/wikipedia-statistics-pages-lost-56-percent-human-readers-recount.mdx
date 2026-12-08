@@ -1,0 +1,156 @@
+---
+title: "Wikipedia's statistics pages lost 56% of readers, and fall 2026 is worse"
+description: "45 Wikipedia statistics articles fell from 26.1 million to 11.4 million human views in four school years. I rechecked the API: the drop holds, and since September it is speeding up."
+takeaway: "45 introductory statistics articles had 26.1 million human views in 2021-22 and 11.4 million in 2025-26, down 56%, while English Wikipedia fell 5%. September to November 2026 was another 44% below the same months of 2025."
+pubDate: 2026-12-08
+tags: ['data', 'analytics', 'ai']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+A DataScience+ tutorial from September made a claim that sounds like it should be easy to check: Wikipedia's statistics articles, the pages where many students first meet a standard deviation or a p-value, "now get less than half the human readers they had four years ago."[^1] It reached the Hacker News front page this week.[^2] The post is a tutorial on pulling pageviews into R, and its whole method is public: the 45 article titles, the API calls, the way months are grouped. So I ran the same requests again, in Python, on December 8, 2026.
+
+The headline survives. I get a 56% drop for the 45 pages, the same 37 of 45 falling by more than half, and the same smallest and largest losers. Two things did not survive unchanged. The API now returns smaller numbers for some of the months the original printed, which tells you something about how Wikipedia counts humans. And the three months that have passed since the post was written are the worst three in the series.
+
+## Where the numbers come from
+
+Wikimedia publishes a public REST API that returns pageview counts per article, per month or per day.[^3] Every count is split by **agent type**, Wikimedia's guess at who made the request:[^4]
+
+- **user**: what Wikimedia believes is a person with a browser or the app.
+- **spider**: crawlers that say they are crawlers in their User-Agent header (the string a client sends to identify itself).
+- **automated**: bots that do *not* say so, but that Wikimedia's heuristics flag anyway.
+
+`all-agents` is the sum of the three. The original post uses `user` for its headline, and so do I. One request per article per agent covers September 2015 to November 2026, about 250 requests in total, and the whole run took under two minutes with a short pause between calls.[^5]
+
+<Mermaid
+  caption="How a Wikipedia page request ends up in the 'user' count, and how a later rule change can move it out again."
+  label="Flowchart. A page request is checked: if its User-Agent declares a crawler it is counted as spider. Otherwise bot-detection rules run; if they flag it, it is counted as automated, else as user. A dashed arrow shows that when Wikimedia updates its detection rules it can reclassify past months, moving views from user to automated."
+  code={`
+flowchart LR
+  R["page request"] --> Q{"User-Agent says<br/>it is a crawler?"}
+  Q -- yes --> S["spider"]
+  Q -- no --> D{"bot-detection<br/>rules flag it?"}
+  D -- yes --> A["automated"]
+  D -- no --> U["user<br/>(counted as human)"]
+  U -. "rules updated,<br/>past months reprocessed" .-> A
+`}
+/>
+
+That dashed arrow matters later. "User" is not a measurement of humans. It is whatever is left after bot detection, and bot detection changes.
+
+The 45 titles span an introductory course, from Arithmetic mean through Logistic regression to the Mann-Whitney U test. The original also built two small comparison sets of ten pages each, school maths and science (Derivative, Photosynthesis, Periodic table) and general interest (World War II, The Beatles, Moon), plus the total for all of English Wikipedia. Months are summed by school year, September to August, and 2021-22 is used as the "before" year because it was the last one to end before ChatGPT's release in November 2022.
+
+## The 56% holds
+
+Here is the recount for the two school years the post compares.
+
+| set | 2021-22 | 2025-26 | change |
+|---|---:|---:|---:|
+| Statistics (45) | 26,090,863 | 11,422,765 | -56.2% |
+| Maths and science (10) | 12,539,869 | 7,921,395 | -36.8% |
+| General interest (10) | 67,114,024 | 50,470,684 | -24.8% |
+| All of English Wikipedia | 84.73 billion | 80.52 billion | -5.0% |
+
+The original reported 26.1 million falling to 11.5 million, a 56% drop, with maths and science at -37%, general interest at -23% and English Wikipedia at -4%. Every figure matches to within a point or a rounding step. Indexed to 2016-17, the gap between the sets is easy to see.
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Human ('user') pageviews by school year, each set indexed to 2016-17 = 100. School years are labelled by the year they start."
+  label="Line chart. Statistics (45) goes 99.7, 100, 98.4, 93.3, 87.7, 82.5, 69.5, 65.1, 58.3, 46.9, 30.4 from 2015-16 to 2025-26. Maths and science (10): 102.6, 100, 105.2, 107.8, 124.1, 111.9, 74.1, 79.1, 74.7, 59.0, 46.8. General interest (10): 100.3, 100, 90.4, 89.0, 91.1, 92.4, 95.2, 99.3, 100.4, 83.4, 71.6. All of English Wikipedia: 98.9, 100, 98.1, 98.2, 101.7, 98.5, 91.0, 97.1, 99.6, 93.6, 86.4."
+  labels={['2015-16', '2016-17', '2017-18', '2018-19', '2019-20', '2020-21', '2021-22', '2022-23', '2023-24', '2024-25', '2025-26']}
+  series={[
+    { name: 'Statistics (45)', data: [99.7, 100, 98.4, 93.3, 87.7, 82.5, 69.5, 65.1, 58.3, 46.9, 30.4] },
+    { name: 'Maths and science (10)', data: [102.6, 100, 105.2, 107.8, 124.1, 111.9, 74.1, 79.1, 74.7, 59.0, 46.8] },
+    { name: 'General interest (10)', data: [100.3, 100, 90.4, 89.0, 91.1, 92.4, 95.2, 99.3, 100.4, 83.4, 71.6] },
+    { name: 'All of English Wikipedia', data: [98.9, 100, 98.1, 98.2, 101.7, 98.5, 91.0, 97.1, 99.6, 93.6, 86.4] },
+  ]}
+  yTitle="2016-17 = 100"
+/>
+
+Two details in that chart are easy to miss. The statistics pages were already sliding before 2022, from 100 to 69.5 over five years, so not all of the loss can be pinned on chatbots. And the maths and science set has a spike in 2019-20, which is the first pandemic school year; ten hand-picked pages is a small sample, and one odd year moves it a lot.
+
+The per-article picture is not a story about a few pages collapsing. All 45 fell. The median page lost 58.5%.
+
+<Chart
+  type="bar"
+  format="plain"
+  height={280}
+  caption="How many of the 45 statistics articles fell by each amount between 2021-22 and 2025-26 (human views)."
+  label="Bar chart counting articles by percentage change. 70 to 80 percent down: 2 articles. 60 to 70 percent down: 18. 50 to 60 percent down: 17. 40 to 50 percent down: 7. 30 to 40 percent down: 0. 20 to 30 percent down: 1."
+  labels={['-80 to -70%', '-70 to -60%', '-60 to -50%', '-50 to -40%', '-40 to -30%', '-30 to -20%']}
+  series={[{ name: 'articles', data: [2, 18, 17, 7, 0, 1] }]}
+  yTitle="articles"
+/>
+
+The extremes match the original exactly. Descriptive statistics fell the most, from 194,661 to 40,886 human views a year (-79.0%). Bayes' theorem fell the least (-27.6%), the only page in the set that lost less than 40%. I can only guess why Bayes held up; it gets traffic from outside statistics courses, from philosophy, machine learning and general curiosity, which might cushion it.
+
+I added one split the original didn't make: desktop versus mobile. If the drop were mostly about students moving to their phones, the two should diverge. They don't. Desktop views of the 45 pages fell 56.6% and mobile views 54.9%. Desktop still accounts for 76% of the human views on these pages, which fits pages people read while sitting at homework, not on the bus.
+
+## The API returned smaller numbers this time
+
+The original post prints three sample values for Standard deviation: 51,656, 46,126 and 48,141 human views in June, July and August 2026. I asked the same endpoint for the same article, agent and months. I got 50,077, 44,795 and 47,213, between 1.9% and 3.1% lower.
+
+The totals moved the same way. The original said automated traffic on English Wikipedia went from 8.3 billion to 21.8 billion views a year between 2021-22 and 2025-26 (+162%), and that human views fell 4%. My run gives 22.4 billion automated (+169%) and -5.0% human. Roughly 0.6 billion views a year that were labelled human, or at least not labelled automated, in September are labelled automated now.
+
+The API itself doesn't say why. But Wikimedia has done this before in public. In October 2025 the Foundation wrote that it had seen "unusually high amounts of apparently human traffic, mostly originating from Brazil," updated its bot detection, and "used the new logic to reclassify our traffic data for March-August 2025."[^6] The same post warns that this "means we have to interpret it with care, as our bot detection systems apply different rules at different points in time." The pattern in my numbers, human down and automated up by about the same amount for months already published, is what that kind of reprocessing looks like. I haven't found an announcement for a 2026 reprocessing, so treat the cause as likely, not confirmed.
+
+The practical point for anyone repeating this kind of analysis: a pageview count for a past month is not frozen. Save the raw responses with the date you fetched them, which is what the output file for this post does.[^5]
+
+<Chart
+  type="bar"
+  format="percent"
+  horizontal
+  height={320}
+  caption="Change from 2021-22 to 2025-26 by agent type. Counting 'all-agents' turns a 5% fall in English Wikipedia into a 9% rise."
+  label="Bar chart. English Wikipedia user minus 5.0 percent, all-agents plus 9.2 percent, spider plus 2.0 percent, automated plus 169.1 percent. Statistics (45) user minus 56.2 percent, all-agents minus 47.2 percent."
+  labels={['EN Wikipedia: user', 'EN Wikipedia: all-agents', 'EN Wikipedia: spider', 'EN Wikipedia: automated', 'Stats (45): user', 'Stats (45): all-agents']}
+  series={[{ name: 'change 2021-22 to 2025-26', data: [-5.0, 9.2, 2.0, 169.1, -56.2, -47.2] }]}
+  yTitle="% change, 2021-22 to 2025-26"
+/>
+
+This is also why the original's warning about agent type is the most useful part of its tutorial. The old R `pageviews` package defaulted to all agents. Counted that way, English Wikipedia grew 9.2% over the four years, and the statistics pages lost 47% instead of 56%. Same API, same months, opposite story for the whole site.
+
+## Since September, it got faster
+
+The original stopped at August 2026, the end of the 2025-26 school year. Three more months are in the API now, and they are the start of a new school year, the season when these pages always peak.
+
+<Chart
+  type="bar"
+  format="percent"
+  height={300}
+  caption="Human views of the 45 statistics articles, each month compared with the same month a year earlier."
+  label="Bar chart of year-over-year change by month. September 2025 minus 27.5 percent, October minus 30.9, November minus 32.0, December minus 40.7, January 2026 minus 38.1, February minus 33.8, March minus 34.6, April minus 36.3, May minus 42.3, June minus 31.4, July minus 38.1, August minus 40.0, September 2026 minus 39.7, October minus 45.1, November minus 47.5."
+  labels={['Sep 25', 'Oct 25', 'Nov 25', 'Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26', 'Jun 26', 'Jul 26', 'Aug 26', 'Sep 26', 'Oct 26', 'Nov 26']}
+  series={[{ name: 'vs same month a year earlier', data: [-27.5, -30.9, -32.0, -40.7, -38.1, -33.8, -34.6, -36.3, -42.3, -31.4, -38.1, -40.0, -39.7, -45.1, -47.5] }]}
+  yTitle="year-over-year"
+/>
+
+October and November 2026 are the two steepest year-over-year falls in the series. Taken together, September to November 2026 had 2.09 million human views across the 45 pages, against 3.74 million in the same three months of 2025 (-44.1%) and 7.73 million in 2021 (-73.0%). Put plainly, the start of this school year brought these pages about a quarter of the human readers that the start of the 2021 school year did.
+
+There's a complication, and it cuts against reading too much into those months. All of English Wikipedia also dropped sharply this autumn: 17.65 billion human views from September to November 2026, against 20.99 billion a year earlier (-15.9%). The general-interest set fell 17.7% over the same comparison. A site-wide 16% fall in a single year is much larger than anything in the school-year series above, which makes me suspect bot-detection changes are part of it, in the same direction as the revision in the previous section. If that is the cause, some of this autumn's decline in "human" views is a correction of earlier overcounting, not a change in reading. Even then, the statistics pages fell close to three times as fast as the site as a whole, and over the four school years the gap was far wider (56% against 5%).
+
+## What this does and doesn't show
+
+- **It shows a large, broad decline in counted human views.** Every one of 45 pages, on desktop and mobile alike, much faster than Wikipedia overall.
+- **It doesn't show the cause.** The timing fits answers from chatbots and search engines replacing a visit, and the Wikimedia Foundation itself attributes its site-wide decline to "generative AI and social media."[^6] But the statistics pages were already losing about 7% a year before ChatGPT, and nothing in pageview data identifies why a given person didn't come.
+- **The comparison sets are small and hand-picked.** Ten maths and science pages and ten general-interest pages are context, not a control group. The original says so too.
+- **"Human" is a moving definition.** The same months returned different counts in September and December. Any number in this post may be a little lower the next time someone asks the API.
+- **Title choice is fixed to 2015.** The original kept only titles unchanged since 2015 so that one URL covers the whole period. Pages that were renamed or split are outside the count, and so are readers who arrive through a redirect, since the API does not credit redirect views to the target page.[^4]
+
+## Takeaways
+
+- The DataScience+ figure reproduces: 45 introductory statistics articles went from 26.1 million human views in 2021-22 to 11.4 million in 2025-26, down 56%, while English Wikipedia fell 5%.
+- The decline is broad, not driven by a few pages. All 45 fell, 37 by more than half, and desktop and mobile fell by nearly the same share.
+- Past months changed between September and December. About 0.6 billion views a year moved from "human" toward "automated" in the site totals, consistent with Wikimedia reprocessing its bot detection, as it did publicly in 2025.
+- If you count pageviews, use `user` and keep the raw responses with a fetch date. With `all-agents`, English Wikipedia grew 9% over the same four years.
+- September to November 2026 was 44% below the same months of 2025 for these pages. Part of this autumn's site-wide drop may be bot reclassification, but the statistics pages still fell close to three times as fast as Wikipedia as a whole.
+
+[^1]: L Loess, [Wikipedia pageviews in R: statistics articles lost more than half their readers in four years](https://datascienceplus.com/wikipedia-pageviews-in-r-statistics-articles-lost-more-than-half-their-readers-in-four-years/), DataScience+, September 27, 2026. Read in full; the article lists, school-year grouping and sample values quoted here come from it.
+[^2]: [Hacker News thread](https://news.ycombinator.com/item?id=50773291), 49 points when I checked on December 8, 2026.
+[^3]: Wikimedia, [Pageviews API documentation](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/reference/page-views.html), `per-article` and `aggregate` endpoints under `https://wikimedia.org/api/rest_v1/metrics/pageviews/`.
+[^4]: Wikimedia, [Page views concepts](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/concepts/page-views.html): spider is for user agents that self-identify as bots, automated is other traffic flagged by heuristics, and redirects are not counted as views of the target page.
+[^5]: My recount script and its full output: [`wikipedia-stats-pageviews-recount.py`](/files/wikipedia-stats-pageviews-recount.py), [`wikipedia-stats-pageviews-recount-output.txt`](/files/wikipedia-stats-pageviews-recount-output.txt). Python 3 standard library on Windows 11, run December 8, 2026 (10:03 UTC), monthly data from September 2015 to November 2026.
+[^6]: Marshall Miller, Wikimedia Foundation, [New User Trends on Wikipedia](https://diff.wikimedia.org/2025/10/17/new-user-trends-on-wikipedia/), Diff, October 17, 2025 (updated February 13, 2026). I read the opening sections on the reclassification and the decline.
