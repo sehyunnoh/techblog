@@ -5,9 +5,12 @@ import ThemeToggle from './ThemeToggle.astro';
 
 const current = Astro.url.pathname;
 
-const nav = [
+// `short` replaces the label on narrow screens, where five links have to fit
+// beside the brand mark and the theme toggle.
+const nav: { label: string; href: string; short?: string }[] = [
   { label: 'Posts', href: '/posts' },
   { label: 'Guides', href: '/guides' },
+  { label: 'System Design', short: 'Design', href: '/system-design' },
   { label: 'Tags', href: '/tags' },
   { label: 'Search', href: '/search' },
 ];
@@ -45,7 +48,14 @@ const nav = [
             class="nav__link"
             aria-current={isActive(item.href, current) ? 'page' : undefined}
           >
-            {item.label}
+            {item.short ? (
+              <>
+                <span class="nav__full">{item.label}</span>
+                <span class="nav__short">{item.short}</span>
+              </>
+            ) : (
+              item.label
+            )}
           </a>
         ))
       }
@@ -102,6 +112,7 @@ const nav = [
   }
 
   .nav__link {
+    white-space: nowrap;
     padding: 0.35rem 0.6rem;
     border-radius: 6px;
     font-size: 0.875rem;
@@ -126,6 +137,15 @@ const nav = [
     }
     .nav__link {
       padding-inline: 0.45rem;
+    }
+    .nav__full {
+      display: none;
+    }
+  }
+
+  @media (min-width: 34.0001rem) {
+    .nav__short {
+      display: none;
     }
   }
 </style>

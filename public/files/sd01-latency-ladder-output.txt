@@ -1,0 +1,23 @@
+cpu: AMD Ryzen 5 7430U with Radeon Graphics, 12 threads
+ram: 15.4 GiB, node v26.13.1, win32
+
+memory load latency (pointer chase, median of 5 runs)
+  16 KiB (fits L1)         1.2 ns per load
+  256 KiB (fits L2)        3.0 ns per load
+  4 MiB (fits L3)          14.2 ns per load
+  512 MiB (main memory)    128.5 ns per load
+
+sequential read of 512 MiB: 59.1 ms (8.5 GiB/s)
+  so 1 MiB sequential from memory: 115.5 us  (checksum 0)
+
+append 4 KiB + fsync, 300 times
+  p50 1.96 ms  p90 2.12 ms  p99 3.05 ms  max 3.89 ms
+
+TCP connect time (about one round trip), DNS excluded
+  localhost (same machine)           median  486.4 us  min  301.4 us  (15/15 ok)
+  us-east-1 (N. Virginia)            median  35.56 ms  min  29.46 ms  (15/15 ok)
+  us-west-2 (Oregon)                 median  99.22 ms  min  91.68 ms  (15/15 ok)
+  eu-west-1 (Ireland)                median 108.50 ms  min 103.72 ms  (15/15 ok)
+  sa-east-1 (Sao Paulo)              median 147.28 ms  min 141.46 ms  (15/15 ok)
+  ap-northeast-2 (Seoul)             median 217.32 ms  min 204.61 ms  (15/15 ok)
+  ap-southeast-2 (Sydney)            median 219.17 ms  min 214.63 ms  (15/15 ok)

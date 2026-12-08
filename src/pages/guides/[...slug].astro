@@ -4,6 +4,7 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
 import { getPublishedGuides, relatedGuides } from '../../utils/guides';
 import { getPublishedPosts } from '../../utils/posts';
 import { rankRelated, CROSS_COLLECTION_MIN_SCORE } from '../../utils/related';
+import { TRACKS, plannedParts } from '../../data/tracks';
 
 export async function getStaticPaths() {
   const guides = await getPublishedGuides();
@@ -17,8 +18,29 @@ const { guide, all } = Astro.props;
 const { Content, headings } = await render(guide);
 const related = relatedGuides(guide, all);
 const relatedPosts = rankRelated(guide, await getPublishedPosts(), 3, CROSS_COLLECTION_MIN_SCORE);
+
+// Series navigation for guides that belong to a track: the published part
+// before and after this one, or the planned title when the next part is not
+// out yet.
+const { track: trackId, part } = guide.data;
+let series;
+if (trackId && part) {
+  const track = TRACKS[trackId];
+  const inTrack = all.filter((g) => g.data.track === trackId && g.data.part);
+  const at = (n: number) => inTrack.find((g) => g.data.part === n);
+  const planned = plannedParts(track).find((p) => p.part === part + 1);
+  series = {
+    title: track.title,
+    path: track.path,
+    part,
+    total: plannedParts(track).length,
+    prev: at(part - 1),
+    next: at(part + 1),
+    nextPlanned: planned ? { part: planned.part, title: planned.title } : undefined,
+  };
+}
 ---
 
-<GuideLayout guide={guide} headings={headings} related={related} relatedPosts={relatedPosts}>
+<GuideLayout guide={guide} headings={headings} related={related} relatedPosts={relatedPosts} series={series}>
   <Content />
 </GuideLayout>

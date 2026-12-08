@@ -1,0 +1,188 @@
+---
+title: 'Back-of-the-Envelope Estimation for System Design, With Real Numbers'
+description: 'Size a system in minutes: requests per second, peaks, storage and latency, checked against latencies I measured and a month of Wikipedia traffic.'
+pubDate: 2026-12-08
+updatedDate: 2026-12-08
+tags: ['architecture', 'backend', 'tutorial']
+track: 'system-design'
+part: 1
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+Before anyone draws a box labelled "cache" or "shard," somebody has to ask how big the problem is. Is this 10 requests a second or 10,000? Does the data fit in the memory of one machine, on one disk, or neither? Will the user wait 1 millisecond or 200 for the answer, and where does that time go?
+
+**Back-of-the-envelope estimation** is answering those questions with rough arithmetic, in a few minutes, before building anything. The goal is not a precise number. It is a number good enough to rule designs in or out. If the arithmetic says 30 writes a second, you don't need a sharded database. If it says 300,000, a single database won't save you however well you tune it.
+
+This is part 1 of the [System Design series](/system-design/), a weekly set of guides that builds up from these basics to whole systems. Every part comes with a measurement I ran myself. Here there are two: a "latency ladder" timed on an ordinary laptop, and a month of hourly Wikipedia traffic, used to check a rule of thumb about peaks.
+
+## The few numbers you actually need
+
+Almost every estimate is built from four quantities:
+
+| Quantity | Question it answers | Typical unit |
+|---|---|---|
+| Throughput | How many requests arrive per second, on average and at peak? | requests/s (often written QPS, queries per second) |
+| Storage | How much data piles up over the system's lifetime? | GB, TB |
+| Bandwidth | How many bytes move per second in and out? | MB/s or Mbit/s |
+| Latency | How long does one request take, and which step dominates? | ns, µs, ms |
+
+One conversion does most of the work. A day has 86,400 seconds, which is close enough to 100,000 (10<sup>5</sup>) for estimation. So one million events a day is about 10 per second (exactly 11.6), and one billion a day is about 10,000 per second (11,574). Rounding 86,400 up to 100,000 makes the answer about 14% too small. Every other assumption in the estimate is shakier than that, so the round number wins.
+
+| Per day | Per second (exact) | Per second (quick) |
+|---|---|---|
+| 1 million | 11.6 | ~10 |
+| 10 million | 116 | ~100 |
+| 100 million | 1,157 | ~1,000 |
+| 1 billion | 11,574 | ~10,000 |
+
+The rest of the work is knowing what each step on a request's path costs, and how far the busiest hour sits above the average. Both are things you can measure instead of memorizing.
+
+## A latency ladder, measured on one laptop
+
+Engineers often quote a table of "latency numbers everyone should know." The best-known version is in Peter Norvig's essay *Teach Yourself Programming in Ten Years*, as approximate timings for "a typical PC."[^1] Those figures are now more than 20 years old, so I measured the same kinds of operation on my own machine: an AMD Ryzen 5 7430U laptop with 16 GB of RAM and an NVMe SSD, running Windows 11 and Node 26.[^2]
+
+Three techniques do the measuring, and each one needs a word of explanation.
+
+- **Pointer chasing** for memory. The script fills an array with a random cycle, so each element holds the index of the next one to visit. Because every read depends on the one before, the CPU can't overlap them, and the time per step is close to the true latency of one memory access. Sizing the array to fit the CPU's L1, L2 or L3 cache, or none of them, shows each level of the memory hierarchy.
+- **fsync** for disk. Writing to a file normally only copies bytes into the operating system's memory. `fsync` asks the OS to push them all the way to the drive and waits until the drive confirms. A database does this on every commit, so it is the disk number that matters for writes.
+- **TCP connect time** for the network. Opening a TCP connection takes one round trip: my machine sends a SYN packet and the server answers with a SYN-ACK. I timed connects to AWS's regional API endpoints, with the DNS lookup done beforehand so it isn't counted.
+
+<Chart
+  type="bar"
+  horizontal
+  logY
+  format="compact"
+  caption="Time for one operation on my laptop, log scale in nanoseconds. Top to bottom spans about eight orders of magnitude. Medians of my runs; network figures are TCP connects from a home connection in North America."
+  label="Horizontal bar chart on a log scale. L1 cache load 1.2 ns. L2 cache load 3.0 ns. L3 cache load 14.2 ns. Main memory load 128.5 ns. Read 1 MiB sequentially from memory 115,500 ns. Append 4 KiB and fsync 1,960,000 ns. Round trip to us-east-1 35,560,000 ns. Round trip to eu-west-1 108,500,000 ns. Round trip to ap-northeast-2 in Seoul 217,320,000 ns."
+  labels={['L1 cache load', 'L2 cache load', 'L3 cache load', 'Main memory load', 'Read 1 MiB from memory', '4 KiB write + fsync', 'Round trip, Virginia', 'Round trip, Ireland', 'Round trip, Seoul']}
+  series={[{ name: 'nanoseconds', data: [1.2, 3.0, 14.2, 128.5, 115500, 1960000, 35560000, 108500000, 217320000] }]}
+  xTitle="nanoseconds (log scale)"
+  valueLabels
+  height={400}
+/>
+
+Here are the same results next to Norvig's figures where the two line up:
+
+| Operation | Norvig's "typical PC" | Measured here | Comment |
+|---|---|---|---|
+| L1 cache | 0.5 ns | 1.2 ns | My number includes one loop iteration in JavaScript, so it overstates the cache itself |
+| L2 cache | 7 ns | 3.0 ns | |
+| Main memory | 100 ns | 128.5 ns | The rung that has barely moved |
+| Read 1 MB sequentially from memory | 250 µs | 115.5 µs (8.5 GiB/s) | |
+| Disk | 8 ms seek, 20 ms to read 1 MB | 1.96 ms per 4 KiB write + fsync (p99 3.05 ms) | An SSD has no seek; the commit wait is what matters now |
+| US to Europe and back | 150 ms | 108.5 ms (to Ireland) | Distance still sets the floor |
+
+The individual figures matter less than the shape. The rungs are spread across about eight orders of magnitude, from about 1 ns for a cache hit to about 200 ms for a round trip across the Pacific. That gap is what makes estimation possible at all. When one request touches memory a hundred times, writes to disk once, and crosses an ocean once, the ocean is about 98% of the total, and you can ignore the rest. Find the largest rung on the path and you have found the latency.
+
+Two caveats. These numbers are from one laptop, so a server CPU, a cloud disk or another network will give different values, and the [script](/files/sd01-latency-ladder.mjs) is there so you can get your own. Also, connecting to my own machine took 0.3 to 0.5 ms, which is mostly the cost of Node and the Windows network stack setting up a socket. Inside a data center a real round trip between two servers is usually well below a millisecond, but I didn't measure one here, so I won't put a number on it.
+
+## Averages lie: how far the peak sits above the mean
+
+Capacity has to cover the busiest moment, not the average. A common rule of thumb says to plan for a peak of two to three times the average. I checked it against something real: the hourly pageview counts that the Wikimedia Foundation publishes for every Wikipedia edition.[^3] I took human traffic only (the API's `user` agent type, which excludes traffic it identifies as automated) for November 2026, and compared three editions.[^4]
+
+| Edition | Average | Busiest hour | Quietest hour | Peak ÷ average |
+|---|---|---|---|---|
+| English | 2,162 views/s | 2,891 views/s | 1,453 views/s | 1.34 |
+| German | 226 views/s | 523 views/s | 36 views/s | 2.31 |
+| Korean | 17 views/s | 58 views/s | 5 views/s | 3.50 |
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Average traffic for each hour of the day across November 2026, divided by the monthly average (1.0 = average). English Wikipedia is read around the clock; German and Korean follow one time zone's day."
+  label="Line chart of traffic relative to the monthly average by UTC hour. English stays between 0.72 and 1.23. German falls to 0.18 at 03:00 UTC and peaks at 1.90 at 20:00 UTC. Korean is above 1.0 from 00:00 to 14:00 UTC, peaking at 1.53 at 12:00 UTC, and falls to 0.35 between 18:00 and 20:00 UTC."
+  labels={['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23']}
+  series={[
+    { name: 'English', data: [1.04, 1.07, 1.1, 1.06, 0.96, 0.86, 0.78, 0.74, 0.72, 0.73, 0.75, 0.79, 0.87, 0.98, 1.06, 1.11, 1.14, 1.17, 1.18, 1.22, 1.23, 1.22, 1.16, 1.08] },
+    { name: 'German', data: [0.41, 0.26, 0.19, 0.18, 0.23, 0.39, 0.62, 0.89, 1.05, 1.13, 1.17, 1.21, 1.24, 1.26, 1.23, 1.2, 1.25, 1.34, 1.5, 1.78, 1.9, 1.72, 1.19, 0.69] },
+    { name: 'Korean', data: [1.06, 1.12, 1.12, 1.12, 1.18, 1.24, 1.24, 1.24, 1.18, 1.18, 1.35, 1.41, 1.53, 1.47, 1.24, 0.88, 0.59, 0.47, 0.35, 0.35, 0.35, 0.47, 0.59, 0.76] },
+  ]}
+  xTitle="hour of day (UTC)"
+  yTitle="× monthly average"
+/>
+
+The three editions tell three different stories.
+
+English Wikipedia's readers are spread across many time zones, so while one continent sleeps another is awake. Its busiest hour was only 1.34 times the average, and even its quietest hour was two-thirds of the average. A global audience smooths itself out.
+
+German Wikipedia's readers mostly share one time zone. On an average day the evening hour carries more than ten times the traffic of 3 a.m. (1.90 against 0.18 of the monthly mean), and the single busiest hour of the month was 2.31 times the average. That is the classic shape of a regional service, and it is where the "two to three times" rule comes from.
+
+Korean Wikipedia shows the third case. Its daily cycle peaks at 1.53, yet its busiest hour hit 3.50 times the average, on November 7 at 12:00 UTC. That was a one-off spike, not a pattern: the 99th-percentile hour was 1.77. Spikes come from events, like a news story, a launch or a link from a big site, and the daily cycle doesn't predict them.
+
+So the rule of thumb survives, with a condition attached. Use about 1.5 times the average for a truly global audience and 2 to 3 times for one region. For anything driven by events, look at your own history before choosing a number, because the spike decides whether you stay up.
+
+## Worked example: sizing a URL shortener
+
+Here is the whole method on one system. Part 17 of this series designs a URL shortener in full; this is only its first five minutes. The assumptions are invented, as they always are at this stage. Writing them down is the point, because anyone can then check and argue with each one.
+
+<Mermaid
+  caption="The order of an estimate: fix the assumptions, turn them into per-second rates, apply a peak factor, then size storage, cache and bandwidth, and check each against the latency ladder."
+  label="Flowchart. Assumptions lead to daily volumes, then to average requests per second, then to peak requests per second. From the volumes come storage, from the hot set comes cache size, and from peak traffic comes bandwidth. All three feed a final check against measured costs."
+  code={`
+flowchart TD
+  A["Assumptions<br/>10M new links/day, 100 reads per write,<br/>500 bytes per link, kept 5 years"] --> B["Per second, average<br/>116 writes, 11,600 reads"]
+  B --> C["Per second, peak (x2.5)<br/>290 writes, 29,000 reads"]
+  A --> D["Storage<br/>18.25 billion links, about 9 TB,<br/>about 27 TB with 3 copies"]
+  A --> E["Cache<br/>last 7 days of links, about 35 GB"]
+  C --> F["Bandwidth<br/>about 15 MB/s, 116 Mbit/s"]
+  D --> G["Check against the latency ladder"]
+  E --> G
+  F --> G
+`}
+/>
+
+**Throughput.** 10 million new links a day is 116 writes a second. With 100 redirects for every link created, reads are 1.16 billion a day, or 11,600 a second. With a 2.5 times peak factor for a service used mostly in one region, plan for about 290 writes and 29,000 reads a second.
+
+**Storage.** Five years of links is 10 million × 365 × 5 = 18.25 billion rows. At 500 bytes each, a generous allowance for the long URL, the short code, timestamps and index overhead, that is about 9 TB. Databases keep copies for safety, and with three copies (part 7 covers why) the total is about 27 TB.
+
+**Code length.** The short code uses 62 characters (a to z, A to Z, 0 to 9). Six characters give 62<sup>6</sup> ≈ 56.8 billion codes, only three times the 18.25 billion needed, and random codes would start colliding long before the space is full. Seven characters give 3.5 trillion, about 190 times the need. One line of arithmetic settles a design question.
+
+**Cache.** If most redirects are for links created in the last week, the hot set is 70 million links × 500 bytes ≈ 35 GB. That fits in the memory of one or two cache servers.
+
+**Bandwidth.** A redirect response is small. At 500 bytes each, 29,000 a second is 14.5 MB/s, or 116 Mbit/s. Watch for the factor of eight between bytes and bits: network links are sold in bits.
+
+Now the numbers can make decisions:
+
+- **Reads outnumber writes 100 to 1**, so the design should spend its effort on serving reads from memory: a cache (part 4) and read replicas (part 7).
+- **Writes are close to a disk limit.** If every commit waits for its own fsync and one takes about 2 ms, as on my laptop, one disk handles about 500 commits a second, one after another. 290 a second at peak fits, but without much room. Databases get around this with *group commit*: one fsync covers many transactions at once. PostgreSQL's documentation describes its `commit_delay` setting as letting other transactions "add their commit records to the WAL buffers so that all of them will be flushed by the leader's eventual sync operation."[^5] The estimate tells you to check that this is working before you buy hardware.
+- **The network dominates latency.** A cache lookup in memory costs microseconds. A round trip from my machine to Virginia costs 36 ms, and to Seoul 217 ms. No amount of database tuning will matter next to a trip across an ocean, so a redirect service that wants to feel instant has to answer from a location near the user, which is where CDNs and the edge come in (part 5).
+- **27 TB doesn't belong on one machine,** at least not for long. On day one it would fit, but the growth rate says partitioning (part 8) needs planning from the start, even if it isn't built yet.
+
+## Mistakes that wreck an estimate
+
+- **Mixing bits and bytes.** 100 Mbit/s is 12.5 MB/s. Getting this wrong is an eightfold error, larger than most of the uncertainty in the assumptions.
+- **Forgetting copies and overhead.** Replicas, indexes, backups and logs can easily triple raw storage. A raw data size is a lower bound, not the answer.
+- **Using averages for latency.** My fsync took 1.96 ms at the median but 3.05 ms at the 99th percentile and 3.89 ms at worst. A request that does ten such writes meets the slow one often. Later parts come back to tail latency, which is where most real performance trouble lives.
+- **False precision.** "11,574 requests per second" suggests a confidence the assumptions don't have. Round to one significant figure and spend the saved time questioning the assumptions.
+- **Planning for the daily cycle and forgetting the spike.** Korean Wikipedia's busiest hour was twice its normal daily peak. If an event can multiply your traffic, the estimate needs a line for it.
+
+## Try it yourself
+
+These are the kind of questions an interviewer or a design review asks. Each can be answered with the numbers above.
+
+1. A photo app stores 2 million photos a day at 300 KB each. How much storage does one year need with three copies, and roughly what write bandwidth?
+2. A service gets 50 million requests a day, all from one country. What peak rate would you plan for, and why not just the average?
+3. A request makes 40 calls to a cache in the same data center and one call to a database in another region. Which one should you optimize first?
+4. Why does a 7-character code have so much more headroom than a 6-character one, when the difference is just one character?
+5. Rerun the [latency script](/files/sd01-latency-ladder.mjs) on your own machine. Which rung differs most from mine, and why might that be?
+
+## Takeaways
+
+- Estimate to choose between designs, not to predict exact numbers. One significant figure is enough.
+- Remember that a day is about 10<sup>5</sup> seconds: a million a day is about 10 a second.
+- Latency costs form a ladder with big gaps, from about 1 ns for a cache hit to about 200 ms for a round trip across the Pacific. Only the largest rung on a path matters.
+- Peak over average depends on the audience: 1.34 for English Wikipedia, 2.31 for German, and 3.50 for Korean, where one event set the peak. Measure your own traffic.
+- Write the assumptions down. An estimate's value is that each line can be checked and argued with.
+
+## How I measured this
+
+Both scripts and their full output are published: the [latency ladder](/files/sd01-latency-ladder.mjs) ([output](/files/sd01-latency-ladder-output.txt)) and the [Wikipedia peak ratio](/files/sd01-wikipedia-peak-ratio.py) ([output](/files/sd01-wikipedia-peak-ratio-output.txt)). The latency script needs only Node and runs in about a minute. The Wikipedia script makes three requests to a public API and needs only Python.
+
+[^1]: Peter Norvig, [Teach Yourself Programming in Ten Years](https://norvig.com/21-days.html), section "Approximate timing for various operations on a typical PC," read December 8, 2026.
+[^2]: Measured December 8, 2026 with [sd01-latency-ladder.mjs](/files/sd01-latency-ladder.mjs). Memory figures are the median of five runs of 20 million dependent loads; fsync is 300 appends of 4 KiB; each network figure is the median of 15 TCP connects to the `ec2.<region>.amazonaws.com` endpoint.
+[^3]: Wikimedia Foundation, [Analytics API documentation](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/), pageviews aggregate endpoint, read December 8, 2026.
+[^4]: Computed with [sd01-wikipedia-peak-ratio.py](/files/sd01-wikipedia-peak-ratio.py) from hourly totals for November 1 to 30, 2026 (720 hours per edition), access `all-access`, agent `user`.
+[^5]: PostgreSQL documentation, [WAL Configuration](https://www.postgresql.org/docs/current/wal-configuration.html), section on `commit_delay`, read December 8, 2026.

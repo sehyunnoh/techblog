@@ -11,14 +11,25 @@ import { withBase } from '../utils/url';
 import { formatDate, isoDate, readingTime, type Guide } from '../utils/guides';
 import type { Post } from '../utils/posts';
 
+export interface SeriesNav {
+  title: string;
+  path: string;
+  part: number;
+  total: number;
+  prev?: Guide;
+  next?: Guide;
+  nextPlanned?: { part: number; title: string };
+}
+
 interface Props {
   guide: Guide;
   headings: MarkdownHeading[];
   related: Guide[];
   relatedPosts?: Post[];
+  series?: SeriesNav;
 }
 
-const { guide, headings, related, relatedPosts = [] } = Astro.props;
+const { guide, headings, related, relatedPosts = [], series } = Astro.props;
 const { title, description, pubDate, updatedDate, tags, takeaway } = guide.data;
 const minutes = readingTime(guide.body);
 
@@ -48,7 +59,17 @@ const toc = headings.filter(
   <HeadingAnchors />
   <article class="guide" data-pagefind-body>
     <header class="guide__header">
-      <p class="guide__kicker">Guide</p>
+      <p class="guide__kicker">
+        {
+          series ? (
+            <a href={withBase(series.path)}>
+              {series.title} · Part {series.part}
+            </a>
+          ) : (
+            'Guide'
+          )
+        }
+      </p>
       <div class="guide__meta">
         <time datetime={isoDate(pubDate)}>{formatDate(pubDate)}</time>
         <span aria-hidden="true">·</span>
@@ -77,6 +98,39 @@ const toc = headings.filter(
     <div class="prose guide__body">
       <slot />
     </div>
+
+    {
+      series && (
+        <nav class="series" aria-label={`${series.title} series`} data-pagefind-ignore>
+          <p class="series__label">
+            <a href={withBase(series.path)}>{series.title}</a>, part {series.part} of {series.total}
+          </p>
+          <div class="series__links">
+            {series.prev ? (
+              <a class="series__link" href={withBase(`/guides/${series.prev.id}`)}>
+                <span class="series__dir">Previous · Part {series.part - 1}</span>
+                {series.prev.data.title}
+              </a>
+            ) : (
+              <span />
+            )}
+            {series.next ? (
+              <a class="series__link series__link--next" href={withBase(`/guides/${series.next.id}`)}>
+                <span class="series__dir">Next · Part {series.part + 1}</span>
+                {series.next.data.title}
+              </a>
+            ) : (
+              series.nextPlanned && (
+                <span class="series__link series__link--next series__link--planned">
+                  <span class="series__dir">Coming next · Part {series.nextPlanned.part}</span>
+                  {series.nextPlanned.title}
+                </span>
+              )
+            )}
+          </div>
+        </nav>
+      )
+    }
 
     {
       (related.length > 0 || relatedPosts.length > 0) && (
@@ -132,6 +186,77 @@ const toc = headings.filter(
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--accent);
+  }
+
+  .guide__kicker a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .guide__kicker a:hover {
+    text-decoration: underline;
+  }
+
+  .series {
+    margin-top: 3rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background-color: var(--bg-subtle);
+  }
+
+  .series__label {
+    margin: 0 0 0.8rem;
+    font-size: 0.8125rem;
+    color: var(--fg-faint);
+  }
+
+  .series__label a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .series__links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .series__link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    color: var(--fg);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  a.series__link:hover {
+    color: var(--accent);
+  }
+
+  .series__link--next {
+    text-align: right;
+  }
+
+  .series__link--planned {
+    color: var(--fg-muted);
+  }
+
+  .series__dir {
+    font-size: 0.75rem;
+    color: var(--fg-faint);
+  }
+
+  @media (max-width: 34rem) {
+    .series__links {
+      grid-template-columns: 1fr;
+    }
+    .series__link--next {
+      text-align: left;
+    }
   }
 
   .guide__meta {
