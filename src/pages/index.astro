@@ -122,6 +122,22 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     )
   }
 
+  {
+    featuredGuides.length > 0 && (
+      <section class="list" aria-label="Popular guides">
+        <h2 class="list__title">Popular guides</h2>
+        <ul class="list__items">
+          {featuredGuides.map((g) => (
+            <li>
+              <a href={withBase(guidePath(g))}>{g.data.title}</a>
+              <span class="list__date">{formatDate(g.data.updatedDate ?? g.data.pubDate)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
   <section class="list" aria-label="Series">
     <h2 class="list__title">Series</h2>
     <div class="series">
@@ -146,22 +162,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       }
     </div>
   </section>
-
-  {
-    featuredGuides.length > 0 && (
-      <section class="list" aria-label="Popular guides">
-        <h2 class="list__title">Popular guides</h2>
-        <ul class="list__items">
-          {featuredGuides.map((g) => (
-            <li>
-              <a href={withBase(guidePath(g))}>{g.data.title}</a>
-              <span class="list__date">{formatDate(g.data.updatedDate ?? g.data.pubDate)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
 
   <section class="topics" aria-label="Browse by subject">
     {
