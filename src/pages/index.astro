@@ -5,12 +5,21 @@ import { SITE } from '../consts';
 import { withBase } from '../utils/url';
 import { getPublishedPosts } from '../utils/posts';
 import { formatDate, isoDate, readingTime } from '../utils/content';
-import { getPublishedGuides, guidePath } from '../utils/guides';
+import { getPublishedGuides, guidePath, standaloneGuides } from '../utils/guides';
+import { TRACK_LIST, plannedParts } from '../data/tracks';
 import type { Tag } from '../tags';
 
 const posts = await getPublishedPosts();
 const guides = await getPublishedGuides();
 const latest = posts[0];
+
+// One card per weekly series: progress, schedule and the newest part.
+const series = TRACK_LIST.map((track) => {
+  const parts = guides
+    .filter((g) => g.data.track === track.id && g.data.part)
+    .sort((a, b) => b.data.part! - a.data.part!);
+  return { track, total: plannedParts(track).length, published: parts.length, newest: parts[0] };
+});
 const recent = posts.slice(1, 6);
 
 // Guides that Google already sends readers to (Search Console, 28 days to
@@ -113,6 +122,31 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     )
   }
 
+  <section class="list" aria-label="Series">
+    <h2 class="list__title">Series</h2>
+    <div class="series">
+      {
+        series.map(({ track, total, published, newest }) => (
+          <article class="series__card">
+            <h3 class="series__title">
+              <a href={withBase(track.path)}>{track.title}</a>
+            </h3>
+            <p class="series__meta">
+              {published} of {total} parts · {track.cadence}
+            </p>
+            <p class="series__desc">{track.description}</p>
+            {newest && (
+              <p class="series__latest">
+                <span class="series__part">Latest · Part {newest.data.part}</span>
+                <a href={withBase(guidePath(newest))}>{newest.data.title}</a>
+              </p>
+            )}
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
   {
     featuredGuides.length > 0 && (
       <section class="list" aria-label="Popular guides">
@@ -148,7 +182,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
   <p class="all">
     <a href={withBase('/posts')}>All {posts.length} posts →</a>
-    <a href={withBase('/guides')}>All {guides.length} guides →</a>
+    <a href={withBase('/guides')}>All {standaloneGuides(guides).length} guides →</a>
+    <a href={withBase('/series')}>All series →</a>
     <a href={withBase('/tags')}>All tags →</a>
   </p>
 </BaseLayout>
@@ -261,6 +296,81 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     font-size: 0.8125rem;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  .series {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  @media (max-width: 40rem) {
+    .series {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .series__card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .series__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+  }
+
+  .series__title a {
+    color: var(--fg);
+    text-decoration: none;
+  }
+
+  .series__title a:hover {
+    color: var(--accent);
+  }
+
+  .series__meta {
+    margin: 0.3rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--fg-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series__desc {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+
+  .series__latest {
+    margin: auto 0 0;
+    padding-top: 0.8rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .series__part {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 620;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .series__latest a {
+    color: var(--fg);
+    text-decoration: none;
+  }
+
+  .series__latest a:hover {
+    color: var(--accent);
   }
 
   .topics {
