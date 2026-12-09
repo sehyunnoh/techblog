@@ -50,6 +50,8 @@ export interface Track {
   /** Must be `/` + id: routes, the sitemap and the OG lookup all assume it. */
   path: string;
   description: string;
+  /** Meta description for the hub, within 155 characters so search results show it whole. The page keeps `description`. */
+  seoDescription: string;
   cadence: string;
   /** One sentence on whether to read the parts in order. */
   howToRead: string;
@@ -64,6 +66,7 @@ export const SYSTEM_DESIGN: Track = {
   path: '/system-design',
   description:
     'A weekly series on how large systems are put together, one building block at a time, each part with a measurement you can rerun and a real failure to learn from.',
+  seoDescription: 'A weekly series on how large systems are built, one block at a time, each part with a measurement you can rerun and a real failure to learn from.',
   cadence: 'A new part every Sunday.',
   howToRead: 'Read it in order the first time: later parts use the vocabulary and the numbers from earlier ones.',
   phases: [
@@ -152,6 +155,7 @@ export const ALGORITHMS: Track = {
   path: '/algorithms',
   description:
     'A weekly series on the problem-solving techniques that come up again and again, each part with one worked problem in Python, the mistakes people make with it, and more problems to practise on.',
+  seoDescription: 'Weekly algorithms series in Python: each part explains one problem-solving technique, works a real problem with timed code and links practice problems.',
   cadence: 'A new part every Wednesday.',
   howToRead:
     'Parts are grouped by the kind of problem a technique solves. Each one names the earlier parts it builds on, so you can also jump straight to the technique you need.',
@@ -336,6 +340,7 @@ export const DATABASES: Track = {
   path: '/databases',
   description:
     'How to use a relational database well from the application side: indexes and query plans, transactions and locks, and running it without surprises. System Design covers how databases are built and spread across machines; this series covers using one.',
+  seoDescription: 'Using a relational database well from the application side: indexes and query plans, transactions and locks, and running it without surprises.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [
@@ -400,6 +405,7 @@ export const NETWORKING: Track = {
   path: '/networking',
   description:
     'What happens between a request leaving your code and the response coming back: DNS, TCP, TLS and HTTP, measured on real connections, so you can explain why something is slow or why it dropped.',
+  seoDescription: 'What happens between your code and the response: DNS, TCP, TLS and HTTP, measured on real connections, so you can explain slow or dropped requests.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [
@@ -467,6 +473,7 @@ export const CONCURRENCY: Track = {
   path: '/concurrency',
   description:
     'What the operating system does under your program, and how to write code that does several things at once without races or deadlocks, from threads and locks to event loops and async/await.',
+  seoDescription: 'What the OS does under your program, and how to write concurrent code without races or deadlocks, from threads and locks to async/await.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [
@@ -522,6 +529,7 @@ export const SECURITY: Track = {
   path: '/security',
   description:
     'The security every developer is responsible for: the crypto basics, the vulnerabilities in the OWASP Top 10:2025, identity and sessions, and the software supply chain, each shown with a working exploit and its fix.',
+  seoDescription: 'The security every developer owns: crypto basics, the OWASP Top 10:2025, identity and sessions, and the supply chain, each with an exploit and its fix.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [
@@ -582,6 +590,7 @@ export const PERFORMANCE: Track = {
   path: '/performance',
   description:
     'How to measure where time goes and why the hardware makes some code fast and other code slow: profiling, CPU caches, branch prediction, memory layout and garbage collection, each with a benchmark you can rerun.',
+  seoDescription: 'Measure where time goes and why hardware makes code fast or slow: profiling, CPU caches, branch prediction, memory layout and GC, all benchmarked.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [
@@ -635,6 +644,7 @@ export const TESTING: Track = {
   path: '/testing',
   description:
     'How to write tests that catch real bugs without slowing a team down, and how to shape code so it stays easy to change: test types and doubles, flaky tests, coupling, design patterns and safe refactoring.',
+  seoDescription: 'Tests that catch real bugs without slowing a team down, and code shaped to stay easy to change: test doubles, flaky tests, coupling and refactoring.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [
@@ -684,6 +694,7 @@ export const CONTAINERS: Track = {
   path: '/containers',
   description:
     'How code gets from a laptop to production: what a container really is, building small and safe images, CI/CD and release strategies, and the parts of Kubernetes an application developer has to understand.',
+  seoDescription: 'How code gets from laptop to production: what a container is, small safe images, CI/CD and release strategies, and the Kubernetes parts developers need.',
   cadence: PLANNED_CADENCE,
   howToRead: PLANNED_HOW_TO_READ,
   phases: [

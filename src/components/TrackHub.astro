@@ -38,7 +38,7 @@ const structuredData = [
     '@type': 'CollectionPage',
     name: track.seoTitle,
     headline: track.title,
-    description: track.description,
+    description: track.seoDescription,
     url: hubUrl,
     image: url(ogImage),
     inLanguage: 'en',
@@ -74,7 +74,7 @@ const structuredData = [
 
 <BaseLayout
   title={track.seoTitle}
-  description={track.description}
+  description={track.seoDescription}
   path={track.path}
   image={ogImage}
   structuredData={structuredData}
