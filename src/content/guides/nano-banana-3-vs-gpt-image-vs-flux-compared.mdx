@@ -1,0 +1,159 @@
+---
+title: 'Nano Banana 3 vs GPT-Image 2.6 vs FLUX 3.1: Layers, Price per Image and Arena Rank'
+seoTitle: 'Nano Banana 3 vs GPT-Image 2.6 vs FLUX 3.1'
+description: "Nano Banana 3 costs $0.0336 per 1K image and splits pictures into editable layers, but ranks 7th on Arena's text-to-image board. How it compares to GPT-Image and FLUX."
+takeaway: "Nano Banana 3 ranks 4th for image editing on Arena (1,480, within the error bars of 2nd and 3rd) but 7th for text-to-image, 73 points behind GPT-Image-2.5 Sunburst. Its 1K price, $0.0336, is a quarter of Nano Banana Pro's."
+pubDate: 2026-12-09
+updatedDate: 2026-12-09
+tags: ['ai', 'benchmark', 'cost-engineering']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+Google released Nano Banana 3 on December 8, 2026. The launch post calls it "our best and most precise image model yet", and the pitch is less about prettier pictures than about control: pick one object in a picture and change only that, pull a flat image apart into layers, get a real transparent background.[^1]
+
+That raises the obvious question. Is it better than what OpenAI and Black Forest Labs (the company behind FLUX) already sell? The honest answer depends on what you are doing with images, and on whose scoreboard you read. This guide puts the three side by side on the things you can check: what each model can do, what one image costs, and how each one ranks in a public blind test. Everything here was read from vendor documentation, pricing pages and the Arena leaderboard on December 9, 2026. I did not generate images with any of the models; there is no API key on this machine, so nothing below is a quality judgment of my own.
+
+## The short version
+
+| | Nano Banana 3 (Google) | GPT-Image-2.6 Sunburst / Flare (OpenAI) | FLUX 3.1 Image Fast / Quality (BFL) |
+|---|---|---|---|
+| API model ID | `gemini-nano-banana-3` | `gpt-image-2.6-sunburst`, `gpt-image-2.6-flare` | FLUX 3.1 Image (Fast, Quality modes) |
+| Released | December 8, 2026 | Not stated on the pages I read | December 3, 2026 |
+| 1K image price | $0.0336 | $0.025 (low) to $0.21 (max), estimate | $0.015 Fast, $0.03 Quality |
+| Largest output | 8K | 3840 px edge, about 8.3 MP | 4K, 16 MP |
+| Layer split | Yes, 3 to 6 PNG layers, or layered SVG | No layer split; SVG output | Not mentioned |
+| Transparent background | Yes | Yes | Not mentioned |
+| Arena text-to-image (Dec 8) | 7th, 1,356 | Sunburst 2nd (1,415), Flare 6th (1,375) | Not listed yet |
+| Arena image edit (Dec 8) | 4th, 1,480 | Sunburst 3rd (1,481), Flare 7th (1,458) | Not listed yet |
+
+Sources for each row are in the sections below.[^2][^3][^4][^5][^6] The top of both Arena boards is held by an older OpenAI model, GPT-Image-2.5 Sunburst, which is why it shows up in the charts later even though OpenAI now calls 2.6 its latest.
+
+## A few terms first
+
+**1K, 2K, 4K, 8K** are shorthand for output size. Google's pricing page defines 1K as 1024x1024 pixels; 2K is 2048x2048. **MP** means megapixels, so a 1024x1024 image is about 1 MP.
+
+**Alpha** is the transparency channel of an image. An **RGBA PNG** has red, green, blue and alpha, which is what you need for a sticker or a logo that sits on any background without a white box around it.
+
+**Inpainting** is filling in the part of a picture that was covered or removed, so that when you lift a person out of a photo, the wall behind them still looks like a wall.
+
+**Elo** is the rating system from chess. Arena (arena.ai, formerly LMArena) shows people two anonymous images for the same prompt, asks which is better, and turns millions of those votes into a score. A gap of 0 means a coin flip; bigger gaps mean the higher model wins more often. Each score comes with a **95% confidence interval**, the range the true score probably sits in. When two models' ranges overlap, the leaderboard cannot really tell them apart.
+
+**Batch** pricing means you send a pile of requests and accept results later, usually within hours, for a discount.
+
+## What Nano Banana 3 actually adds
+
+Google's announcement lists the new features in plain terms: edit one object by tapping, scribbling on it or describing it; recolor with an exact hex code; restyle text by naming a font; make any background transparent; and split an image into layers.[^1] The API documentation is where you see what those mean in practice.
+
+**Layer decomposition** takes one flat image and returns 3 to 6 full-canvas PNG layers in a single request. Layer 0 is the background with the foreground removed and inpainted. Layers 1 to N each hold one subject or graphic element on a transparent canvas, at its original position and scale, so stacking them rebuilds the picture.[^2] The documentation is careful to say these are raster images, "not editable vector graphics", and that complex splits "can take several minutes".
+
+**Layered SVG** is a separate mode. Set the image task to `svg_layering` and the model returns an SVG file with editable `<text>` elements and grouped shapes, plus a flat PNG preview. It is single-turn only, and tools such as Google Search are switched off while it runs.[^2]
+
+<Mermaid
+  caption="Two ways Nano Banana 3 hands back an image you can keep editing: separate PNG layers from an existing picture, or a layered SVG with live text from a prompt."
+  label="Flowchart. An existing image goes into layer decomposition and comes out as layer 0, an inpainted background, plus layers 1 to N, each one transparent foreground element. A text prompt goes into the svg_layering task and comes out as an SVG file with editable text elements and grouped shapes, plus a flat PNG preview."
+  code={`
+flowchart LR
+  A["Existing image"] --> B["Layer decomposition"]
+  B --> C["Layer 0: background, inpainted"]
+  B --> D["Layers 1 to N: one element each, transparent PNG"]
+  E["Text prompt"] --> F["task: svg_layering"]
+  F --> G["SVG with editable text and groups"]
+  F --> H["Flat PNG preview"]
+`}
+/>
+
+**Native transparency** is a response setting, `background: "transparent"`, that returns an RGBA PNG. It only works on Nano Banana 3 through the `v1beta` API. The docs include a useful warning: do not write "checkerboard" in the prompt, because the model may paint the gray-and-white checks into the image itself.[^2]
+
+Smaller changes: up to 14 reference images per request, new 1:4, 4:1, 1:8 and 8:1 aspect ratios, and 8K output. On that last one the two Google sources phrase it differently. The API docs say the model "adds 8K resolution output", while the launch post says "native 1K and 2K outputs, with options to upscale up to 4K and 8K".[^1][^2] If true 8K detail matters to you, treat it as upscaled until you have compared crops yourself.
+
+Every output carries an invisible SynthID watermark and C2PA Content Credentials, a signed record of where the image came from.[^1]
+
+## How the other two compare on features
+
+OpenAI's current pair, GPT-Image-2.6 Sunburst and Flare, are described as one model for "detailed image editing" and one for fast iteration. Both support transparent backgrounds (PNG or WebP), SVG output, animated GIF output, edits guided by a drawn markup layer, and several reference images.[^4] What they do not have, on the pages I read, is a layer split: you can get an SVG out, but there is no call that takes an existing photo and returns its parts on separate layers. OpenAI's own limitations section still says the model "can still struggle with precise text placement and clarity".[^4]
+
+FLUX 3.1 Image is built around speed. BFL says it generates "from 1 MP in 3 seconds to 16 MP in under 15 seconds" and lists mask-based editing, multi-reference consistency for products and people, and style transfer, up to 4K.[^5] I found no mention of transparency or layers in its announcement.
+
+So on features alone, Nano Banana 3 is the only one of the three that treats an image as a stack of parts. If your work is design assets (posters you will tweak, product shots you will reuse, stickers), that is a real difference. If you mostly generate finished pictures from a prompt, it matters less.
+
+## Price per image
+
+Comparing prices takes a little care, because the three vendors bill differently.
+
+- **Google** bills image output at $30 per million tokens. A 1K image is 1,120 tokens, which the pricing page converts to $0.0336; 2K is $0.0504, 4K $0.113 and 8K $0.3402. Batch halves all of these. Text and image input are billed on top, at $1.50 per million tokens.[^3]
+- **OpenAI** also bills $30 per million image output tokens, but the number of tokens depends on a quality setting with five levels. I read the token counts from the cost calculator in OpenAI's image guide: at 1024x1024 it estimates 824 tokens for low, 1,449 for medium, 1,756 for high, 3,122 for xhigh and 7,024 for max. At 2048x2048 those roughly double. The calculator excludes input tokens.[^4]
+- **BFL** charges a flat price per image by size tier, with input images included: FLUX 3.1 Fast is $0.015 at 1K and $0.04 at 2K, Quality is $0.03 and $0.06. The pricing page currently shows 50% off until December 17; the figures here are the list prices.[^6]
+
+<Chart
+  type="bar"
+  caption="List price per 100 images at 1K and 2K. OpenAI figures are the calculator's estimate for GPT-Image-2.6 output tokens only (GPT means GPT-Image, NB3 means Nano Banana 3); Google's exclude input tokens; FLUX includes inputs."
+  label="Grouped bar chart of US dollars per 100 images. Nano Banana 3: 3.36 at 1K, 5.04 at 2K. Nano Banana 3 batch: 1.68 and 2.52. Nano Banana Pro: 13.40 and 13.40. GPT-Image-2.6 medium: 4.35 and 8.83. GPT-Image-2.6 high: 5.27 and 10.70. FLUX 3.1 Fast: 1.50 and 4.00. FLUX 3.1 Quality: 3.00 and 6.00."
+  labels={['Nano Banana 3', 'NB3 batch', 'Nano Banana Pro', 'GPT 2.6 medium', 'GPT 2.6 high', 'FLUX 3.1 Fast', 'FLUX 3.1 Quality']}
+  series={[
+    { name: '1K (1024x1024)', data: [3.36, 1.68, 13.4, 4.35, 5.27, 1.5, 3.0] },
+    { name: '2K (2048x2048)', data: [5.04, 2.52, 13.4, 8.83, 10.7, 4.0, 6.0] },
+  ]}
+  xTitle="USD per 100 images"
+  horizontal
+  height={420}
+/>
+
+Two things stand out. Nano Banana 3 costs the same as Nano Banana 2.1 at every size both offer, and a quarter of Nano Banana Pro at 1K ($0.0336 against $0.134).[^3] And the cheapest per image is still FLUX 3.1 Fast, though Nano Banana 3's batch price ($0.0168 at 1K) is close to it if you can wait.
+
+A caveat on the OpenAI bars: the calculator gives the same estimate for Sunburst and Flare, and OpenAI's guide notes the two "can use different token counts for the same quality setting". Your real bill comes from the `usage` field of each response, not from this chart.[^4]
+
+## Where it lands in a blind test
+
+Google's own model page compares Nano Banana 3 against two models: its predecessor, Nano Banana 2.1, and GPT-Image-2.5 Sunburst. On Google's "Precise Edit Score", Nano Banana 3 (Thinking) scores 0.824, GPT-Image-2.5 Sunburst 0.794 and Nano Banana 2.1 0.701. The page's other charts (visual design, font control, character consistency and so on) are Elo bars without numbers in the text.[^7] That is a vendor benchmark against one competitor, and it skips OpenAI's newer 2.6 models.
+
+Arena is the independent check. Its leaderboards, dated December 8, 2026, put Nano Banana 3 in two quite different places.[^8][^9]
+
+<Chart
+  type="bar"
+  caption="How far each model trails the leader, GPT-Image-2.5 Sunburst, on Arena's two image boards, December 8, 2026. Shorter bars are better. GPT means GPT-Image."
+  label="Grouped horizontal bar chart of Elo points behind the leader. Text-to-image: GPT-Image-2.6 Sunburst 14, GPT-Image-2.5 Flare 30, MAI-Image-2.7 52, Nano Banana 3 73, Grok Imagine Image 2.0 112, Nano Banana 2.1 124, Seedream 5.5 133. Image edit: GPT-Image-2.6 Sunburst 37, GPT-Image-2.5 Flare 33, MAI-Image-2.7 44, Nano Banana 3 38, Grok Imagine Image 2.0 80, Nano Banana 2.1 102, Seedream 5.5 101."
+  labels={['GPT 2.6 Sunburst', 'GPT 2.5 Flare', 'MAI-Image-2.7', 'Nano Banana 3', 'Grok Imagine 2.0', 'Nano Banana 2.1', 'Seedream 5.5']}
+  series={[
+    { name: 'Text-to-image', data: [14, 30, 52, 73, 112, 124, 133] },
+    { name: 'Image edit', data: [37, 33, 44, 38, 80, 102, 101] },
+  ]}
+  xTitle="Elo points behind GPT-Image-2.5 Sunburst"
+  horizontal
+  height={420}
+/>
+
+**For editing, it is a contender.** Nano Banana 3 scores 1,480 (95% interval 1,470 to 1,491) on the single-image edit board, 4th of 66 models. GPT-Image-2.5 Flare in 2nd sits at 1,485 (1,482 to 1,489) and GPT-Image-2.6 Sunburst in 3rd at 1,481 (1,476 to 1,486). Those ranges overlap, so ranks 2 to 4 are effectively a tie. The leader, GPT-Image-2.5 Sunburst at 1,518, is clear of all of them.[^9]
+
+**For plain text-to-image, it is not the best.** It scores 1,356 (1,342 to 1,369), 7th of 89, behind five OpenAI entries and MAI-Image-2.7. The gap to the leader's 1,429 is 73 points. It is, however, a big step over Nano Banana 2.1, which sits at 1,305 in 10th.[^8]
+
+Notice the wider interval on Nano Banana 3's scores (about ±13 points against ±4 for the leader). It went on the board a day ago and has fewer votes, so expect it to move. And neither board tests what Google spent the release on: layer splits, transparency and SVG are not part of a "which picture is better" vote.
+
+FLUX 3.1 is not on either Arena board yet, and the newest FLUX on the text-to-image board is FLUX.2 [max], 34th at 1,161.[^8] BFL's own announcement says FLUX 3.1 scores "above Nano Banana 2.1" in third-party Elo rankings, without naming which ones; it came out five days before Nano Banana 3, so no comparison between the two exists yet.[^5]
+
+## Which one to pick
+
+- **You edit existing images, or build design assets.** Nano Banana 3 is the one to try first. It ties for 2nd on Arena's edit board, and the layer split, transparency and layered SVG are features the others do not offer in the same form. Budget for latency on complex layer splits.
+- **You want the best-looking image from a prompt, and cost is secondary.** GPT-Image-2.5 or 2.6 Sunburst lead the text-to-image board. Pay attention to the quality setting, since it moves the price by about 8x between low and max.
+- **You generate at volume and speed matters most.** FLUX 3.1 Fast is the cheapest list price here at $0.015 per 1K image and the fastest claimed. Its Arena rank is unknown, so test it on your own prompts.
+- **You already use Nano Banana Pro.** At 1K, Nano Banana 3 is a quarter of the price and, on Arena, ranks well above it (Gemini 3 Pro Image at 2K is 21st with 1,246 on the text-to-image board).[^3][^8]
+
+Whichever you lean toward, run 20 or 30 of your own prompts through two candidates before committing. A leaderboard averages over everybody's prompts, and yours are not everybody's.
+
+## How I checked this
+
+All figures were read on December 9, 2026 from the pages cited below: Google's pricing table and image generation docs, the DeepMind model page (the Precise Edit Score values come from the chart's alt text), OpenAI's pricing page and the cost calculator in its image guide (I set each quality level and size and read the output token count), BFL's pricing page and FLUX 3.1 announcement, and the Arena text-to-image and single-image edit boards, including the 95% intervals shown on each model's bar. The "points behind the leader" values are my subtraction from those scores. I did not generate any images, so nothing here measures output quality, speed or latency directly. Midjourney and ByteDance's Seedream are left out of the feature and price comparison because I could not read their documentation; Seedream 5.5 appears only through its Arena scores. Prices and ranks change often, so check the sources before you rely on a number.
+
+## References
+
+[^1]: Google, "Nano Banana 3 brings precise creative control to your images", December 8, 2026. https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/
+[^2]: Google AI Studio, "Image generation" (Gemini API documentation). https://aistudio.google.com/docs/image-generation
+[^3]: Google AI Studio, "Gemini Developer API pricing". https://aistudio.google.com/docs/pricing
+[^4]: OpenAI, ["Image generation" guide](https://developers.openai.com/api/docs/guides/image-generation) (developers.openai.com), including the cost calculator and limitations, and ["Pricing"](https://developers.openai.com/api/docs/pricing).
+[^5]: Black Forest Labs, "Introducing FLUX 3.1 Image", December 3, 2026. https://bfl.ai/blog/flux-3-1
+[^6]: Black Forest Labs, "Pricing". https://bfl.ai/pricing
+[^7]: Google DeepMind, "Nano Banana 3". https://deepmind.google/models/nano-banana/nano-banana-3/
+[^8]: Arena, "Text-to-Image Arena" leaderboard, December 8, 2026. https://arena.ai/leaderboard/image/text-to-image
+[^9]: Arena, "Image Edit Arena" (single image) leaderboard, December 8, 2026. https://arena.ai/leaderboard/image/image-edit/single-image
