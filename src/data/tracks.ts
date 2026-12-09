@@ -35,6 +35,11 @@ export type TrackId =
 export interface Track {
   id: TrackId;
   title: string;
+  /**
+   * The hub's <title> and og:title, written for search (headline within about
+   * 45 characters). Menus and headings keep `title`.
+   */
+  seoTitle: string;
   /** Shorter label for tight spaces, such as the series list on narrow screens. */
   short?: string;
   /**
@@ -54,6 +59,7 @@ export interface Track {
 export const SYSTEM_DESIGN: Track = {
   id: 'system-design',
   title: 'System Design',
+  seoTitle: 'System Design in 26 Parts, With Real Numbers',
   status: 'active',
   path: '/system-design',
   description:
@@ -141,6 +147,7 @@ export const SYSTEM_DESIGN: Track = {
 export const ALGORITHMS: Track = {
   id: 'algorithms',
   title: 'Algorithms',
+  seoTitle: 'Algorithms in Python: 80 Techniques, Measured',
   status: 'active',
   path: '/algorithms',
   description:
@@ -323,6 +330,7 @@ const PLANNED_HOW_TO_READ =
 export const DATABASES: Track = {
   id: 'databases',
   title: 'Databases in Practice',
+  seoTitle: 'Databases in Practice: Indexes, Transactions',
   short: 'Databases',
   status: 'planned',
   path: '/databases',
@@ -386,6 +394,7 @@ export const DATABASES: Track = {
 export const NETWORKING: Track = {
   id: 'networking',
   title: 'Networking for Engineers',
+  seoTitle: 'Networking for Engineers: DNS, TCP, TLS, HTTP',
   short: 'Networking',
   status: 'planned',
   path: '/networking',
@@ -452,6 +461,7 @@ export const NETWORKING: Track = {
 export const CONCURRENCY: Track = {
   id: 'concurrency',
   title: 'Concurrency and Operating Systems',
+  seoTitle: 'Concurrency and OS Internals for Developers',
   short: 'Concurrency & OS',
   status: 'planned',
   path: '/concurrency',
@@ -506,6 +516,7 @@ export const CONCURRENCY: Track = {
 export const SECURITY: Track = {
   id: 'security',
   title: 'Security for Developers',
+  seoTitle: 'Security for Developers: OWASP Top 10:2025',
   short: 'Security',
   status: 'planned',
   path: '/security',
@@ -565,6 +576,7 @@ export const SECURITY: Track = {
 export const PERFORMANCE: Track = {
   id: 'performance',
   title: 'Performance and Computer Architecture',
+  seoTitle: 'Performance: Profiling, Caches and the CPU',
   short: 'Performance',
   status: 'planned',
   path: '/performance',
@@ -617,6 +629,7 @@ export const PERFORMANCE: Track = {
 export const TESTING: Track = {
   id: 'testing',
   title: 'Testing and Software Design',
+  seoTitle: 'Testing and Software Design for Developers',
   short: 'Testing & Design',
   status: 'planned',
   path: '/testing',
@@ -665,6 +678,7 @@ export const TESTING: Track = {
 export const CONTAINERS: Track = {
   id: 'containers',
   title: 'Containers and Deployment',
+  seoTitle: 'Containers, CI/CD and Kubernetes Explained',
   short: 'Containers',
   status: 'planned',
   path: '/containers',

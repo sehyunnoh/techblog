@@ -23,7 +23,7 @@ const total = plannedParts(track).length;
 const published = byPart.size;
 ---
 
-<BaseLayout title={track.title} description={track.description} path={track.path} narrow>
+<BaseLayout title={track.seoTitle} description={track.description} path={track.path} narrow>
   <p class="page-kicker"><a href={withBase('/series')}>Series</a></p>
   <h1 class="page-title">{track.title}</h1>
   <p class="page-count">
