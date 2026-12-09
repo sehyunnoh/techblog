@@ -1,0 +1,13 @@
+python 3.12.10, a2ui-agent-sdk 0.13.0, a2ui-core 0.8.0, Windows 11
+basic catalog: 18 components
+
+== System prompt snippet generated from the catalog ==
+Express:     23,054 chars
+Direct JSON: 43,982 chars  (1.91x Express)
+
+== Express block vs compiled v1.0 wire JSON ==
+boarding card (docs): 6 components, Express 225 chars, minified JSON 823 chars (3.66x), compile 7.0 ms (best of 20)
+notification card (blog): 10 components, Express 460 chars, minified JSON 1046 chars (2.27x), compile 11.2 ms (best of 20)
+
+== A component that is not in the catalog ==
+rejected: A2uiCompilationValidationError: Unknown function 'Script' not defined in catalog 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'. - Help: Please correct the syntax error in y

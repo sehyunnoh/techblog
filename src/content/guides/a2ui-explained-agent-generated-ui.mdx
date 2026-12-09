@@ -1,0 +1,201 @@
+---
+title: "A2UI Explained: How Google's Protocol Lets AI Agents Answer With Native UI"
+seoTitle: "A2UI Explained: Google's Agent UI Protocol"
+description: "A2UI lets an AI agent describe a screen as JSON that your app draws with its own components. What it is, why Google built it, how it works, and where it stands at 1.0."
+takeaway: "A2UI 1.0 shipped on November 11, 2026. In my run of the Python SDK, a 225-character Express block compiled to 823 characters of wire JSON, and a component missing from the catalog was rejected before anything reached the client."
+pubDate: 2026-12-09
+updatedDate: 2026-12-09
+tags: ['ai', 'frontend', 'architecture', 'security']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+Ask a chatbot to book a table for two and you usually get a conversation like this one, which comes from Google's own announcement: "Okay, for what day?" "Tomorrow." "What time?" "Maybe 7." "We do not have availability then." A date picker, a list of open times and a button would have settled it in one step.[^1]
+
+That is the problem A2UI sets out to solve. A2UI (short for Agent-to-User Interface) is an open protocol from Google that lets an AI agent answer with an interactive screen instead of a wall of text. Version 1.0, the first stable release, came out on November 11, 2026.[^2] This guide covers what A2UI is, why Google built it this way, how a request turns into a screen, and what is and is not finished as of December 9, 2026.
+
+## What A2UI is, in one paragraph
+
+The agent does not send HTML or JavaScript. It sends a description of a screen as a stream of JSON messages: "make a card, put a column in it, put this text and this button in the column, and the button's price comes from this piece of data." Your app receives those messages and draws the screen with its own components, the same React buttons or SwiftUI views it uses everywhere else. The agent can only ask for components your app has registered in advance, a list A2UI calls a **catalog**. The project describes it as "an open-source generative UI framework and streaming protocol" in which "no untrusted code is executed on the client".[^3]
+
+A few terms used below:
+
+- **Generative UI** means interface that is put together at request time, for this user and this question, instead of being designed and shipped in advance.
+- A **renderer** is the client library that turns A2UI messages into real widgets on one platform (React, Flutter, SwiftUI and so on).
+- A **surface** is the region of your screen that one A2UI conversation draws into.
+- A **data model** is a small JSON document attached to a surface. Components can be bound to paths in it, such as `/outbound/price`, so changing the value updates every component that shows it.
+- **MCP** (Model Context Protocol) and **A2A** (Agent2Agent) are protocols for connecting agents to tools and to each other. A2UI is carried over them; it does not replace them.
+
+## Why Google built it
+
+Google's December 2025 announcement gives two reasons, and the second one explains most of the design.[^1]
+
+The first is the chat problem above: text is a poor way to compare three products, fill in a form or approve a plan. The 1.0 post makes the same point with an analogy, saying that interacting with agents today is "where computers were in the terminal era".[^2]
+
+The second is trust. If an agent lives inside your app, it can just manipulate your page. But Google expects many agents to be remote, run by another team or another company and reached over A2A. Such an agent cannot touch your UI, so it has to send something. The traditional answer is to send HTML and JavaScript and lock it inside a sandboxed iframe. The announcement calls that approach "heavy", says it "rarely matches your app's native styling", and sums up the goal as a way "to transmit UI that is safe like data, but expressive like code".[^1]
+
+From that come the three principles the project still lists:
+
+1. **Security first.** A2UI is "a declarative data format, not executable code". The agent can only name components from your catalog.
+2. **Incrementally updatable.** The UI is a flat list of components that refer to each other by ID, which a model can stream piece by piece and update later.
+3. **Framework-agnostic.** The same message can be drawn by a web client and a phone app, each with its own widgets.[^1]
+
+## How a request becomes a screen
+
+The project's overview page traces one flight-booking request end to end.[^4] Here is the same path in a diagram.
+
+<Mermaid
+  caption="One A2UI round trip: the agent's output is compiled and checked against the catalog on the server, the client draws it with native widgets, and only explicit actions go back to the agent."
+  label="Sequence diagram. The user asks the client app for flights. The client forwards the request to the agent. The agent prompts the model with a skill generated from the catalog. The model replies in A2UI Express. The Agent SDK compiles and validates it against the catalog and sends createSurface, updateComponents and updateDataModel messages to the client renderer, which draws native widgets. When the user changes a passenger count, the renderer updates its local data model without contacting the agent. When the user taps Confirm, the renderer sends an action message with the current values back to the agent."
+  code={`
+sequenceDiagram
+  participant U as User
+  participant C as Client app and renderer
+  participant A as Agent and A2UI Agent SDK
+  participant M as Model
+  U->>C: Berlin to SF today, two back on Oct 19
+  C->>A: request (with supported catalogs)
+  A->>M: prompt + skill generated from catalog
+  M-->>A: A2UI Express block
+  A->>A: compile, validate against catalog
+  A-->>C: createSurface, updateComponents, updateDataModel
+  C->>U: native widgets
+  U->>C: change passengers to 2
+  Note over C: local data model update, nothing sent
+  U->>C: tap Confirm booking
+  C->>A: action confirm_booking {outboundPax: 2}
+`}
+/>
+
+Step by step:
+
+**1. Define a catalog.** You write `catalog.json`, which lists the components your client can draw and their properties as JSON Schema. A travel app might add a `FlightCard` with a flight number, origin, destination, price and passenger count to the standard set. A2UI ships a **Basic Catalog** with every official renderer; the v1.0 version has 18 components, from `Text`, `Image` and `Button` to `TextField`, `Slider`, `Tabs` and `Modal`.[^4][^5]
+
+**2. Generate a skill.** The Agent SDK reads the catalog and produces a "skill", prompt text that teaches the model the output format and lists the signature of every component. Because it is generated from the catalog, it changes when the catalog does.[^4]
+
+**3. Let the model write UI.** The model answers in a compact format called **A2UI Express**, wrapped in `<a2ui>` tags. It looks like Python:
+
+```text
+<a2ui>
+$/outbound/pax = 1
+$/outbound/price = 455
+root = Card(Column([
+  FlightCard(flightNumber="LH 454", origin="BER", destination="SFO",
+             price=$/outbound/price, passengers=$/outbound/pax),
+  Button(Text("Confirm booking"), variant="primary",
+         action=Event("confirm_booking", {outboundPax: $/outbound/pax}))
+]))
+</a2ui>
+```
+
+Lines starting with `$/` set values in the data model, and arguments like `price=$/outbound/price` bind a property to one of those values.
+
+**4. Compile and validate.** The SDK parses the block, checks that every component exists in the catalog with valid properties, and turns it into wire messages: `createSurface` to open a surface, `updateComponents` with a flat component list, `updateDataModel` with the values. Each component in the wire format gets an `id`, and containers point at their children by ID.[^4]
+
+**5. Render.** The client's renderer rebuilds the tree from those IDs, binds each property to the data model, and draws real widgets.
+
+**6. Handle actions.** Some interactions stay on the client. When the user raises the passenger count, the `FlightCard` writes `2` to `/outbound/pax` and every component bound to that path updates, "and nothing is sent to the agent". Tapping *Confirm booking* is different: the renderer sends an `action` message with the event name and the current values back to the agent.[^4]
+
+The transport underneath is your choice. The docs name AG-UI, A2A, MCP and plain WebSockets.[^4]
+
+## Why there is a separate format for the model
+
+Early versions had the model write the wire JSON directly, every brace and every made-up ID. An October 2026 post from the A2UI team admits this was a problem: "generating JSON trees constrained by a complex JSON schema is slow and error-prone for LLMs".[^6] Their answer was to separate what the model writes (the **inference format**) from what travels over the wire. The SDK now compiles Express into the same JSON, so renderers did not have to change.
+
+The project publishes a benchmark of the two formats on a 54-task suite with `gemini-3.8-flash`, thinking turned off. Both passed 53 of 54 tasks, but Express needed far fewer tokens on both sides of the model.[^7]
+
+<Chart
+  type="bar"
+  caption="Median tokens per task, A2UI project benchmark (54 tasks, gemini-3.8-flash, thinking off). Both formats passed 53 of 54 tasks."
+  label="Grouped bar chart. Input tokens: Direct JSON 10,980, Express 6,000. Generated code tokens: Direct JSON 807, Express 297."
+  labels={['Prompt', 'Model output']}
+  series={[
+    { name: 'Direct JSON', data: [10980, 807] },
+    { name: 'Express', data: [6000, 297] },
+  ]}
+  yTitle="Median tokens"
+  logY
+  height={340}
+/>
+
+Those are the project's numbers, so I ran a small check of my own with the Python SDK (`a2ui-agent-sdk` 0.13.0) against the v1.0 Basic Catalog. It measures characters, not tokens, since I had no Gemini tokenizer locally.
+
+| What I measured | Result |
+|---|---|
+| Prompt snippet the SDK generates, Express | 23,054 characters |
+| Same, Direct JSON | 43,982 characters (1.91x) |
+| Boarding card example from the docs, 6 components | 225 chars of Express, 823 chars of minified JSON (3.66x) |
+| Notification card example from the blog, 10 components | 460 chars of Express, 1,046 chars of minified JSON (2.27x) |
+| Compile time per block, best of 20 | 7.0 ms and 11.2 ms |
+| A block that calls `Script("alert(1)")` | Rejected: "Unknown function 'Script' not defined in catalog" |
+
+The direction matches the project's benchmark: the generated prompt is roughly half the size and the model has two to four times less to write. The last row is the security story in miniature. The model asked for a component that does not exist, and the SDK refused before anything reached a client.
+
+The same October post also describes a faster, narrower option: instead of a language model writing the layout, a "decision model" such as TypeSafe's Jev picks among layouts defined in advance, and a small model fills in only the text. In one 11-prompt run of the open-source jev2ui project, the component tree was on screen in 92 to 298 ms. The A2UI roadmap lists official SDK support for this as planned, not shipped.[^6][^8]
+
+## A2UI and MCP Apps
+
+The comparison people ask about most is MCP Apps, the MCP extension that lets a tool return an interactive UI. MCP Apps treats UI as a resource, usually pre-built HTML that runs in a sandboxed iframe. A2UI sends a description of native components instead. Google's original post put the difference as "native-first" versus fetching "an opaque payload to display in a sandbox", and argued that A2UI's output inherits the host app's styling and accessibility.[^1]
+
+In practice the two now work together rather than compete. The docs list four combinations: A2UI buttons calling MCP tools, MCP servers serving A2UI layouts, MCP Apps embedded inside an A2UI surface, and an A2UI renderer packed inside an MCP App so A2UI screens can show up in Claude Desktop, Cursor or VS Code.[^9] The 1.0 announcement cites Alation, which shows the same A2UI feed in Claude and in its own product.[^2]
+
+| | A2UI | MCP Apps |
+|---|---|---|
+| What is sent | JSON describing components and data | HTML (and scripts) as a `ui://` resource |
+| Who draws it | Your app, with its own widgets | A sandboxed iframe in the host |
+| Looks like the host app | Yes, by construction | Only if the HTML is written to match |
+| What the agent can show | Only components in your catalog | Anything HTML can do |
+| Code from the agent runs on the client | No | Yes, inside the sandbox |
+
+The last two rows are the real trade-off. A2UI is safer and more consistent because it is more limited.
+
+## Where things stand on December 9, 2026
+
+**Timeline.** The GitHub repository was created on September 24, 2025. The project went public at v0.8 on December 15, 2025, with early renderers for Flutter, Web Components and Angular. v0.9 followed in April 2026 and an MCP Apps integration post in June, the Express format in October, and 1.0 on November 11.[^1][^2][^6][^10]
+
+**Protocol versions.** v1.0 is current, v0.9.1 and v0.9 are "previous", and v0.8 is deprecated.[^8] The 1.0 release added two-way function calls (so a picker can check availability while the user is choosing), accessibility attributes and an extension mechanism.[^2]
+
+**Renderers.** Official renderers exist for React, Lit, Angular, Flutter, SwiftUI and Jetpack Compose. All of them support v1.0 except Jetpack Compose, which the SDK page still lists at v0.9.1.[^11] Note that the libraries themselves are pre-1.0 even though the protocol is: `@a2ui/react` is at 0.17.0 on npm and `a2ui_flutter` at 0.6.0 on pub.dev. Community projects add Vue, Svelte, Lynx (ByteDance's cross-platform framework), Compose Multiplatform, and two terminal renderers in Go and Ink.[^12]
+
+**Agent side.** Agent SDKs exist for Python (`a2ui-agent-sdk` 0.13.0, released December 1, 2026, with separate packages for Google's ADK and for A2A), TypeScript (`@a2ui/agent`) and Dart.[^10][^11]
+
+**Who uses it.** Google's 1.0 post names Atlassian (interactive follow-up cards in Jira work items), Alation, Bloomberg and ByteDance, plus Gemini Notebook inside Google. Gemini can render A2UI from agents that organizations register, but it supports A2UI 0.9.1, not 1.0, and Gemini Enterprise is being upgraded.[^2]
+
+**Community.** The repository moved from `google/A2UI` to `a2ui-project/a2ui` (the old URL redirects). On December 9 it had 19,604 stars, 1,568 forks and 544 open issues, under the Apache 2.0 license. Contributions still go through Google's Contributor License Agreement, so this is an open-source project that Google leads, not a foundation-governed standard.[^10][^12]
+
+## Things to know before you use it
+
+- **Every custom component is written once per platform.** The agent side is shared, but a `FlightCard` still needs a React implementation, a SwiftUI one and so on. The roadmap's planned "described primitives" are meant to remove that step; they do not exist yet.[^8]
+- **Generated UI is still generated.** The model can pick the wrong component or a clumsy layout. The project has an evaluation framework built on Inspect AI, but tooling to evaluate your own agents and catalogs is on the roadmap.[^8]
+- **Latency is real.** The October post opens by saying the team had "heard your concerns about the speed of A2UI". Express and decision models are the answer to that, and you should measure with your own model.[^6]
+- **Version skew.** Protocol 1.0, renderer libraries at 0.x, Compose and Gemini at 0.9.1. Check which version each piece of your stack actually speaks; the SDKs negotiate this, but only within what both sides support.[^11]
+- **It is not a security boundary by itself.** The catalog stops arbitrary code, but a button can still send an action the user did not mean to approve. Your agent must still check what it does with incoming actions.
+
+## Takeaways
+
+- A2UI lets an agent describe a screen as JSON that your app draws with its own components; the agent can only use components you registered.
+- It was built for remote agents that cannot be trusted to run code in your app, which is why it sends data, not HTML.
+- Models write a compact format (Express) that the SDK compiles to wire JSON. The project reports about half the input tokens and a third of the output tokens of raw JSON at equal accuracy, and my character counts point the same way.
+- A2UI and MCP Apps are complementary: one draws native components, the other embeds sandboxed HTML, and A2UI can run inside an MCP App.
+- The protocol is stable at 1.0, but the libraries, Jetpack Compose and Gemini are still catching up.
+
+## How I measured this
+
+The script is [a2ui-express-vs-json.py](/files/a2ui-express-vs-json.py) and its full output is in [a2ui-express-vs-json-output.txt](/files/a2ui-express-vs-json-output.txt). It ran on Windows 11 with Python 3.12.10, `a2ui-agent-sdk` 0.13.0 and `a2ui-core` 0.8.0. It downloads the v1.0 Basic Catalog, builds the Express and Direct JSON prompt snippets, and compiles two Express examples copied from the A2UI docs and blog. Sizes are character counts, not tokens. Compile time is the best of 20 runs of `parse_response` and covers compilation and validation only, not model inference. Two small examples say nothing about larger screens, so treat the ratios as an illustration, not a benchmark. Package versions, star counts and renderer support were read on December 9, 2026 from GitHub, npm, PyPI, pub.dev and a2ui.org.
+
+## References
+
+[^1]: Google A2UI Team, "Introducing A2UI: An open project for agent-driven interfaces", Google Developers Blog, December 15, 2025. https://developers.googleblog.com/introducing-a2ui-an-open-project-for-agent-driven-interfaces/
+[^2]: Vishal Motwani, "A2UI 1.0: Build delightful, fast, reliable, agentic experiences", Google Developers Blog, November 11, 2026. https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences/
+[^3]: A2UI, llms.txt (project summary). https://a2ui.org/llms.txt
+[^4]: A2UI, "Overview: How A2UI Works". https://a2ui.org/concepts/overview/
+[^5]: A2UI, [v1.0 Basic Catalog (catalog.json)](https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json), a2ui.org.
+[^6]: Vishal Motwani, "Fast, reliable A2UI, with swappable inference formats", Google Developers Blog, October 27, 2026. https://developers.googleblog.com/fast-reliable-a2ui/
+[^7]: A2UI, "Inference Formats", Token and latency benchmarks. https://a2ui.org/concepts/inference-formats/
+[^8]: A2UI, "Roadmap". https://a2ui.org/roadmap/
+[^9]: A2UI, "MCP Integration Overview". https://a2ui.org/guides/mcp-overview/
+[^10]: a2ui-project/a2ui on GitHub (repository metadata and releases). https://github.com/a2ui-project/a2ui
+[^11]: A2UI, "SDKs". https://a2ui.org/concepts/sdks/
+[^12]: A2UI, "Community Projects". https://a2ui.org/ecosystem/renderers/
