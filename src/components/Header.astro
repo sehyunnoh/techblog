@@ -7,12 +7,24 @@ import { TRACK_LIST } from '../data/tracks';
 const current = Astro.url.pathname;
 
 // `short` replaces the label on narrow screens, where five links have to fit
-// beside the brand mark and the theme toggle. `also` lists the other pages a
-// link stands for, so "Series" stays highlighted on each series hub.
-const nav: { label: string; href: string; short?: string; also?: string[] }[] = [
+// beside the brand mark and the theme toggle. An item with `menu` renders as
+// a button that opens a drop-down of those links instead of a plain link; it
+// is highlighted when the current page is its own `href` or any menu entry.
+interface NavLink {
+  label: string;
+  href: string;
+  short?: string;
+  menu?: { label: string; href: string }[];
+}
+
+const nav: NavLink[] = [
   { label: 'Posts', href: '/posts' },
   { label: 'Guides', href: '/guides' },
-  { label: 'Series', href: '/series', also: TRACK_LIST.map((t) => t.path) },
+  {
+    label: 'Series',
+    href: '/series',
+    menu: [...TRACK_LIST.map((t) => ({ label: t.title, href: t.path })), { label: 'All series', href: '/series' }],
+  },
   { label: 'Tags', href: '/tags' },
   { label: 'Search', href: '/search' },
 ];
@@ -44,30 +56,98 @@ const nav: { label: string; href: string; short?: string; also?: string[] }[] = 
 
     <nav class="nav" aria-label="Main">
       {
-        nav.map((item) => (
-          <a
-            href={withBase(item.href)}
-            class="nav__link"
-            aria-current={
-              [item.href, ...(item.also ?? [])].some((href) => isActive(href, current)) ? 'page' : undefined
-            }
-          >
-            {item.short ? (
-              <>
-                <span class="nav__full">{item.label}</span>
-                <span class="nav__short">{item.short}</span>
-              </>
-            ) : (
-              item.label
-            )}
-          </a>
-        ))
+        nav.map((item) => {
+          const active = [item.href, ...(item.menu ?? []).map((m) => m.href)].some((href) =>
+            isActive(href, current),
+          );
+          const label = item.short ? (
+            <>
+              <span class="nav__full">{item.label}</span>
+              <span class="nav__short">{item.short}</span>
+            </>
+          ) : (
+            item.label
+          );
+          if (!item.menu) {
+            return (
+              <a href={withBase(item.href)} class="nav__link" aria-current={active ? 'page' : undefined}>
+                {label}
+              </a>
+            );
+          }
+          const menuId = `nav-menu-${item.label.toLowerCase()}`;
+          return (
+            <div class="nav__group" data-nav-menu>
+              <button
+                type="button"
+                class:list={['nav__link', 'nav__trigger', { 'nav__link--active': active }]}
+                aria-expanded="false"
+                aria-controls={menuId}
+              >
+                {label}
+                <svg class="nav__chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                  <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <ul class="nav__menu" id={menuId} hidden>
+                {item.menu.map((m, i) => (
+                  <li class:list={{ 'nav__menu-sep': i === item.menu!.length - 1 && item.menu!.length > 1 }}>
+                    <a
+                      href={withBase(m.href)}
+                      class="nav__menu-link"
+                      aria-current={isActive(m.href, current) ? 'page' : undefined}
+                    >
+                      {m.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
       }
     </nav>
 
     <ThemeToggle />
   </div>
 </header>
+
+<script>
+  // Drop-down menus in the main nav: a click (or tap) toggles, and a click
+  // outside, Escape, or focus leaving the group closes. Only one is open at a time.
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-nav-menu]')];
+
+  const setOpen = (group: HTMLElement, open: boolean) => {
+    const button = group.querySelector('button')!;
+    const menu = group.querySelector('ul')!;
+    button.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
+  };
+
+  for (const group of groups) {
+    const button = group.querySelector('button')!;
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      groups.forEach((g) => setOpen(g, false));
+      setOpen(group, open);
+    });
+    group.addEventListener('focusout', (event) => {
+      if (!group.contains(event.relatedTarget as Node | null)) setOpen(group, false);
+    });
+    group.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+        setOpen(group, false);
+        button.focus();
+      }
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    for (const group of groups) {
+      if (!group.contains(event.target as Node)) setOpen(group, false);
+    }
+  });
+</script>
 
 <style>
   .site-header {
@@ -130,8 +210,86 @@ const nav: { label: string; href: string; short?: string; also?: string[] }[] = 
     background-color: var(--bg-subtle);
   }
 
-  .nav__link[aria-current='page'] {
+  .nav__link[aria-current='page'],
+  .nav__link--active {
     color: var(--fg);
+    font-weight: 550;
+  }
+
+  .nav__group {
+    position: relative;
+  }
+
+  .nav__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .nav__trigger[aria-expanded='true'] {
+    color: var(--fg);
+    background-color: var(--bg-subtle);
+  }
+
+  .nav__chevron {
+    width: 0.7rem;
+    height: 0.7rem;
+    transition: transform 0.15s ease;
+  }
+
+  .nav__trigger[aria-expanded='true'] .nav__chevron {
+    transform: rotate(180deg);
+  }
+
+  .nav__menu {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    min-width: 11rem;
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    background-color: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.35);
+  }
+
+  .nav__menu[hidden] {
+    display: none;
+  }
+
+  .nav__menu-sep {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav__menu-link {
+    display: block;
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav__menu-link:hover,
+  .nav__menu-link:focus-visible {
+    color: var(--fg);
+    background-color: var(--bg-subtle);
+  }
+
+  .nav__menu-link[aria-current='page'] {
+    color: var(--accent);
     font-weight: 550;
   }
 
