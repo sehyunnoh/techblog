@@ -1,0 +1,236 @@
+---
+title: 'Big-O in Python: What n Fits in One Second, Measured'
+description: 'In CPython, one second fits about 8,000 items for an all-pairs loop and 32 million for a single pass. How to read a constraint and pick an algorithm before writing code.'
+pubDate: 2026-12-08
+updatedDate: 2026-12-08
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 1
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+Most problem statements on LeetCode, Codeforces or CSES end with a short block that beginners skip: the constraints. Something like `1 ≤ n ≤ 2·10^5`, and a time limit of one second. That line is the most useful hint in the whole problem. It tells you, before you have any idea how to solve it, which solutions are allowed to exist.
+
+If n can be 200,000, any solution that looks at every pair of elements is already dead, however clever its inner loop. If n is at most 20, a solution that tries every subset is probably exactly what the setter intended. Learning to read that line is the first skill this series teaches, because every later part (two pointers, binary search, dynamic programming, segment trees) is a way of getting from a slow complexity to a fast enough one.
+
+This is part 1 of the [Algorithms series](/algorithms/), a weekly set of guides on the problem-solving techniques that come up again and again. The code is Python throughout. So instead of repeating the usual rule of thumb, which was worked out for C++, I measured what fits in one second of CPython on an ordinary laptop.
+
+## What Big-O actually counts
+
+**Big-O notation** describes how the number of steps an algorithm takes grows as the input grows. It ignores constant factors and keeps only the fastest-growing term. A loop that runs `3n + 7` times is O(n). Two nested loops over the same array are O(n²). Sorting with a good algorithm is O(n log n), where log n is the number of times you can halve n before reaching 1 (about 18 for n = 200,000).
+
+Dropping constants sounds careless, but it is what makes the notation useful. When n grows from 1,000 to 200,000, an O(n) solution does 200 times more work. An O(n²) solution does 40,000 times more. No constant factor survives a gap like that, and the measurements below show it happening.
+
+Two habits make the notation honest:
+
+- **Count the worst case.** A brute-force search that happens to find its answer at the first pair is fast on that input and slow on the input the judge will actually use. Test data is built to stop early exits from saving you.
+- **Count what library calls do.** `x in my_list` is one line and one loop. It scans the list, so inside another loop it turns O(n) into O(n²). The Python documentation lists the cost of every built-in operation.[^1] More on that below.
+
+## What fits in one second of Python
+
+The rule of thumb in competitive programming is that a judge does around 10<sup>8</sup> simple operations per second. The USACO Guide calls 10<sup>8</sup> "a conservative estimate" and turns it into a table of how large n can be for each complexity.[^2] That table assumes C++. CPython runs each line through an interpreter, so a Python loop does far less per second.
+
+To find out how much less, I wrote a script that times one typical piece of code per complexity class and searches for the largest n that still finishes inside one second.[^3] It ran on an AMD Ryzen 5 7430U laptop with Python 3.12 on Windows 11. A plain `for` loop that adds to a counter managed **33 million iterations per second**.
+
+| Complexity | Code that was timed | Largest n in 1 s, measured | USACO Guide bound (C++) |
+|---|---|---|---|
+| O(2<sup>n</sup> · n) | every subset, summing its members | 19 | 20 |
+| O(n³) | three nested loops, `count += 1` | 337 | 400 |
+| O(n²) | every pair `i < j`, `count += 1` | 8,250 | 7,500 |
+| O(n log n) | built-in `list.sort()` on random integers | about 4 million | 500,000 |
+| O(n) | one loop with `total += i` | about 32 million | 5 million |
+
+At first sight Python matches or beats the C++ table, and that should make you suspicious. Two things are going on. The USACO numbers are deliberately conservative and assume each step does real work, while my loops do almost nothing per step. And `list.sort()` is not a Python loop at all: it is written in C, so it runs at C speed. The fair reading is the other way round. The O(n²) row needed a loop body of one addition to reach 8,250. Put a comparison and two list lookups in that body, as a real solution does, and the limit drops, as the next section shows.
+
+For my own solutions I use a smaller set of numbers, with a safety margin because judges run on unknown hardware:
+
+<Mermaid
+  caption="Reading the constraint first. Find the largest n the problem allows, and the matching row says which complexity, and so which family of techniques, is in reach. The bounds are this guide's Python rule of thumb, set below the measured limits above."
+  label="Flowchart from the maximum n in the constraints to a target complexity and techniques. n up to about 20: O(2^n times n), complete search, backtracking, bitmask DP. n up to about 300: O(n cubed), Floyd-Warshall, interval DP. n up to about 5,000: O(n squared), all pairs, two-sequence DP. n up to about 10^6: O(n log n), sorting, binary search, heaps, segment trees. n up to about 10^7: O(n), prefix sums, two pointers, sliding window, hash maps. Larger n: O(log n) or O(1), binary search on the answer, math."
+  code={`
+flowchart LR
+  N["Largest n<br/>in the constraints"] --> A["≤ 20"] --> A2["O(2ⁿ·n)<br/>complete search, backtracking,<br/>bitmask DP"]
+  N --> B["≤ 300"] --> B2["O(n³)<br/>Floyd-Warshall, interval DP"]
+  N --> C["≤ 5,000"] --> C2["O(n²)<br/>all pairs, two-sequence DP"]
+  N --> D["≤ 10⁶"] --> D2["O(n log n)<br/>sorting, binary search,<br/>heaps, segment trees"]
+  N --> E["≤ 10⁷"] --> E2["O(n)<br/>prefix sums, two pointers,<br/>sliding window, hash maps"]
+  N --> F["larger"] --> F2["O(log n) or O(1)<br/>binary search on the answer,<br/>math"]
+`}
+/>
+
+The O(n log n) row hides one more Python catch. A sort is C code, so 10<sup>6</sup> elements is easy. A heap or a segment tree written in Python does its log n steps in interpreted code, so for those I treat 2·10<sup>5</sup> as the comfortable size, not 10<sup>6</sup>.
+
+The table is a guide, not a guarantee. Treat a solution near one of these limits as uncertain and look for the next row down, or for a constant-factor saving such as moving work into a built-in.
+
+## One problem, three complexities
+
+Here is the method on a real problem. **Sum of Two Values** (CSES 1640) gives you an array of n integers and a target x, and asks for the positions of two different values that add up to x, or `IMPOSSIBLE`. The constraints are 1 ≤ n ≤ 2·10<sup>5</sup> and 1 ≤ x, a<sub>i</sub> ≤ 10<sup>9</sup>, with a one-second time limit.[^4] LeetCode 1, Two Sum, is nearly the same problem: n is at most 10<sup>4</sup>, values can be negative, and exactly one answer is guaranteed.
+
+Read the constraint first. n = 2·10<sup>5</sup> puts us on the O(n log n) or O(n) rows, so the obvious solution is ruled out before we write it. Here it is anyway, because brute force is always the baseline every faster idea is checked against:
+
+```python
+def brute(a, x):
+    n = len(a)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if a[i] + a[j] == x:
+                return i + 1, j + 1
+    return None
+```
+
+It looks at n(n − 1)/2 pairs, which is O(n²). For n = 2·10<sup>5</sup> that is about 2·10<sup>10</sup> pairs.
+
+The first improvement is to **sort, then walk two pointers inward**. With the values sorted, put one pointer at the smallest and one at the largest. If their sum is too small, the only way to grow it is to move the left pointer right. If it is too large, move the right pointer left. Each step discards one value for good, so the walk takes at most n steps after an O(n log n) sort. Two pointers gets its own part (part 8); this is a preview.
+
+```python
+def two_pointers(a, x):
+    order = sorted(range(len(a)), key=a.__getitem__)  # positions, by value
+    i, j = 0, len(a) - 1
+    while i < j:
+        s = a[order[i]] + a[order[j]]
+        if s == x:
+            return order[i] + 1, order[j] + 1
+        if s < x:
+            i += 1
+        else:
+            j -= 1
+    return None
+```
+
+The second improvement drops the sort. Walk the array once and, for each value v, ask whether its partner x − v has already appeared. A dictionary answers that in O(1) on average, which makes the whole thing O(n):
+
+```python
+def hash_map(a, x):
+    seen = {}  # value -> position where it first appeared
+    for i, v in enumerate(a):
+        j = seen.get(x - v)
+        if j is not None:
+            return j + 1, i + 1
+        seen[v] = i
+    return None
+```
+
+Checking `seen` before adding `v` matters: it stops a value from pairing with itself when x is exactly twice that value.
+
+I timed all three on the hardest kind of input, one with no answer, so that no solution can stop early.[^3] The brute force at n = 16,000 already took 7.0 seconds. Each time n doubled, its time went up almost exactly fourfold (0.11 s, 0.44 s, 1.72 s, 6.99 s from n = 2,000 to 16,000), which is O(n²) behaving as promised. Extending that curve to n = 2·10<sup>5</sup> gives about 18 minutes.
+
+<Chart
+  type="bar"
+  horizontal
+  logY
+  format="plain"
+  caption="Time to solve Sum of Two Values with n = 200,000 and no answer, log scale. The brute-force bar is extrapolated from a measured 6.99 s at n = 16,000; the other two are measured. Python 3.12 on a Ryzen 5 7430U laptop."
+  label="Horizontal bar chart, log scale, seconds. Brute force O(n squared), extrapolated: about 1,081 seconds. Sort plus two pointers, O(n log n): 0.076 seconds. Hash map, O(n): 0.033 seconds."
+  labels={['Brute force, O(n²), extrapolated', 'Sort + two pointers, O(n log n)', 'Hash map, O(n)']}
+  series={[{ name: 'seconds', data: [1081, 0.076, 0.033] }]}
+  xTitle="seconds (log scale)"
+  valueLabels
+  height={220}
+/>
+
+The two fast solutions finished in 0.076 and 0.033 seconds, more than ten times under the limit. The gap between them is small, as you would expect from O(n log n) against O(n) at this size, and either one passes. The gap between them and the brute force is about four orders of magnitude, and no tuning of the brute force closes it. That is why the constraint is worth reading before the code is written.
+
+A full submission for CSES reads the input and prints the result:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n, x = int(data[0]), int(data[1])
+    a = list(map(int, data[2:2 + n]))
+    seen = {}
+    for i, v in enumerate(a):
+        j = seen.get(x - v)
+        if j is not None:
+            print(j + 1, i + 1)
+            return
+        seen[v] = i
+    print("IMPOSSIBLE")
+
+main()
+```
+
+The rows in the table also work in the other direction. CSES 1641, **Sum of Three Values**, is the same problem with three positions instead of two, but n is at most 5,000.[^5] That bound is a hint that O(n²) is intended: sort once, fix the first value, and run the two-pointer walk over the rest. In Python it is tight. My version took 0.91 seconds on a worst-case input with n = 5,000, under the one-second limit on my laptop but with almost nothing to spare.[^6]
+
+## Slow lines that look like O(1)
+
+Many Python time-outs come from a line that looks cheap. The documentation is explicit about the costs.[^1] For lists, `x in l` is O(n), and `l.pop(k)` and `l.insert(k, x)` are O(n − k), so working at the front of a list is the worst case: "the whole rest of the list has to be moved." Sets and dicts answer `x in s` and `d[key]` in O(1) on average.
+
+Two of these are very common in solutions, so I timed them:
+
+- **Membership in a list inside a loop.** Checking n values against a list of n values is O(n²). At n = 40,000 it took 4.3 seconds. The same check against a set took 0.002 seconds.
+- **Using a list as a queue.** Breadth-first search (part 26) takes items from the front of a queue. `list.pop(0)` does that by shifting every remaining element. Draining 200,000 items that way took 9.6 seconds; `collections.deque.popleft()` took 0.007 seconds.
+
+<Chart
+  type="bar"
+  horizontal
+  logY
+  format="plain"
+  caption="Same work, different container, log scale in milliseconds. Top pair: 40,000 membership checks against 40,000 values. Bottom pair: removing 200,000 items from the front, one at a time. All measured."
+  label="Horizontal bar chart, log scale, milliseconds. x in list, 40,000 lookups: 4,341 ms. x in set, 40,000 lookups: 1.9 ms. list.pop(0), 200,000 items: 9,647 ms. deque.popleft(), 200,000 items: 6.6 ms."
+  labels={['x in list (40,000 lookups)', 'x in set (40,000 lookups)', 'list.pop(0) (200,000 items)', 'deque.popleft() (200,000 items)']}
+  series={[{ name: 'milliseconds', data: [4341, 1.9, 9647, 6.6] }]}
+  xTitle="milliseconds (log scale)"
+  valueLabels
+  height={260}
+/>
+
+The list queue also grew faster than O(n²) predicts on my machine: doubling n from 200,000 to 400,000 multiplied the time by 5.7, not 4, ending at 55 seconds. I did not dig into why. The lesson holds either way: in Python, a queue is a `deque`.
+
+Input reading is the other usual suspect, and here the folklore is overstated. Reading 200,000 numbers with one `input()` call per line took 0.097 seconds, `sys.stdin.readline` took 0.041, and reading everything at once with `sys.stdin.buffer.read().split()` took 0.023.[^3] The fast version is four times faster, which is worth having, but 0.07 seconds only decides the verdict for a solution that was already on the edge. Fix the complexity first.
+
+## Mistakes that cost a time-out
+
+- **Testing on the sample only.** Samples are tiny. Before submitting, generate an input at the maximum n, ideally one with no early exit, and time it. The scripts linked below show how.
+- **Trusting the average case of a hash table.** The documentation notes that dict and set operations become O(n) "when every key hashes to the same value."[^1] Ordinary test data does not do that, but problem setters can build inputs that do. If a hash-based solution times out mysteriously, sorting is the fallback with a guaranteed bound.
+- **Counting loops but not calls.** Slicing `a[i:j]` copies j − i elements, `sum(a)` and `max(a)` scan the whole list, and `s = s + t` on strings can copy. Inside a loop, each of these multiplies.
+- **Reading n but not the other numbers.** Values up to 10<sup>9</sup> rule out an array indexed by value. A sum of 2·10<sup>5</sup> values up to 10<sup>9</sup> is fine in Python, whose integers do not overflow, but the same code in C++ or Java needs a 64-bit type.
+- **Using the C++ table for Python.** The rows are close for trivial loops and far apart for real ones. When unsure, measure.
+
+## Practice problems
+
+Each of these can be solved more than one way. Before coding, read the constraints and decide which rows of the table are in reach.
+
+**LeetCode**
+
+- [1. Two Sum](https://leetcode.com/problems/two-sum/): the worked problem with a smaller n. Write the hash-map version, then ask whether brute force would have passed at that size.
+- [217. Contains Duplicate](https://leetcode.com/problems/contains-duplicate/): pairs, sorting or a set. Compare the three complexities.
+- [242. Valid Anagram](https://leetcode.com/problems/valid-anagram/): sorting is O(n log n), counting letters is O(n).
+- [15. 3Sum](https://leetcode.com/problems/3sum/): read the bound on the array length and decide what the intended complexity is.
+
+**CSES**
+
+- [1621. Distinct Numbers](https://cses.fi/problemset/task/1621): n up to 2·10<sup>5</sup>. Pick a row and write it.
+- [1640. Sum of Two Values](https://cses.fi/problemset/task/1640): the worked problem. Submit both fast versions.
+- [1641. Sum of Three Values](https://cses.fi/problemset/task/1641): n up to 5,000, so O(n²) is intended, and tight in Python.
+
+## Try it yourself
+
+1. A problem allows n up to 10<sup>5</sup> and your idea is O(n√n). Is that in reach in Python? Estimate the step count before deciding.
+2. The brute force for Sum of Two Values took 1.72 s at n = 8,000. Without running it, how long should n = 24,000 take?
+3. Why does sorting the positions (`sorted(range(n), key=a.__getitem__)`) matter for the two-pointer version, instead of sorting the values directly?
+4. Rewrite the hash-map solution so that it works when the input may contain the same value many times. Does it need any change?
+5. Run the [measurement script](/files/algo01-what-fits-in-one-second.py) on your own machine. Which row moved most from mine?
+
+## Takeaways
+
+- Read the constraints before the problem. The largest n points to a complexity, and the complexity points to a family of techniques.
+- In CPython a bare loop runs about 3·10<sup>7</sup> iterations a second on a laptop. Real loop bodies are slower, so plan on roughly 10<sup>7</sup> useful steps.
+- Built-ins written in C, such as `sort`, `sum` and set lookups, run far faster than the same work in a Python loop. Move work into them when a solution is close to the limit.
+- A single line can hide a loop. `x in list` and `list.pop(0)` cost O(n); in a loop, use a set and a `deque`.
+- Always test at the maximum n with an input that defeats early exits.
+
+## How I measured this
+
+Both scripts and their full output are published: [algo01-what-fits-in-one-second.py](/files/algo01-what-fits-in-one-second.py) ([output](/files/algo01-what-fits-in-one-second-output.txt)) and [algo01-sum-of-three-values.py](/files/algo01-sum-of-three-values.py) ([output](/files/algo01-sum-of-three-values-output.txt)). They use only the standard library. The first takes about four minutes, most of it spent on the deliberately slow cases.
+
+[^1]: Python documentation, [Time complexity of operations on built-in types](https://docs.python.org/3/builtins/time-complexity.html), sections on `list`, `set` and `dict`, read December 8, 2026. The page describes CPython.
+[^2]: USACO Guide, [Time Complexity](https://usaco.guide/bronze/time-comp), section on complexity and input size, read December 8, 2026.
+[^3]: Measured December 8, 2026 with [algo01-what-fits-in-one-second.py](/files/algo01-what-fits-in-one-second.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. "Largest n in 1 s" doubles n until a run exceeds one second, then bisects to within 2%. Sum of Two Values times are the best of three runs (one run for the brute force). Input-reading times are the best of three runs in a fresh interpreter, minus the start-up time of an empty one.
+[^4]: CSES Problem Set, [Sum of Two Values](https://cses.fi/problemset/task/1640), read December 8, 2026.
+[^5]: CSES Problem Set, [Sum of Three Values](https://cses.fi/problemset/task/1641), read December 8, 2026.
+[^6]: Measured December 8, 2026 with [algo01-sum-of-three-values.py](/files/algo01-sum-of-three-values.py), best of three runs on the same machine; the three runs were 0.924, 0.909 and 0.914 seconds.

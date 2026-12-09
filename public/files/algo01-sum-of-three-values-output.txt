@@ -1,0 +1,2 @@
+Python 3.12.10, n = 5,000, worst case, result = None
+best of 3: 0.909 s, all runs: 0.924, 0.909, 0.914

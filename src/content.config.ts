@@ -35,7 +35,7 @@ const guides = defineCollection({
     takeaway: z.string().max(320).optional(),
     // A guide that belongs to a numbered series with its own hub page.
     // `track` names the series (see src/data/tracks.ts), `part` its place in it.
-    track: z.enum(['system-design']).optional(),
+    track: z.enum(['system-design', 'algorithms']).optional(),
     part: z.number().int().positive().optional(),
     draft: z.boolean().default(false),
   }),

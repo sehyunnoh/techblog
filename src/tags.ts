@@ -20,6 +20,7 @@ export const TAGS = {
   security: { label: 'Security', group: 'Domain', description: 'Threat models, hardening and secure defaults.' },
   systems: { label: 'Systems', group: 'Domain', description: 'CPUs, memory hierarchies and the low-level performance behind them.' },
   analytics: { label: 'Analytics', group: 'Domain', description: 'Measuring traffic, and what the measurements actually mean.' },
+  algorithms: { label: 'Algorithms', group: 'Domain', description: 'Problem-solving techniques, data structures and their complexity.' },
 
   // ---- Technology ---------------------------------------------------------
   python: { label: 'Python', group: 'Technology', description: 'The Python ecosystem.' },
