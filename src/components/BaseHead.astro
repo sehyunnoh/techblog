@@ -3,6 +3,7 @@ import { Font } from 'astro:assets';
 import '../styles/global.css';
 import { SITE, UMAMI_WEBSITE_ID, UMAMI_SCRIPT_URL } from '../consts';
 import { withBase } from '../utils/url';
+import { TRACK_LIST } from '../data/tracks';
 
 interface Props {
   title: string;
@@ -45,11 +46,18 @@ const fullTitle = path === '/' ? `${SITE.title} · ${SITE.tagline}` : `${title} 
  * empty.
  */
 const postSlugMatch = path.match(/^\/posts\/([^/]+)\/?$/);
-const guideSlugMatch = path.match(/^\/guides\/([^/]+)\/?$/);
+// A series part lives at /<track>/<slug>/; its OG card is keyed by the guide
+// id, which is the slug with the series prefix put back.
+const seriesMatch = path.match(/^\/([^/]+)\/([^/]+)\/?$/);
+const seriesTrack = seriesMatch ? TRACK_LIST.find((t) => t.path === `/${seriesMatch[1]}`) : undefined;
+const guideId = seriesTrack
+  ? `${seriesTrack.id}-${seriesMatch![2]}`
+  : path.match(/^\/guides\/([^/]+)\/?$/)?.[1];
+const guideSlugMatch = guideId !== undefined;
 const ogImagePath = postSlugMatch
   ? `/og/${postSlugMatch[1]}.png`
-  : guideSlugMatch
-    ? `/og/guides/${guideSlugMatch[1]}.png`
+  : guideId
+    ? `/og/guides/${guideId}.png`
     : '/og-default.png';
 const ogImage = new URL(withBase(ogImagePath), Astro.site);
 
@@ -80,7 +88,13 @@ const jsonLd =
  * BreadcrumbList for posts and guides (Home > Posts|Guides > this page), so
  * search results can show the section path instead of a bare URL.
  */
-const section = postSlugMatch ? { name: 'Posts', path: '/posts/' } : guideSlugMatch ? { name: 'Guides', path: '/guides/' } : null;
+const section = postSlugMatch
+  ? { name: 'Posts', path: '/posts/' }
+  : seriesTrack
+    ? { name: seriesTrack.title, path: `${seriesTrack.path}/` }
+    : guideSlugMatch
+      ? { name: 'Guides', path: '/guides/' }
+      : null;
 const breadcrumbLd = section
   ? {
       '@context': 'https://schema.org',

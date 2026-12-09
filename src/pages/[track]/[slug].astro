@@ -1,0 +1,20 @@
+---
+import GuidePage from '../../components/GuidePage.astro';
+import { getPublishedGuides, seriesSlug } from '../../utils/guides';
+
+// A series part, served under its hub: /algorithms/01-big-o-and-reading-constraints/.
+// The hub itself is src/pages/<track>/index.astro.
+export async function getStaticPaths() {
+  const guides = await getPublishedGuides();
+  return guides
+    .filter((g) => g.data.track)
+    .map((guide) => ({
+      params: { track: guide.data.track!, slug: seriesSlug(guide.id, guide.data.track!) },
+      props: { guide, all: guides },
+    }));
+}
+
+const { guide, all } = Astro.props;
+---
+
+<GuidePage guide={guide} all={all} />

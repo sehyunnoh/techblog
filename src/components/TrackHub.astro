@@ -5,7 +5,7 @@
  * coming.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getPublishedGuides, formatDate, isoDate } from '../utils/guides';
+import { getPublishedGuides, formatDate, isoDate, guidePath } from '../utils/guides';
 import { withBase } from '../utils/url';
 import { plannedParts, type Track } from '../data/tracks';
 
@@ -18,7 +18,7 @@ const guides = await getPublishedGuides();
 const byPart = new Map(
   guides.filter((g) => g.data.track === track.id && g.data.part).map((g) => [g.data.part!, g]),
 );
-const titleOf = new Map(guides.map((g) => [g.id, g.data.title]));
+const byId = new Map(guides.map((g) => [g.id, g]));
 const total = plannedParts(track).length;
 const published = byPart.size;
 ---
@@ -39,13 +39,13 @@ const published = byPart.size;
         <ol class="parts">
           {phase.parts.map((p) => {
             const guide = byPart.get(p.part);
-            const companions = (p.companions ?? []).filter((id) => titleOf.has(id));
+            const companions = (p.companions ?? []).flatMap((id) => byId.get(id) ?? []);
             return (
               <li class:list={['part', { 'part--planned': !guide }]}>
                 <span class="part__num">{String(p.part).padStart(2, '0')}</span>
                 <div class="part__body">
                   {guide ? (
-                    <a class="part__title" href={withBase(`/guides/${guide.id}`)}>
+                    <a class="part__title" href={withBase(guidePath(guide))}>
                       {guide.data.title}
                     </a>
                   ) : (
@@ -61,10 +61,10 @@ const published = byPart.size;
                   {companions.length > 0 && (
                     <p class="part__companions">
                       Already on the site:{' '}
-                      {companions.map((id, i) => (
+                      {companions.map((c, i) => (
                         <>
                           {i > 0 && ' · '}
-                          <a href={withBase(`/guides/${id}`)}>{titleOf.get(id)}</a>
+                          <a href={withBase(guidePath(c))}>{c.data.title}</a>
                         </>
                       ))}
                     </p>

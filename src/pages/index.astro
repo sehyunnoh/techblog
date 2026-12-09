@@ -5,7 +5,7 @@ import { SITE } from '../consts';
 import { withBase } from '../utils/url';
 import { getPublishedPosts } from '../utils/posts';
 import { formatDate, isoDate, readingTime } from '../utils/content';
-import { getPublishedGuides } from '../utils/guides';
+import { getPublishedGuides, guidePath } from '../utils/guides';
 import type { Tag } from '../tags';
 
 const posts = await getPublishedPosts();
@@ -120,7 +120,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
         <ul class="list__items">
           {featuredGuides.map((g) => (
             <li>
-              <a href={withBase(`/guides/${g.id}`)}>{g.data.title}</a>
+              <a href={withBase(guidePath(g))}>{g.data.title}</a>
               <span class="list__date">{formatDate(g.data.updatedDate ?? g.data.pubDate)}</span>
             </li>
           ))}

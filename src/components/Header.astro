@@ -57,9 +57,11 @@ const nav: NavLink[] = [
     <nav class="nav" aria-label="Main">
       {
         nav.map((item) => {
-          const active = [item.href, ...(item.menu ?? []).map((m) => m.href)].some((href) =>
-            isActive(href, current),
-          );
+          // A menu entry also counts for the pages beneath it, so "Series" stays
+          // highlighted on a series part (/algorithms/01-.../) as well as its hub.
+          const active =
+            isActive(item.href, current) ||
+            (item.menu ?? []).some((m) => isActive(m.href, current) || current.startsWith(withBase(m.href)));
           const label = item.short ? (
             <>
               <span class="nav__full">{item.label}</span>

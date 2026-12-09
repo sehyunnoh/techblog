@@ -2,6 +2,7 @@
 import type { ContentEntry } from '../utils/content';
 import { formatDate, isoDate, readingTime } from '../utils/content';
 import { withBase } from '../utils/url';
+import { guidePath } from '../utils/guides';
 import TagBadge from './TagBadge.astro';
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
 const { post, featured = false, kind = 'post' } = Astro.props;
 const { title, description, pubDate, tags, draft } = post.data;
 const minutes = readingTime(post.body);
-const base = kind === 'guide' ? '/guides' : '/posts';
+const href = kind === 'guide' ? guidePath(post as Parameters<typeof guidePath>[0]) : `/posts/${post.id}`;
 ---
 
 <article class:list={['card', featured && 'card--featured']}>
@@ -27,7 +28,7 @@ const base = kind === 'guide' ? '/guides' : '/posts';
   </div>
 
   <h2 class="card__title">
-    <a href={withBase(`${base}/${post.id}`)}>{title}</a>
+    <a href={withBase(href)}>{title}</a>
   </h2>
 
   <p class="card__desc">{description}</p>

@@ -35,7 +35,11 @@ function loadLastmods() {
         frontmatter.match(/pubDate:\s*['"]?([\d-]+)/)?.[1];
       if (!date) continue;
       const slug = file.replace(/\.mdx?$/, '');
-      map.set(`${routePrefix}${slug}/`, date);
+      // A series part is served under its hub (src/pages/[track]/[slug].astro),
+      // with the series prefix dropped from the file name.
+      const track = frontmatter.match(/^track:\s*['"]?([\w-]+)/m)?.[1];
+      const route = track ? `/${track}/${slug.replace(`${track}-`, '')}/` : `${routePrefix}${slug}/`;
+      map.set(route, date);
       if (date > newest[routePrefix]) newest[routePrefix] = date;
     }
   }
@@ -52,6 +56,16 @@ const lastmods = loadLastmods();
 export default defineConfig({
   site: 'https://lleg.dev',
   trailingSlash: 'ignore',
+  /*
+   * Series parts moved from /guides/<id>/ to /<track>/<slug>/ on 2026-12-09,
+   * a day after the first two were published. These keep their old URLs
+   * working. Parts published after the move never had a /guides/ URL, so they
+   * need no entry here.
+   */
+  redirects: {
+    '/guides/system-design-01-back-of-the-envelope-estimation': '/system-design/01-back-of-the-envelope-estimation/',
+    '/guides/algorithms-01-big-o-and-reading-constraints': '/algorithms/01-big-o-and-reading-constraints/',
+  },
   integrations: [
     mdx(),
     sitemap({

@@ -8,7 +8,7 @@ import CopyCode from '../components/CopyCode.astro';
 import HeadingAnchors from '../components/HeadingAnchors.astro';
 import Takeaway from '../components/Takeaway.astro';
 import { withBase } from '../utils/url';
-import { formatDate, isoDate, readingTime, type Guide } from '../utils/guides';
+import { formatDate, isoDate, readingTime, guidePath, type Guide } from '../utils/guides';
 import type { Post } from '../utils/posts';
 
 export interface SeriesNav {
@@ -45,7 +45,7 @@ const toc = headings.filter(
 <BaseLayout
   title={title}
   description={description}
-  path={`/guides/${guide.id}`}
+  path={guidePath(guide)}
   type="article"
   publishedTime={pubDate}
   modifiedTime={updatedDate}
@@ -107,7 +107,7 @@ const toc = headings.filter(
           </p>
           <div class="series__links">
             {series.prev ? (
-              <a class="series__link" href={withBase(`/guides/${series.prev.id}`)}>
+              <a class="series__link" href={withBase(guidePath(series.prev))}>
                 <span class="series__dir">Previous · Part {series.part - 1}</span>
                 {series.prev.data.title}
               </a>
@@ -115,7 +115,7 @@ const toc = headings.filter(
               <span />
             )}
             {series.next ? (
-              <a class="series__link series__link--next" href={withBase(`/guides/${series.next.id}`)}>
+              <a class="series__link series__link--next" href={withBase(guidePath(series.next))}>
                 <span class="series__dir">Next · Part {series.part + 1}</span>
                 {series.next.data.title}
               </a>
@@ -141,7 +141,7 @@ const toc = headings.filter(
               <ul class="related__list related__list--spaced">
                 {related.map((r) => (
                   <li>
-                    <a href={withBase(`/guides/${r.id}`)}>{r.data.title}</a>
+                    <a href={withBase(guidePath(r))}>{r.data.title}</a>
                     <span class="related__date">{formatDate(r.data.pubDate)}</span>
                   </li>
                 ))}

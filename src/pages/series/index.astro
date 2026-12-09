@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getPublishedGuides, formatDate, isoDate } from '../../utils/guides';
+import { getPublishedGuides, formatDate, isoDate, guidePath } from '../../utils/guides';
 import { withBase } from '../../utils/url';
 import { TRACK_LIST, plannedParts } from '../../data/tracks';
 
@@ -43,7 +43,7 @@ const description =
           <p class="track__phases">{track.phases.map((p) => p.name).join(' · ')}</p>
           {latest && (
             <p class="track__latest">
-              Latest: <a href={withBase(`/guides/${latest.id}`)}>Part {latest.data.part}, {latest.data.title}</a>{' '}
+              Latest: <a href={withBase(guidePath(latest))}>Part {latest.data.part}, {latest.data.title}</a>{' '}
               <time datetime={isoDate(latest.data.pubDate)}>{formatDate(latest.data.pubDate)}</time>
             </p>
           )}
