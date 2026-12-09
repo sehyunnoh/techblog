@@ -40,8 +40,16 @@ function loadLastmods() {
       const track = frontmatter.match(/^track:\s*['"]?([\w-]+)/m)?.[1];
       const route = track ? `/${track}/${slug.replace(`${track}-`, '')}/` : `${routePrefix}${slug}/`;
       map.set(route, date);
-      if (date > newest[routePrefix]) newest[routePrefix] = date;
+      // Series parts are listed on their hub and on /series/, not on /guides/,
+      // so they date those pages instead.
+      const listings = track ? [`/${track}/`, '/series/'] : [routePrefix];
+      for (const listing of listings) {
+        if (date > (newest[listing] ?? '')) newest[listing] = date;
+      }
     }
+  }
+  for (const [listing, date] of Object.entries(newest)) {
+    if (listing !== '/posts/' && listing !== '/guides/' && date) map.set(listing, date);
   }
   if (newest['/posts/']) {
     map.set('/', newest['/posts/']);

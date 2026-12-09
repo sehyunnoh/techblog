@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><body><pre id=o>running</pre>
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><body><pre id=o>running</pre>
 <script type=module>
 const lib=new URLSearchParams(location.search).get('lib');
 let d=await (await fetch('diagrams.json')).json(); const only=new URLSearchParams(location.search).get('only'); if(only) d=d.filter(x=>x.code.startsWith(only));
