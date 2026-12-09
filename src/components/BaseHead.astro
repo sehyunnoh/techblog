@@ -15,6 +15,10 @@ interface Props {
   modifiedTime?: Date;
   tags?: string[];
   noindex?: boolean;
+  /** Route-relative OG image path, for pages with a card of their own outside posts and guides. */
+  image?: string;
+  /** Extra structured-data objects, each emitted as its own JSON-LD script. */
+  structuredData?: object[];
 }
 
 const {
@@ -26,6 +30,8 @@ const {
   modifiedTime,
   tags = [],
   noindex = false,
+  image,
+  structuredData = [],
 } = Astro.props;
 
 // Runs before the Umami tracker. Kept as a string so Astro emits it verbatim.
@@ -54,7 +60,9 @@ const guideId = seriesTrack
   ? `${seriesTrack.id}-${seriesMatch![2]}`
   : path.match(/^\/guides\/([^/]+)\/?$/)?.[1];
 const guideSlugMatch = guideId !== undefined;
-const ogImagePath = postSlugMatch
+const ogImagePath = image
+  ? image
+  : postSlugMatch
   ? `/og/${postSlugMatch[1]}.png`
   : guideId
     ? `/og/guides/${guideId}.png`
@@ -158,6 +166,7 @@ const breadcrumbLd = section
 
 {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />}
 {breadcrumbLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbLd)} />}
+{structuredData.map((data) => <script type="application/ld+json" is:inline set:html={JSON.stringify(data)} />)}
 
 {
   /*

@@ -6,7 +6,8 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getPublishedGuides, formatDate, isoDate, guidePath } from '../utils/guides';
-import { withBase } from '../utils/url';
+import { withBase, absoluteUrl } from '../utils/url';
+import { SITE } from '../consts';
 import { plannedParts, type Track } from '../data/tracks';
 
 interface Props {
@@ -21,9 +22,64 @@ const byPart = new Map(
 const byId = new Map(guides.map((g) => [g.id, g]));
 const total = plannedParts(track).length;
 const published = byPart.size;
+
+// Structured data: the hub as a collection of its published parts, in order,
+// and its place under Home > Series.
+const url = (path: string) => absoluteUrl(path, Astro.site);
+const hubUrl = url(`${track.path}/`);
+const ogImage = `/og/series/${track.id}.png`;
+const partsInOrder = [...byPart.entries()].sort(([a], [b]) => a - b).map(([, g]) => g);
+const lastChange = partsInOrder
+  .map((g) => g.data.updatedDate ?? g.data.pubDate)
+  .sort((a, b) => +b - +a)[0];
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: track.seoTitle,
+    headline: track.title,
+    description: track.description,
+    url: hubUrl,
+    image: url(ogImage),
+    inLanguage: 'en',
+    isPartOf: { '@type': 'WebSite', name: SITE.title, url: url('/') },
+    author: { '@type': 'Person', name: SITE.author },
+    ...(lastChange ? { dateModified: isoDate(lastChange) } : {}),
+    ...(partsInOrder.length > 0
+      ? {
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: partsInOrder.length,
+            itemListElement: partsInOrder.map((g, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              url: url(`${guidePath(g)}/`),
+              name: g.data.title,
+            })),
+          },
+        }
+      : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.title, item: url('/') },
+      { '@type': 'ListItem', position: 2, name: 'Series', item: url('/series/') },
+      { '@type': 'ListItem', position: 3, name: track.title, item: hubUrl },
+    ],
+  },
+];
 ---
 
-<BaseLayout title={track.seoTitle} description={track.description} path={track.path} narrow>
+<BaseLayout
+  title={track.seoTitle}
+  description={track.description}
+  path={track.path}
+  image={ogImage}
+  structuredData={structuredData}
+  narrow
+>
   <p class="page-kicker"><a href={withBase('/series')}>Series</a></p>
   <h1 class="page-title">{track.title}</h1>
   <p class="page-count">
