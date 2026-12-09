@@ -7,6 +7,8 @@ const blog = defineCollection({
   loader: glob({ base: './src/content/blog', pattern: '**/[^_]*.{md,mdx}' }),
   schema: z.object({
     title: z.string().max(90),
+    /** Shorter title for <title> and link previews: headline within 45 characters, so it fits 60 with the site suffix. The page heading keeps `title`. */
+    seoTitle: z.string().max(45).optional(),
     description: z.string().min(40).max(200),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
@@ -28,6 +30,8 @@ const guides = defineCollection({
   loader: glob({ base: './src/content/guides', pattern: '**/[^_]*.{md,mdx}' }),
   schema: z.object({
     title: z.string().max(90),
+    /** Shorter title for <title> and link previews: headline within 45 characters, so it fits 60 with the site suffix. The page heading keeps `title`. */
+    seoTitle: z.string().max(45).optional(),
     description: z.string().min(40).max(200),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),

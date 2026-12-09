@@ -1,5 +1,6 @@
 ---
 title: "WSL 3 vs WSL 2: Two of Six Benchmarks Got Slower, Memory First Touch 3.5x"
+seoTitle: "WSL 3 vs WSL 2: First Touch 3.5x Slower"
 description: "A blog post says WSL 3 is 5 to 60% faster than WSL 2. I upgraded from WSL 2.4.12 and repeated its tests: syscalls got slower, and first-touch memory got 3.5x slower."
 takeaway: "On my machine, WSL 3.0.1 made getppid about a third slower than 2.4.12 (23.0 to 14.5 million calls per second), and copying into never-touched memory fell from 9.3 to 2.6 GB/s. Warm memory copies were unchanged, and a compile-heavy build showed no gain."
 pubDate: 2026-10-10

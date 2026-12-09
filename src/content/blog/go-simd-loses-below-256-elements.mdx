@@ -1,5 +1,6 @@
 ---
 title: "Go's New SIMD Package Loses to a For Loop Below 256 Elements"
+seoTitle: "Go SIMD Loses to a Loop Below 256 Elements"
 description: "Go 1.27 ships a portable SIMD API with zero published benchmarks. Measured on real hardware: a plain loop wins below 256 elements, then SIMD holds a steady ~2x, not the 8x its lane count implies."
 pubDate: 2026-09-26
 tags: ['go', 'benchmark', 'backend', 'architecture', 'deep-dive']

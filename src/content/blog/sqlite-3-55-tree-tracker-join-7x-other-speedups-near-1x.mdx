@@ -1,5 +1,6 @@
 ---
 title: "SQLite 3.55.0 Benchmarked: One Join Got 7.4x Faster, the Rest Barely Moved"
+seoTitle: "SQLite 3.55.0: One Join 7.4x, the Rest Flat"
 description: "Measured against 3.54.1, SQLite 3.55.0 ran a three-table join 7.4x faster. The other four speedups in its release notes gained 28% at most, one of them mostly in the plan label."
 takeaway: "On the same database file, a three-table join with mostly missing inner matches ran 7.4x faster in SQLite 3.55.0 than in 3.54.1. The partial covering index change cut 20% of bytecode steps but read the same 699 pages as before."
 pubDate: 2026-12-09

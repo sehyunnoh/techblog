@@ -32,7 +32,7 @@ const toc = headings.filter(
 ---
 
 <BaseLayout
-  title={title}
+  title={post.data.seoTitle ?? title}
   description={description}
   path={`/posts/${post.id}`}
   type="article"

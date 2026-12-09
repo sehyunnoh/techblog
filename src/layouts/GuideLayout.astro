@@ -43,7 +43,7 @@ const toc = headings.filter(
 ---
 
 <BaseLayout
-  title={title}
+  title={guide.data.seoTitle ?? title}
   description={description}
   path={guidePath(guide)}
   type="article"
