@@ -18,8 +18,11 @@ const tracks = TRACK_LIST.map((track) => {
   };
 });
 
+const running = tracks.filter((t) => t.track.status === 'active');
+const planned = tracks.filter((t) => t.track.status === 'planned');
+
 const description =
-  'Weekly numbered guide series that build a subject up one part at a time: system design on Sundays, algorithms on Wednesdays.';
+  'Weekly numbered guide series that build a subject up one part at a time: system design on Sundays, algorithms on Wednesdays, and more planned.';
 ---
 
 <BaseLayout title="Series" description={description} path="/series" narrow>
@@ -29,13 +32,14 @@ const description =
     page shows the whole plan, so you can see what is out and what is coming.
   </p>
 
+  <h2 class="group">Running now</h2>
   <ul class="tracks">
     {
-      tracks.map(({ track, total, published, latest }) => (
+      running.map(({ track, total, published, latest }) => (
         <li class="track">
-          <h2 class="track__title">
+          <h3 class="track__title">
             <a href={withBase(track.path)}>{track.title}</a>
-          </h2>
+          </h3>
           <p class="track__meta">
             {published} of {total} parts published · {track.cadence}
           </p>
@@ -51,6 +55,29 @@ const description =
       ))
     }
   </ul>
+
+  {
+    planned.length > 0 && (
+      <>
+        <h2 class="group">Coming later</h2>
+        <p class="group__sub">
+          The full plan for each is already up. They start one at a time after System Design finishes.
+        </p>
+        <ul class="tracks">
+          {planned.map(({ track, total }) => (
+            <li class="track track--planned">
+              <h3 class="track__title">
+                <a href={withBase(track.path)}>{track.title}</a>
+              </h3>
+              <p class="track__meta">{total} parts planned</p>
+              <p class="track__desc">{track.description}</p>
+              <p class="track__phases">{track.phases.map((p) => p.name).join(' · ')}</p>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
 </BaseLayout>
 
 <style>
@@ -66,6 +93,25 @@ const description =
     color: var(--fg-muted);
     font-size: 0.9375rem;
     line-height: 1.6;
+  }
+
+  .group {
+    margin: 2.25rem 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 620;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .group__sub {
+    margin: 0 0 0.5rem;
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+  }
+
+  .track--planned .track__title {
+    font-size: 1.1rem;
   }
 
   .tracks {

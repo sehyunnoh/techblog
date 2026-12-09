@@ -6,7 +6,7 @@ import { withBase } from '../utils/url';
 import { getPublishedPosts } from '../utils/posts';
 import { formatDate, isoDate, readingTime } from '../utils/content';
 import { getPublishedGuides, guidePath, standaloneGuides } from '../utils/guides';
-import { TRACK_LIST, plannedParts } from '../data/tracks';
+import { ACTIVE_TRACKS, plannedParts } from '../data/tracks';
 import type { Tag } from '../tags';
 
 const posts = await getPublishedPosts();
@@ -14,7 +14,7 @@ const guides = await getPublishedGuides();
 const latest = posts[0];
 
 // One card per weekly series: progress, schedule and the newest part.
-const series = TRACK_LIST.map((track) => {
+const series = ACTIVE_TRACKS.map((track) => {
   const parts = guides
     .filter((g) => g.data.track === track.id && g.data.part)
     .sort((a, b) => b.data.part! - a.data.part!);

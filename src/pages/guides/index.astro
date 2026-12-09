@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../../components/PostCard.astro';
 import { getPublishedGuides, standaloneGuides } from '../../utils/guides';
 import { withBase } from '../../utils/url';
-import { TRACK_LIST } from '../../data/tracks';
+import { ACTIVE_TRACKS } from '../../data/tracks';
 
 // Series parts are listed on their own hubs, so they do not crowd out the
 // standalone guides here. Tags, search and the guides feed still include them.
@@ -21,7 +21,7 @@ const guides = standaloneGuides(await getPublishedGuides());
   <p class="page-sub">
     Not news-driven like Posts: these get revised in place as the thing they explain changes.
     Weekly numbered series have their own pages:{' '}
-    {TRACK_LIST.map((t, i) => (
+    {ACTIVE_TRACKS.map((t, i) => (
       <>
         {i > 0 && ' · '}
         <a href={withBase(t.path)}>{t.title}</a>

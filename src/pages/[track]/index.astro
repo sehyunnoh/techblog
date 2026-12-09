@@ -1,0 +1,13 @@
+---
+import TrackHub from '../../components/TrackHub.astro';
+import { TRACK_LIST } from '../../data/tracks';
+
+// One hub per series, active or planned: /system-design/, /algorithms/, ...
+export function getStaticPaths() {
+  return TRACK_LIST.map((track) => ({ params: { track: track.id }, props: { track } }));
+}
+
+const { track } = Astro.props;
+---
+
+<TrackHub track={track} />

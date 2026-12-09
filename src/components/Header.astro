@@ -2,7 +2,7 @@
 import { SITE } from '../consts';
 import { withBase, isActive } from '../utils/url';
 import ThemeToggle from './ThemeToggle.astro';
-import { TRACK_LIST } from '../data/tracks';
+import { ACTIVE_TRACKS, PLANNED_TRACKS } from '../data/tracks';
 
 const current = Astro.url.pathname;
 
@@ -14,7 +14,8 @@ interface NavLink {
   label: string;
   href: string;
   short?: string;
-  menu?: { label: string; href: string }[];
+  /** `group` starts a labelled section; `sep` draws a rule above the entry. */
+  menu?: { label: string; href: string; group?: string; sep?: boolean; muted?: boolean }[];
 }
 
 const nav: NavLink[] = [
@@ -23,7 +24,16 @@ const nav: NavLink[] = [
   {
     label: 'Series',
     href: '/series',
-    menu: [...TRACK_LIST.map((t) => ({ label: t.title, href: t.path })), { label: 'All series', href: '/series' }],
+    menu: [
+      ...ACTIVE_TRACKS.map((t) => ({ label: t.title, href: t.path })),
+      ...PLANNED_TRACKS.map((t, i) => ({
+        label: t.short ?? t.title,
+        href: t.path,
+        muted: true,
+        ...(i === 0 ? { group: 'Coming later', sep: true } : {}),
+      })),
+      { label: 'All series', href: '/series', sep: true },
+    ],
   },
   { label: 'Tags', href: '/tags' },
   { label: 'Search', href: '/search' },
@@ -92,11 +102,12 @@ const nav: NavLink[] = [
                 </svg>
               </button>
               <ul class="nav__menu" id={menuId} hidden>
-                {item.menu.map((m, i) => (
-                  <li class:list={{ 'nav__menu-sep': i === item.menu!.length - 1 && item.menu!.length > 1 }}>
+                {item.menu.map((m) => (
+                  <li class:list={{ 'nav__menu-sep': m.sep }}>
+                    {m.group && <span class="nav__menu-group">{m.group}</span>}
                     <a
                       href={withBase(m.href)}
-                      class="nav__menu-link"
+                      class:list={['nav__menu-link', { 'nav__menu-link--muted': m.muted }]}
                       aria-current={isActive(m.href, current) ? 'page' : undefined}
                     >
                       {m.label}
@@ -288,6 +299,22 @@ const nav: NavLink[] = [
   .nav__menu-link:focus-visible {
     color: var(--fg);
     background-color: var(--bg-subtle);
+  }
+
+  .nav__menu-group {
+    display: block;
+    padding: 0.35rem 0.65rem 0.15rem;
+    font-size: 0.6875rem;
+    font-weight: 620;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .nav__menu-link--muted {
+    padding-block: 0.32rem;
+    font-size: 0.8125rem;
+    color: var(--fg-faint);
   }
 
   .nav__menu-link[aria-current='page'] {

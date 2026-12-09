@@ -21,13 +21,28 @@ export interface TrackPhase {
   parts: TrackPart[];
 }
 
-export type TrackId = 'system-design' | 'algorithms';
+export type TrackId =
+  | 'system-design'
+  | 'algorithms'
+  | 'databases'
+  | 'networking'
+  | 'concurrency'
+  | 'security'
+  | 'performance'
+  | 'testing'
+  | 'containers';
 
 export interface Track {
   id: TrackId;
   title: string;
   /** Shorter label for tight spaces, such as the series list on narrow screens. */
   short?: string;
+  /**
+   * `active` series publish on a schedule; `planned` ones only show their plan
+   * (on /series/ and their own hub) and stay out of the homepage.
+   */
+  status: 'active' | 'planned';
+  /** Must be `/` + id: routes, the sitemap and the OG lookup all assume it. */
   path: string;
   description: string;
   cadence: string;
@@ -39,6 +54,7 @@ export interface Track {
 export const SYSTEM_DESIGN: Track = {
   id: 'system-design',
   title: 'System Design',
+  status: 'active',
   path: '/system-design',
   description:
     'A weekly series on how large systems are put together, one building block at a time, each part with a measurement you can rerun and a real failure to learn from.',
@@ -125,6 +141,7 @@ export const SYSTEM_DESIGN: Track = {
 export const ALGORITHMS: Track = {
   id: 'algorithms',
   title: 'Algorithms',
+  status: 'active',
   path: '/algorithms',
   description:
     'A weekly series on the problem-solving techniques that come up again and again, each part with one worked problem in Python, the mistakes people make with it, and more problems to practise on.',
@@ -293,13 +310,440 @@ export const ALGORITHMS: Track = {
   ],
 };
 
+/*
+ * Planned series: the whole plan is public, every part shows as "Coming",
+ * and none has a schedule yet. They start one at a time once System Design
+ * finishes. To start one, set `status: 'active'`, give it a real `cadence`,
+ * and add an Orca automation like the System Design and Algorithms ones.
+ */
+const PLANNED_CADENCE = 'Starts after System Design ends.';
+const PLANNED_HOW_TO_READ =
+  'Every part below is planned and not yet written. The list shows the order the series will follow.';
+
+export const DATABASES: Track = {
+  id: 'databases',
+  title: 'Databases in Practice',
+  short: 'Databases',
+  status: 'planned',
+  path: '/databases',
+  description:
+    'How to use a relational database well from the application side: indexes and query plans, transactions and locks, and running it without surprises. System Design covers how databases are built and spread across machines; this series covers using one.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'Relational foundations',
+      summary: 'The model and the SQL that everything else builds on.',
+      parts: [
+        { part: 1, title: 'The relational model and normalization, and when to denormalize' },
+        { part: 2, title: 'SQL beyond SELECT: joins, GROUP BY and window functions' },
+        { part: 3, title: 'NULL and three-valued logic' },
+        { part: 4, title: 'Primary keys: natural vs surrogate, UUID vs bigint' },
+      ],
+    },
+    {
+      name: 'Indexes and query plans',
+      summary: 'Why one query takes a millisecond and a similar one takes a minute.',
+      parts: [
+        { part: 5, title: 'How a B-tree index finds a row' },
+        { part: 6, title: 'Reading an EXPLAIN plan' },
+        { part: 7, title: 'Composite indexes and column order' },
+        { part: 8, title: 'Covering indexes and index-only scans' },
+        { part: 9, title: 'Why the planner ignored your index' },
+        { part: 10, title: 'Join algorithms: nested loop vs hash vs merge' },
+        { part: 11, title: 'Pagination: OFFSET vs keyset' },
+        { part: 12, title: 'The N+1 query problem and ORMs' },
+      ],
+    },
+    {
+      name: 'Transactions and concurrency',
+      summary: 'What the database promises when many requests touch the same rows.',
+      parts: [
+        { part: 13, title: 'ACID: what each letter actually promises' },
+        { part: 14, title: 'Isolation levels and the anomalies each one allows' },
+        { part: 15, title: 'MVCC: how readers avoid blocking writers' },
+        { part: 16, title: 'Row locks, SELECT FOR UPDATE and deadlocks' },
+        { part: 17, title: 'Optimistic vs pessimistic concurrency control' },
+        { part: 18, title: 'Write-ahead logging, durability and crash recovery' },
+      ],
+    },
+    {
+      name: 'Running it',
+      summary: 'Keeping a database fast, recoverable and changeable in production.',
+      parts: [
+        { part: 19, title: 'Connection pools, and why more connections can be slower' },
+        { part: 20, title: 'Schema migrations without downtime' },
+        { part: 21, title: 'Backups, point-in-time recovery and restore drills' },
+        { part: 22, title: 'VACUUM, bloat and table maintenance in PostgreSQL' },
+        { part: 23, title: 'Relational vs document vs key-value: choosing a database', companions: ['rdf-vs-property-graph-step-by-step'] },
+        { part: 24, title: 'OLTP vs OLAP: row stores vs column stores' },
+        { part: 25, title: 'Full-text search: in the database vs a search engine' },
+      ],
+    },
+  ],
+};
+
+export const NETWORKING: Track = {
+  id: 'networking',
+  title: 'Networking for Engineers',
+  short: 'Networking',
+  status: 'planned',
+  path: '/networking',
+  description:
+    'What happens between a request leaving your code and the response coming back: DNS, TCP, TLS and HTTP, measured on real connections, so you can explain why something is slow or why it dropped.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'Foundations',
+      summary: 'Addresses, names and the cost of a round trip.',
+      parts: [
+        { part: 1, title: 'Latency vs bandwidth, and why round trips dominate' },
+        { part: 2, title: 'The layer model: what each layer actually does' },
+        { part: 3, title: 'IP addresses, subnets and routing' },
+        { part: 4, title: 'DNS: resolution, caching and TTLs' },
+        { part: 5, title: 'Ports, sockets and NAT' },
+      ],
+    },
+    {
+      name: 'Transport',
+      summary: 'How bytes get delivered reliably, or deliberately not.',
+      parts: [
+        { part: 6, title: 'The TCP handshake and connection lifecycle', companions: ['linux-tcp-uaf-explained-01-handshake-and-request-sockets'] },
+        { part: 7, title: 'TCP flow control and congestion control' },
+        { part: 8, title: 'UDP, and when to choose it over TCP' },
+        { part: 9, title: 'Keep-alive, connection reuse and TIME_WAIT' },
+        { part: 10, title: 'Timeouts: connect vs read vs total' },
+      ],
+    },
+    {
+      name: 'Security on the wire',
+      summary: 'Encryption and identity between two machines.',
+      parts: [
+        { part: 11, title: 'The TLS 1.3 handshake, step by step' },
+        { part: 12, title: 'Certificates and chains, and what breaks them' },
+        { part: 13, title: 'Mutual TLS between services' },
+      ],
+    },
+    {
+      name: 'HTTP and APIs',
+      summary: 'The protocol most application traffic rides on.',
+      parts: [
+        { part: 14, title: 'HTTP/1.1 vs HTTP/2 vs HTTP/3' },
+        { part: 15, title: 'QUIC: what changed underneath HTTP/3' },
+        { part: 16, title: 'HTTP caching headers' },
+        { part: 17, title: 'Cookies, CORS and the same-origin policy' },
+        { part: 18, title: 'WebSocket vs server-sent events vs long polling' },
+        { part: 19, title: 'gRPC on the wire', companions: ['grpc-load-balancing-step-by-step', 'rest-graphql-grpc-odata-compared'] },
+      ],
+    },
+    {
+      name: 'Operating networks',
+      summary: 'Finding out what the network is actually doing.',
+      parts: [
+        { part: 20, title: 'Forward vs reverse proxies' },
+        { part: 21, title: 'IPv6 for application developers' },
+        { part: 22, title: 'Debugging the network: curl, dig, tcpdump and Wireshark' },
+      ],
+    },
+  ],
+};
+
+export const CONCURRENCY: Track = {
+  id: 'concurrency',
+  title: 'Concurrency and Operating Systems',
+  short: 'Concurrency & OS',
+  status: 'planned',
+  path: '/concurrency',
+  description:
+    'What the operating system does under your program, and how to write code that does several things at once without races or deadlocks, from threads and locks to event loops and async/await.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'The operating system',
+      summary: 'Processes, memory and files, from the program’s point of view.',
+      parts: [
+        { part: 1, title: 'Processes vs threads' },
+        { part: 2, title: 'System calls and the user/kernel boundary' },
+        { part: 3, title: 'CPU scheduling and context switches' },
+        { part: 4, title: 'Virtual memory and page tables' },
+        { part: 5, title: 'Stack vs heap, and what malloc does' },
+        { part: 6, title: 'The page cache and file I/O' },
+        { part: 7, title: 'fsync and durable writes' },
+        { part: 8, title: 'File descriptors, pipes and signals' },
+      ],
+    },
+    {
+      name: 'Threads and locks',
+      summary: 'Sharing memory safely between threads.',
+      parts: [
+        { part: 9, title: 'Race conditions and atomicity' },
+        { part: 10, title: 'Mutexes vs spinlocks, and lock contention' },
+        { part: 11, title: 'Condition variables and semaphores' },
+        { part: 12, title: 'Deadlock: four conditions and how to break one' },
+        { part: 13, title: 'Atomics and compare-and-swap' },
+        { part: 14, title: 'Memory models: why the CPU reorders your code' },
+        { part: 15, title: 'Thread pools and work queues' },
+      ],
+    },
+    {
+      name: 'Asynchronous I/O',
+      summary: 'Doing many things at once without a thread for each.',
+      parts: [
+        { part: 16, title: 'Blocking vs non-blocking I/O: select, epoll and io_uring' },
+        { part: 17, title: 'Event loops: how Node.js and asyncio work' },
+        { part: 18, title: 'async/await vs threads: choosing' },
+        { part: 19, title: 'The Python GIL and free-threaded Python' },
+        { part: 20, title: 'Goroutines and green threads vs OS threads' },
+        { part: 21, title: 'Backpressure and bounded queues' },
+        { part: 22, title: 'Concurrency bugs in the wild: three postmortems' },
+      ],
+    },
+  ],
+};
+
+export const SECURITY: Track = {
+  id: 'security',
+  title: 'Security for Developers',
+  short: 'Security',
+  status: 'planned',
+  path: '/security',
+  description:
+    'The security every developer is responsible for: the crypto basics, the vulnerabilities in the OWASP Top 10:2025, identity and sessions, and the software supply chain, each shown with a working exploit and its fix.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'Foundations',
+      summary: 'Thinking like an attacker, and the crypto vocabulary.',
+      parts: [
+        { part: 1, title: 'Threat modeling one feature' },
+        { part: 2, title: 'Hashing vs encryption vs encoding' },
+        { part: 3, title: 'Symmetric vs asymmetric cryptography' },
+        { part: 4, title: 'Password storage: bcrypt vs scrypt vs Argon2' },
+        { part: 5, title: 'Randomness, tokens and IDs that cannot be guessed' },
+      ],
+    },
+    {
+      name: 'Web application flaws',
+      summary: 'The vulnerabilities that keep topping the OWASP list.',
+      parts: [
+        { part: 6, title: 'Broken access control and IDOR' },
+        { part: 7, title: 'Injection: SQL, command and template' },
+        { part: 8, title: 'XSS and Content Security Policy' },
+        { part: 9, title: 'CSRF and SameSite cookies' },
+        { part: 10, title: 'Server-side request forgery (SSRF)' },
+        { part: 11, title: 'Security misconfiguration and secure defaults' },
+        { part: 12, title: 'Failing open vs failing closed' },
+      ],
+    },
+    {
+      name: 'Identity',
+      summary: 'Who the user is, and how the server keeps knowing it.',
+      parts: [
+        { part: 13, title: 'Sessions vs JWTs' },
+        { part: 14, title: 'OAuth 2.0 vs OpenID Connect', companions: ['oauth2-authorization-code-pkce'] },
+        { part: 15, title: 'Multi-factor authentication and passkeys' },
+        { part: 16, title: 'API keys, secrets and rotation' },
+      ],
+    },
+    {
+      name: 'Supply chain and operations',
+      summary: 'The code you did not write, and noticing when something goes wrong.',
+      parts: [
+        { part: 17, title: 'Dependency and supply-chain attacks' },
+        { part: 18, title: 'Signing and verifying artifacts: Sigstore and SLSA' },
+        { part: 19, title: 'Secrets committed to git, and how to clean up' },
+        { part: 20, title: 'Security logging and alerting' },
+        { part: 21, title: 'Responding to a leaked key' },
+      ],
+    },
+  ],
+};
+
+export const PERFORMANCE: Track = {
+  id: 'performance',
+  title: 'Performance and Computer Architecture',
+  short: 'Performance',
+  status: 'planned',
+  path: '/performance',
+  description:
+    'How to measure where time goes and why the hardware makes some code fast and other code slow: profiling, CPU caches, branch prediction, memory layout and garbage collection, each with a benchmark you can rerun.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'Measuring',
+      summary: 'Finding the slow part before changing anything.',
+      parts: [
+        { part: 1, title: 'Latency vs throughput, and why percentiles matter' },
+        { part: 2, title: 'Benchmarking without fooling yourself' },
+        { part: 3, title: 'CPU profiling and flame graphs' },
+        { part: 4, title: 'The USE and RED methods', companions: ['observability-from-first-principles'] },
+        { part: 5, title: "Amdahl's law and Little's law" },
+      ],
+    },
+    {
+      name: 'The hardware',
+      summary: 'What the CPU and memory reward and punish.',
+      parts: [
+        { part: 6, title: 'How a CPU executes: pipelines and instruction-level parallelism' },
+        { part: 7, title: 'CPU caches and cache lines' },
+        { part: 8, title: 'Memory layout: arrays vs linked lists' },
+        { part: 9, title: 'Branch prediction' },
+        { part: 10, title: 'False sharing' },
+        { part: 11, title: 'SIMD and vectorization' },
+        { part: 12, title: 'NUMA and multi-socket memory' },
+        { part: 13, title: 'Storage: SSD vs HDD vs memory, IOPS and latency' },
+      ],
+    },
+    {
+      name: 'The software',
+      summary: 'Where languages, runtimes and compilers add or remove cost.',
+      parts: [
+        { part: 14, title: 'Integers and floating point, and their traps' },
+        { part: 15, title: 'What compiler optimization levels change' },
+        { part: 16, title: 'Garbage collection: pauses and tuning' },
+        { part: 17, title: 'The cost of memory allocation, and object pools' },
+        { part: 18, title: 'Interpreter vs JIT vs ahead-of-time compilation', companions: ['why-projects-rewrite-in-rust-explained'] },
+        { part: 19, title: 'System call costs and batching I/O' },
+        { part: 20, title: 'Catching performance regressions in CI' },
+      ],
+    },
+  ],
+};
+
+export const TESTING: Track = {
+  id: 'testing',
+  title: 'Testing and Software Design',
+  short: 'Testing & Design',
+  status: 'planned',
+  path: '/testing',
+  description:
+    'How to write tests that catch real bugs without slowing a team down, and how to shape code so it stays easy to change: test types and doubles, flaky tests, coupling, design patterns and safe refactoring.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'Testing',
+      summary: 'What to test, at which level, and how to keep tests trustworthy.',
+      parts: [
+        { part: 1, title: 'What a test buys you' },
+        { part: 2, title: 'Unit vs integration vs end-to-end tests' },
+        { part: 3, title: 'Writing a good unit test' },
+        { part: 4, title: 'Test doubles: mocks vs stubs vs fakes' },
+        { part: 5, title: 'Testing against a real database' },
+        { part: 6, title: 'Property-based testing' },
+        { part: 7, title: 'Flaky tests: causes and fixes' },
+        { part: 8, title: 'Code coverage vs mutation testing' },
+        { part: 9, title: 'Test-driven development in practice' },
+        { part: 10, title: 'Contract testing between services' },
+        { part: 11, title: 'Testing in production: canaries and feature flags' },
+      ],
+    },
+    {
+      name: 'Design',
+      summary: 'Keeping code easy to read, change and extend.',
+      parts: [
+        { part: 12, title: 'Coupling and cohesion' },
+        { part: 13, title: 'SOLID, with real examples' },
+        { part: 14, title: 'Composition vs inheritance' },
+        { part: 15, title: 'The design patterns worth knowing' },
+        { part: 16, title: 'Dependency injection' },
+        { part: 17, title: 'Error handling: exceptions vs result types' },
+        { part: 18, title: 'API design: naming, versioning and compatibility' },
+        { part: 19, title: 'Refactoring safely' },
+        { part: 20, title: 'Domain-driven design basics', companions: ['conways-law-vs-inverse-conway-maneuver-explained'] },
+        { part: 21, title: 'Technical debt: measuring it and paying it down' },
+        { part: 22, title: 'Code review that improves design' },
+      ],
+    },
+  ],
+};
+
+export const CONTAINERS: Track = {
+  id: 'containers',
+  title: 'Containers and Deployment',
+  short: 'Containers',
+  status: 'planned',
+  path: '/containers',
+  description:
+    'How code gets from a laptop to production: what a container really is, building small and safe images, CI/CD and release strategies, and the parts of Kubernetes an application developer has to understand.',
+  cadence: PLANNED_CADENCE,
+  howToRead: PLANNED_HOW_TO_READ,
+  phases: [
+    {
+      name: 'Containers',
+      summary: 'Packaging an application with everything it needs.',
+      parts: [
+        { part: 1, title: 'What a container is: namespaces and cgroups' },
+        { part: 2, title: 'Images and layers' },
+        { part: 3, title: 'Writing a good Dockerfile' },
+        { part: 4, title: 'Multi-stage builds and small images' },
+        { part: 5, title: 'Container networking' },
+        { part: 6, title: 'Volumes and persistent data' },
+        { part: 7, title: 'Container security: users, capabilities and scanning' },
+        { part: 8, title: 'Docker Compose for local development' },
+      ],
+    },
+    {
+      name: 'Delivery',
+      summary: 'From a merged change to running code, repeatably.',
+      parts: [
+        { part: 9, title: 'CI pipelines: build, test, publish' },
+        { part: 10, title: 'Image tags vs digests, and artifact registries' },
+        { part: 11, title: 'Deployment strategies: rolling vs blue-green vs canary' },
+        { part: 12, title: 'Configuration and secrets, the twelve-factor way' },
+        { part: 13, title: 'Infrastructure as code' },
+      ],
+    },
+    {
+      name: 'Kubernetes',
+      summary: 'The orchestration layer most containers end up on.',
+      parts: [
+        { part: 14, title: 'Kubernetes architecture', companions: ['control-plane-vs-data-plane-explained'] },
+        { part: 15, title: 'Pods, Deployments and Services' },
+        { part: 16, title: 'Liveness vs readiness vs startup probes' },
+        { part: 17, title: 'Resource requests, limits and OOM kills' },
+        { part: 18, title: 'Autoscaling: pods vs nodes' },
+        { part: 19, title: 'Ingress vs service mesh' },
+        { part: 20, title: 'Helm vs Kustomize' },
+        { part: 21, title: 'GitOps' },
+        { part: 22, title: 'Rollbacks and release safety' },
+        { part: 23, title: 'Serverless vs containers' },
+      ],
+    },
+  ],
+};
+
 export const TRACKS: Record<TrackId, Track> = {
   'system-design': SYSTEM_DESIGN,
   algorithms: ALGORITHMS,
+  databases: DATABASES,
+  networking: NETWORKING,
+  concurrency: CONCURRENCY,
+  security: SECURITY,
+  performance: PERFORMANCE,
+  testing: TESTING,
+  containers: CONTAINERS,
 };
 
-/** Display order on the /series hub. */
-export const TRACK_LIST: Track[] = [SYSTEM_DESIGN, ALGORITHMS];
+/** Display order everywhere series are listed. */
+export const TRACK_LIST: Track[] = [
+  SYSTEM_DESIGN,
+  ALGORITHMS,
+  DATABASES,
+  NETWORKING,
+  CONCURRENCY,
+  SECURITY,
+  PERFORMANCE,
+  TESTING,
+  CONTAINERS,
+];
+
+export const ACTIVE_TRACKS = TRACK_LIST.filter((t) => t.status === 'active');
+export const PLANNED_TRACKS = TRACK_LIST.filter((t) => t.status === 'planned');
 
 export function plannedParts(track: Track): TrackPart[] {
   return track.phases.flatMap((p) => p.parts);
