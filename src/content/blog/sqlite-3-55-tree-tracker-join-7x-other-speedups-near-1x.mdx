@@ -1,0 +1,179 @@
+---
+title: "SQLite 3.55.0 Benchmarked: One Join Got 7.4x Faster, the Rest Barely Moved"
+description: "Measured against 3.54.1, SQLite 3.55.0 ran a three-table join 7.4x faster. The other four speedups in its release notes gained 28% at most, one of them mostly in the plan label."
+takeaway: "On the same database file, a three-table join with mostly missing inner matches ran 7.4x faster in SQLite 3.55.0 than in 3.54.1. The partial covering index change cut 20% of bytecode steps but read the same 699 pages as before."
+pubDate: 2026-12-09
+tags: ['data', 'benchmark', 'deep-dive']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+SQLite 3.55.0 came out on December 7, and its release notes have a line that says "Various performance optimizations, including" followed by five items: the tree-tracker join optimization, partial indexes that can now be covering indexes, faster `LIKE`/`GLOB`, faster `PRAGMA integrity_check`, and faster `MATERIALIZED` CTEs.[^1] There are no numbers next to any of them.
+
+SQLite ships inside phones, browsers and a large share of desktop apps, so a line like that gets copied into a lot of upgrade notes. I wanted to know which of the five a normal application would actually notice. So I downloaded the official Windows command-line builds of 3.54.1 and 3.55.0, built one database file, and ran the same queries against identical copies of it.
+
+One item was a real step change. A three-table join went from 0.58 seconds to 0.078. The rest ranged from a 28% gain down to nothing I could measure, and the most interesting one turned out to change the query plan's wording more than the work the database does.
+
+## What a release note line hides
+
+A few terms first, since the rest of the post depends on them.
+
+SQLite compiles every SQL statement into a small bytecode program and runs it on a virtual machine. The CLI's `.stats on` command reports how many bytecode instructions ran (`VM-steps`) and how many database pages had to be fetched into SQLite's cache (`Page cache misses`). Those two counters are more stable than a stopwatch, so I report them next to the timings.
+
+An **index** is a sorted copy of some columns plus the row id. A **covering index** contains every column a query needs, so SQLite never has to look at the table itself. A **partial index** only holds rows that match its own `WHERE` clause. The textbook case is soft deletion: index only the rows `WHERE deleted_at IS NULL`, because the deleted ones are never queried.
+
+A **nested-loop join** runs one loop per table: for each row of the first table, scan the matching rows of the second, and for each of those, probe the third. SQLite's planner sometimes builds an **automatic index**, a temporary index that lives only for one statement, to make one of those inner probes cheap.
+
+## The setup
+
+All numbers come from one script, [sqlite355-bench.py](/files/sqlite355-bench.py), with its raw output in [sqlite355-bench-output.txt](/files/sqlite355-bench-output.txt).[^7] It builds a 386 MB database with 3.54.1, copies it twice, and checks that both versions return the same result for every query before timing anything. They did, for all eleven.
+
+Each query then ran seven times per version, each time in a fresh CLI process, with the version that goes first alternating every round. The figure reported is the median of the CLI's own `.timer` wall clock. The file stayed in the Windows file cache throughout, so these are warm-cache numbers on an AMD Ryzen 5 7430U laptop.
+
+Every workload was written to hit one of the five items. That is the point of the exercise, and also its main limit: a test built to trigger an optimization tells you how large the effect can be, not how often your own queries will see it.
+
+<Chart
+  type="bar"
+  horizontal
+  height={440}
+  caption="Median time in 3.54.1 divided by median time in 3.55.0, seven runs each, same database file. 1.0 means no change. Only the two three-table joins moved by more than 30%."
+  label="Horizontal bar chart of speedup by workload: three-table join with fixed order 7.42x, same join in planner order 5.66x, partial index with IS NULL 1.28x, partial index with not-equal 1.27x, LIKE with common first character 1.14x, GLOB with common first character 1.12x, integer-equality partial index control 1.11x, LIKE with rare first character 1.02x, materialized CTE per row 1.01x, partial index that reads the table 0.99x, integrity_check 0.99x"
+  labels={['3-table join, fixed order', '3-table join, planner order', 'Partial index, IS NULL', 'Partial index, <>', "LIKE '%/carts/%'", "GLOB '*/carts/*'", 'Partial index, int = control', "LIKE '%needle%'", 'Materialized CTE per row', 'Partial index, reads table', 'PRAGMA integrity_check']}
+  series={[
+    { name: 'Speedup (3.54.1 time / 3.55.0 time)', data: [7.42, 5.66, 1.28, 1.27, 1.14, 1.12, 1.11, 1.02, 1.01, 0.99, 0.99] },
+  ]}
+  xTitle="Speedup (x)"
+  valueLabels
+  format="plain"
+/>
+
+## The tree-tracker join: 7.4x, when inner matches are rare
+
+The release notes link this item to a single check-in, "Add the tree-tracker join optimization."[^2] The explanation is in a code comment in that change. When an inner loop finds no match, SQLite normally moves on to the next row of the loop just outside it. The new code checks which outer loops actually feed the inner loop's lookup key. If the closest one that does is further out, it jumps straight back to that one and skips the loops in between, which cannot change the outcome. The comment credits the paper "TreeTracker Join: Simple, Optimal, Fast" by Hu, Wang and Miranker (2025).[^2] I read the comment and the diff, not the paper.
+
+The comment also lists the conditions. There must be at least two outer loops, the lookup must be a pure equality, and the key must not involve a subquery. There is a second trick for automatic indexes. If the only loop feeding the key reads through an automatic index, the entry that just failed is deleted from that temporary index, so it is never tried again.
+
+My test shaped the data to match. Table `ja` has 2,000 rows, `jb` has 100,000 rows with 5,000 per value of `y`, and `jc` holds a match for only 200 of the 2,000 `ja` rows:
+
+```sql
+SELECT count(*) FROM ja CROSS JOIN jb CROSS JOIN jc
+WHERE jb.y = ja.y AND jc.k = ja.x;
+```
+
+`CROSS JOIN` forces SQLite to keep the tables in the written order. The key for `jc` depends on `ja` only, not on `jb`.
+
+<Mermaid
+  caption="Loop order ja, jb, jc. 3.54.1 probes jc once for every jb row, even after the first probe already missed. 3.55.0 goes back to the next ja row after one miss, because jb does not feed jc's key."
+  label="Flow diagram: for each ja row, loop over 5,000 matching jb rows and probe jc on k equals ja.x. On a miss, 3.54.1 continues with the next jb row; 3.55.0 jumps back to the next ja row."
+  code={`
+flowchart LR
+    A["Next ja row"] --> B["Next jb row with<br/>jb.y = ja.y<br/>5,000 per ja row"]
+    B --> C{"Probe jc<br/>jc.k = ja.x"}
+    C -- match --> D["Count row"] --> B
+    C -- "miss, 3.54.1" --> B
+    C -- "miss, 3.55.0" --> A
+`}
+/>
+
+That works out to 10 million `jc` probes in 3.54.1 (2,000 times 5,000). In 3.55.0, the 1,800 `ja` rows with no match each cost one probe, and only the 200 with matches walk all of `jb`, so the total is about 1 million. The bytecode counters agree with that estimate: 63.0 million VM steps fell to 9.0 million, and the median time went from 0.582 s to 0.078 s, a 7.42x speedup. Both versions returned 1,000,000.
+
+Then I removed `CROSS JOIN` and let the planner pick the order. It chose a different plan, scanning `jb` first and building an automatic index on `ja`. That is exactly the second case in the comment. The time still fell from 0.711 s to 0.126 s (5.66x), and VM steps from 63.8 million to 10.7 million.
+
+<Chart
+  type="bar"
+  height={320}
+  caption="Bytecode instructions executed for the three-table join, from the CLI's .stats output, one fresh run per version. Same result (1,000,000 rows) in all four cases."
+  label="Grouped bar chart of VM steps: fixed order 63.0 million in 3.54.1 and 9.0 million in 3.55.0; planner order 63.8 million in 3.54.1 and 10.7 million in 3.55.0"
+  labels={['Fixed order (CROSS JOIN)', 'Planner order']}
+  series={[
+    { name: '3.54.1', data: [63004912, 63804016] },
+    { name: '3.55.0', data: [9012212, 10721615] },
+  ]}
+  yTitle="VM steps"
+  format="compact"
+/>
+
+The size of this win depends almost entirely on the miss rate. In my data, 90% of outer rows have no partner in the third table. If every row had a partner, there would be nothing to skip. Where it should show up in practice is a join through a link table where most outer rows have no matching row in the last table, and that table is keyed only on the first one.
+
+## Partial covering index: the plan changed, the page reads did not
+
+This one looked like the headline at first. With a soft-delete index:
+
+```sql
+CREATE INDEX orders_live ON orders(customer, created) WHERE deleted_at IS NULL;
+
+SELECT sum(created) FROM orders
+WHERE customer BETWEEN 100 AND 1100 AND deleted_at IS NULL;
+```
+
+`EXPLAIN QUERY PLAN` in 3.54.1 says `USING INDEX orders_live`. In 3.55.0 it says `USING COVERING INDEX orders_live`. The same happened for a `status <> 'done'` partial index on a column with no declared type. The change behind it teaches the planner that a `WHERE` term repeated from the index's own `WHERE` clause is never evaluated when that index drives the loop, so its columns do not need to be in the index.[^3] The test added with it notes the case it targets: a column that "cannot be replaced by the constant" from the index condition. An integer `flag = 1` index already counted as covering in 3.54.1, and in my control query it still did.
+
+So 3.54.1 was reading the table for every one of the 190,000 matching rows, right? It was not. Both versions fetched exactly 699 pages. What 3.54.1 did was run one `DeferredSeek` instruction per row. The SQLite opcode documentation describes it plainly: "Nothing actually happens until the cursor is used to read a record. That way, if no reads occur, no unnecessary I/O happens."[^4] The term on `deleted_at` was already skipped, so the deferred seek was never acted on.
+
+<Mermaid
+  caption="Per matching index entry, for the soft-delete query. 3.54.1 already avoided the table read; the only difference is one bytecode instruction that set up a read that never happened."
+  label="Flow diagram: read the next orders_live index entry; in 3.54.1 run DeferredSeek, which positions nothing until a table column is read, then read customer and created from the index; in 3.55.0 read customer and created from the index directly; neither version opens a table page"
+  code={`
+flowchart LR
+    A["Next orders_live<br/>index entry"] --> B{"Version"}
+    B -- 3.54.1 --> C["DeferredSeek<br/>lazy, no read yet"]
+    C --> D["Read customer, created<br/>from the index"]
+    B -- 3.55.0 --> D
+    D --> E["sum()"]
+    E --> A
+`}
+/>
+
+The counters line up exactly. 3.54.1 ran 950,014 VM steps and 3.55.0 ran 760,013, a difference of 190,001, one per matching row. That is the whole 1.28x: 12.3 ms down to 9.6 ms. To show what a real table read costs, the control query asks for `sum(length(body))`, which only the table has. It fetched 190,774 pages in both versions and took about 0.86 s in each, 70 to 90 times longer than the index-only query.
+
+<Chart
+  type="bar"
+  logY
+  height={320}
+  caption="Pages fetched into SQLite's cache (Page cache misses in .stats), fresh process, log scale. The covering-index change leaves the first group identical. Reading a column that only the table holds costs 273 times as many pages in either version."
+  label="Grouped bar chart, log scale, of page cache misses: index columns only, 699 in 3.54.1 and 699 in 3.55.0; query that needs the body column, 190,774 in both versions"
+  labels={['sum(created): index columns only', 'sum(length(body)): needs the table']}
+  series={[
+    { name: '3.54.1', data: [699, 190774] },
+    { name: '3.55.0', data: [699, 190774] },
+  ]}
+  yTitle="Pages fetched (log scale)"
+  format="plain"
+/>
+
+There is one way this could matter more than my numbers show, and I did not test it. "Covering" also feeds the planner's cost estimate, so on a table with several candidate indexes, 3.55.0 might now pick the partial index where 3.54.1 picked another. A plan switch like that can be a large change in either direction.
+
+## LIKE, GLOB, integrity_check and CTEs: within a few percent
+
+The `LIKE`/`GLOB` change is eleven lines.[^5] After a `%`, the matcher searches for the next literal character and recursively tries to match the rest of the pattern from there. Now, if the pattern character after that one is also plain ASCII, it checks the next input character inline first and skips the recursive call when it cannot match. That helps when the first character after `%` is common in your data. My `path` column looks like `/api/v1/orders/123/detail`, so `LIKE '%/carts/%'` finds a `/` five times per row. It ran 14% faster, and `GLOB '*/carts/*'` 12% faster. `LIKE '%needle%'` starts with a letter that is rare in these strings, and it improved by 2%, which is within run-to-run spread. The VM step counts were identical, as expected, since the work moved inside a single function call.
+
+`PRAGMA integrity_check` walks every page and checks every index entry against the table. The change drops a per-index entry counter it no longer used.[^6] On my file that removed 100,196 of 41.15 million VM steps (0.24%), and the median time was 8.88 s before and 8.93 s after, which is noise.
+
+The `MATERIALIZED` CTE change makes a reused CTE skip its setup instructions after the first pass. I read the CTE from a correlated subquery, so that it is reopened once for each of 10,000 outer rows. The counters show the change working precisely: 9,999 fewer VM steps, one per pass after the first. The time moved 1%. The setup it removes is cheap.[^6]
+
+## What this does not show
+
+- **Only Windows x64 CLI builds.** These are the precompiled `sqlite-tools` binaries from sqlite.org. Your language binding may be built with different options. Python's `sqlite3` module, for instance, runs whichever SQLite library it was built or bundled with, which will not be 3.55.0 for a while.
+- **Warm cache only.** Every number is with the file already in the OS cache. On a cold disk the table read in the control query would cost far more, but that query did not change between versions.
+- **Synthetic data, built to trigger each item.** The 7.4x depends on a 90% miss rate that I chose.
+- **Not tested:** the R-Tree change, which the release notes say "might cause a very small performance drop in some applications,"[^1] and whether the new covering flag changes index choice on tables with competing indexes.
+
+## Takeaways
+
+- The tree-tracker join is the one change in 3.55.0 that can change a query's run time by a multiple. Look for joins of three or more tables where the innermost lookup depends on an outer table and usually finds nothing.
+- `USING INDEX` turning into `USING COVERING INDEX` in a plan is not proof the old plan read the table. Run `.stats on` and compare `Page cache misses` before treating a plan label as a speedup.
+- The `LIKE`/`GLOB` gain depends on your data: 12 to 14% when the first literal after `%` is a common character, about nothing when it is rare.
+- `integrity_check` and materialized CTEs did less work by exactly the amounts the diffs suggest, and neither difference showed up on the clock.
+- If you upgrade for speed, time your own slowest join, not a microbenchmark of `LIKE`.
+
+## References
+
+[^1]: SQLite, [Release 3.55.0 On 2026-12-07](https://sqlite.org/releaselog/3_55_0.html), for the list of five performance optimizations, the R-Tree note, and the source ID `c63252be05`. 3.54.1 is dated 2026-10-16 in [its release notes](https://sqlite.org/releaselog/3_54_1.html).
+[^2]: SQLite check-in e24a8fe986, "Add the tree-tracker join optimization", 2026-10-09, linked from the release notes at [sqlite.org/src/info/e24a8fe9867370bf](https://sqlite.org/src/info/e24a8fe9867370bf). I read the diff on the GitHub mirror, [commit fc96a3c](https://github.com/sqlite/sqlite/commit/fc96a3c4530bbc66274133d3727a556821dddce6), including the comment that describes the skip, its conditions, the automatic-index deletion and the paper it cites.
+[^3]: SQLite, "Improvements to the detection of partial indexes working as covering indexes", 2026-10-30, [GitHub mirror commit c335152](https://github.com/sqlite/sqlite/commit/c3351529909a3ad7135b8635fe824977ff5c30bc), for `whereTermImpliedByPartialIndex()` and the new `index6-20` tests.
+[^4]: SQLite, [The SQLite Bytecode Engine: DeferredSeek](https://sqlite.org/opcode.html#DeferredSeek).
+[^5]: SQLite, "Avoid unnecessary recursive calls in LIKE and GLOB matching by checking the next ASCII literal before recursing", 2026-10-15, [GitHub mirror commit f8a62a5](https://github.com/sqlite/sqlite/commit/f8a62a56e143477b5b6f56cb2e51d1e0a16b4bba).
+[^6]: SQLite, "Avoid repeated setup when reusing a materialized CTE", 2026-10-22, [GitHub mirror commit fd8be0c](https://github.com/sqlite/sqlite/commit/fd8be0ca941a367e57191f48323099f7b9996ead), and "Performance improvements in PRAGMA integrity_check and in materialized CTEs", [commit 31ebfdf](https://github.com/sqlite/sqlite/commit/31ebfdf4a1483218a7e17499957eca4caabce915).
+[^7]: Measurement script: [sqlite355-bench.py](/files/sqlite355-bench.py), output: [sqlite355-bench-output.txt](/files/sqlite355-bench-output.txt). Python 3.12.10 driving the official `sqlite3.exe` from `sqlite-tools-win-x64-3540100.zip` and `sqlite-tools-win-x64-3550000.zip` (sqlite.org), Windows 11 Pro, AMD Ryzen 5 7430U, 385,540,096-byte database built by 3.54.1 and copied once per version, warm file cache, 7 alternating runs per query and version, median of `.timer` real time, plus one `.stats on` run per query and version. Measured 2026-12-09.
