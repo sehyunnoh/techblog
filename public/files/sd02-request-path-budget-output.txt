@@ -1,0 +1,35 @@
+node v26.13.1, AMD Ryzen 5 7430U with Radeon Graphics         , win32 10.0.26300
+leaf: 2-5 ms normally, 100 ms with p=0.01; chain hop fails with p=0.01
+started 2026-12-10T11:42:57.240Z
+
+A. Fan-out: user request waits for all N leaf calls
+N    requests  p50 ms  p99 ms  p99.9 ms  >80ms measured  >80ms predicted (1-0.99^N)
+1    2000        16.0   106.4     113.1            1.4%             1.0%
+2    2000        16.1   112.2     116.1            2.7%             2.0%
+5    2000        16.1   113.0     115.1            4.5%             4.9%
+10   2000        16.2   113.2     116.0            9.8%             9.6%
+20   2000        16.4   114.5     120.3           17.3%            18.2%
+50   2000        18.9   116.9     144.0           40.2%            39.5%
+100  2000       107.5   123.2     156.9           62.5%            63.4%
+
+B. Hedged requests at N = 100 (send a copy after the hedge delay)
+hedge   p50 ms  p95 ms  p99 ms  p99.9 ms  >80ms   extra leaf calls
+none     107.9   118.7   126.4     142.6   64.4%    0.00%
+40 ms     55.2    68.5    85.5     121.5    1.5%    1.10%
+60 ms     76.5    91.2   102.3     116.2   33.5%    1.00%
+
+C. Serial chain: D services in a row, each fails 1 in 100 calls
+D   retries  requests  success measured  success predicted
+1   0        20000               99.09%             99.00%
+2   0        20000               97.95%             98.01%
+4   0        20000               95.95%             96.06%
+8   0        20000               92.32%             92.27%
+16  0        20000               85.05%             85.15%
+1   1        20000               99.98%             99.99%
+2   1        20000               99.99%             99.98%
+4   1        20000               99.95%             99.96%
+8   1        20000               99.96%             99.92%
+16  1        20000               99.84%             99.84%
+
+refused connects retried during the measured runs: 0
+finished 2026-12-10T11:47:58.432Z

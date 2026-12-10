@@ -1,0 +1,232 @@
+---
+title: 'Functional vs Non-Functional Requirements: From Numbers to a First Design'
+seoTitle: 'Functional vs Non-Functional Requirements'
+description: 'Turn a vague brief into numbers, then into a first design, and see what each box on a request path costs, with fan-out and dependency failures measured.'
+pubDate: 2026-12-10
+updatedDate: 2026-12-10
+tags: ['architecture', 'backend', 'tutorial']
+track: 'system-design'
+part: 2
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+"Design a pastebin" sounds like a complete brief. It isn't. Two people can hear it and build systems that differ by a factor of a thousand in cost, because one pictured a weekend project and the other pictured a service that must never lose a paste and must answer anywhere in the world in under a fifth of a second. Neither is wrong. They just answered different questions, and nobody asked the questions out loud.
+
+This part of the [System Design series](/system-design/) is about asking them. [Part 1](/system-design/01-back-of-the-envelope-estimation/) showed how to size a problem with rough arithmetic. Here the arithmetic gets a target: a list of requirements, written as numbers, that decides what the first design may and may not look like. I also measured the two effects that surprise people most once boxes start appearing on a diagram: calls in a row multiply their failure rates, and calls in parallel make the slow tail common.
+
+## Two kinds of requirement
+
+**Functional requirements** say what the system does: the features a user can name. For a pastebin they might be:
+
+- Create a paste from some text and get back a short link.
+- Open the link and read the text.
+- Pick an expiry (one hour, one day, one week, never) after which the paste disappears.
+
+**Non-functional requirements** say how well it has to do those things. They are the ones that shape the architecture, and they are the ones a vague brief leaves out. The usual list:
+
+| Requirement | The question | How to write it as a number |
+|---|---|---|
+| Scale | How much traffic, how much data? | Requests per second at peak, bytes stored after N years |
+| Latency | How fast must one request be? | A percentile: "p99 read under 200 ms at the server" |
+| Availability | How often may it be down? | A fraction of requests or minutes: "99.9% of reads succeed each month" |
+| Durability | May data ever be lost once accepted? | "An acknowledged paste survives the loss of any one machine" |
+| Consistency | Must every reader see the newest write at once? | "A paste is readable by its creator immediately after creation" |
+
+Two words in that table need a definition. A **percentile** describes the slow end of the latency distribution: "p99 is 200 ms" means 99 of every 100 requests finish within 200 ms. Averages hide exactly the requests people complain about. Google's SRE book puts it plainly: "a high-order percentile, such as the 99th or 99.9th, shows you a plausible worst-case value," while "a simple average can obscure these tail latencies."[^1]
+
+**Availability** is usually written in "nines." 99.9% (three nines) allows 43.8 minutes of failure in an average 30.4-day month; 99.99% allows 4.4 minutes. The target you publish internally is a **service level objective**, or SLO. The [SLI vs SLO vs SLA guide](/guides/sli-slo-sla-explained/) covers how an SLO is measured and how it differs from a contractual SLA. What matters for design is the price. The same SRE book chapter warns that "an incremental improvement in reliability may cost 100x more than the previous increment," and notes that "a user on a 99% reliable smartphone cannot tell the difference between 99.99% and 99.999% service reliability."[^2] Every extra nine has to be paid for in boxes, so it should be asked for on purpose.
+
+## The pastebin, written down as numbers
+
+Here is the brief turned into a list someone can argue with. The numbers are assumptions, as in part 1, and the point is that they are visible.
+
+- **Scale.** 1 million new pastes a day, 10 reads per paste. Using part 1's shortcut (a day is about 10<sup>5</sup> seconds), that is about 12 writes and 116 reads a second on average, and with a 2.5x peak factor for a mostly regional audience, about 30 writes and 290 reads a second at peak.
+- **Storage.** An average paste of 10 KB, kept for a year: 1 million × 10 KB × 365 ≈ 3.65 TB of text, plus metadata. Three copies make it about 11 TB.
+- **Latency.** p99 under 200 ms for reads, measured at the server. Writes may be slower, p99 under 500 ms.
+- **Availability.** 99.9% of reads succeed each month. Writes get the same target, but a failed write is less bad, because the user still has the text and can retry.
+- **Durability.** Once the user sees a link, the paste survives the loss of any one machine or disk.
+- **Consistency.** The creator can read their own paste immediately. Other readers may see it a second later.
+
+The functional requirements become an API of two calls: `POST /pastes` with the text and the expiry, returning a short code, and `GET /p/{code}` returning the text. The [REST vs GraphQL vs gRPC vs OData comparison](/guides/rest-graphql-grpc-odata-compared/) explains why reads fetched by URL, which anything in between can cache, are where plain REST is strongest.
+
+The numbers already rule things out. 290 reads a second is small; one ordinary server can serve that from memory. But the durability line forbids keeping the only copy on one disk, and the availability line forbids a design where restarting one process takes the service down. The hard part of this design is not throughput at all.
+
+## Three versions of a first design
+
+### v1: one server
+
+<Mermaid
+  caption="Version 1: everything on one machine. Simple, cheap, and one failure away from being down."
+  label="Flowchart. A user sends requests to a web app. The web app, a PostgreSQL database and the local disk holding paste text all sit inside one server."
+  code={`
+flowchart LR
+  U["User"] --> APP
+  subgraph S["One server"]
+    APP["Web app"] --> DB[("PostgreSQL<br/>short code, expiry")]
+    APP --> FS[("Local disk<br/>paste text")]
+  end
+`}
+/>
+
+It handles the traffic easily, and it should be built first if this is a side project. Checked against the list, it fails two lines. Any reboot, deploy or crash is an outage, so 43.8 minutes a month disappears quickly. A single dead disk loses every paste, which breaks the durability line outright.
+
+### v2: no single point of failure
+
+<Mermaid
+  caption="Version 2: two stateless app servers behind a load balancer, the database with a standby copy, and paste text in replicated object storage. Every read now crosses four components in a row."
+  label="Flowchart. User to load balancer. Load balancer to app server A and app server B. Both app servers talk to a PostgreSQL primary, which replicates to a standby, and to an object store that keeps three copies of each paste body."
+  code={`
+flowchart LR
+  U["User"] --> LB["Load balancer"]
+  LB --> A1["App server A"]
+  LB --> A2["App server B"]
+  A1 --> DB[("PostgreSQL primary<br/>short code, expiry, size")]
+  A2 --> DB
+  DB -. "replication" .-> SB[("Standby")]
+  A1 --> OS[("Object storage<br/>paste text, 3 copies")]
+  A2 --> OS
+`}
+/>
+
+The app servers hold no data of their own (they are **stateless**), so either can serve any request and one can be restarted while the other works. The database keeps a standby copy that can take over (part 7 covers replication properly). Paste text, the bulk of the 11 TB, moves to object storage, a service built to keep several copies of every file. Each line of the requirement list now has an answer.
+
+It also has a problem the diagram makes easy to miss. A read now passes through the load balancer, an app server, the database and object storage, one after another. Each is a **critical dependency**: if it fails, the read fails. Suppose each is 99.95% available, which sounds comfortably better than the 99.9% target. The read path's availability is the product, 0.9995<sup>4</sup> ≈ 99.80%. That is about 88 minutes of failure a month against a budget of 44. The design satisfies every line individually and still misses the target.
+
+### v3: shorten the read path
+
+<Mermaid
+  caption="Version 3: popular pastes are answered from a cache or CDN without touching the database or object storage, and expiry runs in a background job instead of on the request path."
+  label="Flowchart. User to CDN. On a hit the CDN answers directly. On a miss it goes to the load balancer and app servers, which check a cache before the database and object storage. A separate expiry worker deletes old pastes on a schedule, off the request path."
+  code={`
+flowchart LR
+  U["User"] --> CDN["CDN / edge cache"]
+  CDN -- "miss" --> LB["Load balancer"]
+  LB --> APP["App servers (2+)"]
+  APP --> C[("Cache<br/>recent pastes")]
+  APP -- "cache miss" --> DB[("PostgreSQL<br/>primary + standby")]
+  APP -- "cache miss" --> OS[("Object storage")]
+  W["Expiry worker<br/>runs every minute"] -.-> DB
+  W -.-> OS
+`}
+/>
+
+v3 adds boxes, but none of them to the path most reads take. A paste never changes once written, so a cached copy is never stale; it only has to stop being served when the paste expires. Most reads end at the CDN or the cache, and only a miss walks the full v2 chain. Deleting expired pastes moves to a background worker: a read just compares the expiry time it already has, and the worker can fall an hour behind without any reader noticing. Parts 4 and 5 cover caches and CDNs properly.
+
+That is the main lesson of this part. A design gets more reliable by taking things off the critical path, not by adding boxes and hoping each one is good enough.
+
+## What each box costs, measured
+
+The two effects behind v2's problem are easy to state and easy to underestimate, so I measured both with a small Node script on my laptop.[^3] One HTTP server on localhost played every downstream service. A normal call to it took about 16 ms, but 1 call in 100, chosen at random, took 100 ms. A second server played a chain of services in which each hop failed 1 call in 100.
+
+### Calls in a row: failure rates add up
+
+For a chain of D services where each fails with probability p, a request succeeds only if every hop succeeds, so the success rate is (1 − p)<sup>D</sup>. I sent 20,000 requests down chains of 1 to 16 services.
+
+<Chart
+  type="line"
+  format="percent"
+  caption="Share of requests that failed when passing through D services in a row, each failing 1 call in 100. Measured on 20,000 requests per point; the dashed line is 1 − 0.99^D. One retry per hop brings 16 hops down to 0.16%."
+  label="Line chart of failure rate against chain length. Measured without retries: 0.91% at 1 hop, 2.05% at 2, 4.05% at 4, 7.68% at 8 and 14.95% at 16. Predicted: 1.0%, 1.99%, 3.94%, 7.73% and 14.85%. With one retry per hop: 0.02%, 0.01%, 0.05%, 0.04% and 0.16%."
+  labels={['1', '2', '4', '8', '16']}
+  series={[
+    { name: 'Measured, no retry', data: [0.91, 2.05, 4.05, 7.68, 14.95] },
+    { name: 'Predicted, 1 − 0.99^D', data: [1.0, 1.99, 3.94, 7.73, 14.85], dashed: true },
+    { name: 'Measured, one retry per hop', data: [0.02, 0.01, 0.05, 0.04, 0.16] },
+  ]}
+  xTitle="services in a row (D)"
+  yTitle="requests failed"
+/>
+
+Measured and predicted agree to within about a tenth of a percentage point at every length. Sixteen hops at 99% each deliver 85%. One retry per hop rescued almost everything, because these failures were independent coin flips: two in a row at 1% happen 1 time in 10,000. Real failures are rarely that polite. When a database is down the retry fails too, and every caller retrying at once adds load to something already struggling, which is what part 11 is about.
+
+### Calls in parallel: the slow tail becomes the common case
+
+The other shape is **fan-out**: one request that calls N services at the same time and waits for all of them. A page that shows a paste with its author, view count and related pastes is one, and a [Backend for Frontend](/guides/backend-for-frontend-bff-explained/) that gathers data for a screen is often one by design. The request is as slow as the slowest call, so if each call is slow with probability p, the chance that at least one of N is slow is 1 − (1 − p)<sup>N</sup>.
+
+Jeffrey Dean and Luiz André Barroso used this arithmetic in *The Tail at Scale*: for servers that are slow 1% of the time, "if a user request must collect responses from 100 such servers in parallel, then 63% of user requests will take more than one second."[^4] I checked the same curve with real calls, 2,000 user requests for each value of N, counting a request as slow if it took more than 80 ms.
+
+<Chart
+  type="line"
+  format="percent"
+  caption="Share of user requests slower than 80 ms when each waits for N parallel calls and each call is slow 1 time in 100. Measured on 2,000 requests per point; the dashed line is 1 − 0.99^N. At N = 100 the measured share is 62.5% against 63.4% predicted."
+  label="Line chart against fan-out N. Measured: 1.4% at N=1, 2.7% at 2, 4.5% at 5, 9.8% at 10, 17.3% at 20, 40.2% at 50 and 62.5% at 100. Predicted: 1.0%, 2.0%, 4.9%, 9.6%, 18.2%, 39.5% and 63.4%."
+  labels={['1', '2', '5', '10', '20', '50', '100']}
+  series={[
+    { name: 'Measured', data: [1.4, 2.7, 4.5, 9.8, 17.3, 40.2, 62.5] },
+    { name: 'Predicted, 1 − 0.99^N', data: [1.0, 2.0, 4.9, 9.6, 18.2, 39.5, 63.4], dashed: true },
+  ]}
+  xTitle="parallel calls per user request (N)"
+  yTitle="requests slower than 80 ms"
+/>
+
+The median tells the same story: 16.4 ms at N = 20, about one call's worth, and 107.5 ms at N = 100. A 1-in-100 problem in each service became the experience of most users, while no single service looked unhealthy.
+
+Dean and Barroso report the same effect from a real Google service: the 99th-percentile latency for one random request to finish was 10 ms, but for all requests of a fan-out to finish it was 140 ms, and waiting for the slowest 5% of the calls accounted for half of that.[^4]
+
+### One fix: hedged requests
+
+The paper's remedy for this is the **hedged request**: if a call has not answered after a short delay, send a copy to another replica and use whichever answer arrives first. Its authors suggest waiting until the 95th-percentile expected latency, which "limits the additional load to approximately 5%," and report a benchmark where hedging after 10 ms cut the 99.9th-percentile latency of a 1,000-key read "from 1,800ms to 74ms while sending just 2% more requests."[^4] I added hedging to the N = 100 case.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Latency of a user request with 100 parallel calls, with no hedging and with a hedge sent after 40 ms or 60 ms. Hedging at 40 ms cut the median from 108 ms to 55 ms for 1.1% more calls."
+  label="Grouped bar chart of user request latency in milliseconds. No hedge: p50 107.9, p95 118.7, p99 126.4. Hedge at 40 ms: p50 55.2, p95 68.5, p99 85.5. Hedge at 60 ms: p50 76.5, p95 91.2, p99 102.3."
+  labels={['p50', 'p95', 'p99']}
+  series={[
+    { name: 'No hedge', data: [107.9, 118.7, 126.4] },
+    { name: 'Hedge at 40 ms', data: [55.2, 68.5, 85.5] },
+    { name: 'Hedge at 60 ms', data: [76.5, 91.2, 102.3] },
+  ]}
+  yTitle="milliseconds"
+  valueLabels
+/>
+
+The share of requests slower than 80 ms fell from 64.4% to 1.5% with the 40 ms hedge, for 1.10% extra calls. The 60 ms hedge cost about the same 1% of extra calls and was slower at every percentile, because it waited longer before sending them. The delay should sit just above where normal calls finish, which is why the paper ties it to a measured percentile.
+
+## Trade-offs and failure modes
+
+- **A stricter SLO buys boxes, not just effort.** Going from v1 to v2 turns one machine into five plus a storage service, and v3 adds two more systems to run. The SRE book's advice for choosing a target is "Don't pick a target based on current performance," because doing so "may lock you into supporting a system that requires heroic efforts to meet its targets."[^5] Choose the number the users need, then build to it.
+- **Retries and hedges are extra load.** One retry per hop fixed the chain in my test because failures were random. During a real outage, three layers that each try three times turn one user request into 27 calls at the bottom. Hedging is safe only for requests that can be sent twice without harm, which reads usually are and payments are not (part 11 again).
+- **"Independent" dependencies may share a failure.** The multiplication assumes independent failures. Two app servers in one rack, or two services backed by the same storage system, fail together, and the redundancy on the diagram does nothing.
+- **Caches make availability uneven.** v3 is more available for popular pastes than for old ones, so the miss path still has to meet the target on its own.
+- **Hidden dependencies.** The dependencies that hurt most are the ones nobody drew, such as the configuration store, the authentication service, or the tool you use to tell users about an outage.
+
+## A real failure: the dependency nobody had drawn
+
+On February 28, 2017, Amazon S3 in the US-EAST-1 region stopped serving requests for several hours. According to AWS's post-event summary, at 9:37 AM PST a member of the S3 team ran a playbook command meant to remove a few servers from a billing subsystem, and "one of the inputs to the command was entered incorrectly and a larger set of servers was removed than intended."[^6] The removed servers supported S3's index subsystem, which tracks where every object lives, and its placement subsystem, which allocates new storage. Both needed a full restart, and S3 could not serve requests until they came back: the index subsystem began serving GET, LIST and DELETE requests again by 12:26 PM PST, and placement finished recovering at 1:54 PM.
+
+S3 was a critical dependency for much more than S3. The summary lists the S3 console, new EC2 instance launches, EBS volumes that needed data from an S3 snapshot, and AWS Lambda as affected while S3's APIs were down. The part most often quoted is that AWS could not update its own status page: the Service Health Dashboard's administration console depended on S3, so until 11:37 AM PST AWS posted updates through Twitter and banner text instead.[^6]
+
+The fixes AWS described map onto this part's lesson. The tool now removes capacity more slowly and refuses to go below a subsystem's minimum. The index subsystem was to be split into smaller partitions AWS calls cells, so one failure affects less and recovers faster. And the dashboard's administration console was changed to run across multiple regions, taking one region's S3 off the critical path of reporting a problem in that region.[^6]
+
+## Try it yourself
+
+1. A checkout request calls five services in a row, each 99.95% available. What is the best availability the checkout can offer, and how many minutes a month is that?
+2. A page fans out to 30 backend calls, each with a p99 of 300 ms. Roughly what share of page loads waits at least 300 ms for its slowest call? What would you change first?
+3. In my hedging test, why was a 60 ms hedge worse than a 40 ms one even though it sent the same number of extra calls?
+4. The pastebin's write path has no cache in front of it. Which requirement line decides whether a write may return before the paste is copied to a second machine?
+5. Download the [script](/files/sd02-request-path-budget.mjs), change `SLOW_P` to 0.001 and rerun it. At what fan-out does a tenth of user requests become slow?
+
+## Takeaways
+
+- Functional requirements say what the system does; non-functional ones (scale, latency percentiles, availability, durability, consistency) decide its shape. Write each as a number.
+- Components called in a row multiply: four dependencies at 99.95% give about 99.80%, which misses a 99.9% target. I measured 85% success through 16 hops at 99%.
+- Components called in parallel multiply the tail: with 100 calls each slow 1% of the time, I measured 62.5% of requests slow, against 63.4% predicted.
+- The better first design usually shortens the critical path (caching, background jobs) instead of adding more boxes to it. Hedged requests, sent just above normal latency, cut the median from 108 ms to 55 ms for 1.1% more calls in my test.
+
+## How I measured this
+
+Everything is in one script, [sd02-request-path-budget.mjs](/files/sd02-request-path-budget.mjs), with its [full output](/files/sd02-request-path-budget-output.txt). It needs only Node, stays on localhost and takes about five minutes. Slow calls and failures are injected with a seeded random number generator, so this simulates an unreliable service rather than measuring a real one. What is measured is how those injected events combine across real HTTP calls.
+
+Three limits matter. Windows rounds Node's short timers up to about 15.6 ms, so a normal call that asked for 2 to 5 ms measured about 16 ms; the 80 ms cut-off still separates normal calls from slow ones. Every server ran in one process on one laptop (AMD Ryzen 5 7430U, Windows 11, Node 26.13.1), so there was no real network in between. And in the chain test, a failure from further down comes back with a status code callers don't retry, so one retry covers one hop's own failure rather than re-running the whole chain.
+
+[^1]: Google, *Site Reliability Engineering*, chapter 4, [Service Level Objectives](https://sre.google/sre-book/service-level-objectives/), section "Aggregation," read December 10, 2026.
+[^2]: Google, *Site Reliability Engineering*, chapter 3, [Embracing Risk](https://sre.google/sre-book/embracing-risk/), introduction and section "Managing Risk," read December 10, 2026.
+[^3]: Measured December 10, 2026 with [sd02-request-path-budget.mjs](/files/sd02-request-path-budget.mjs). Fan-out: 2,000 user requests per value of N, four in flight at a time. Chain: 20,000 requests per length. Output in [sd02-request-path-budget-output.txt](/files/sd02-request-path-budget-output.txt).
+[^4]: Jeffrey Dean and Luiz André Barroso, [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/), *Communications of the ACM* 56(2), February 2013, pp. 74 to 80, sections "Component-Level Variability Amplified by Scale" and "Within Request Short-Term Adaptations," read December 10, 2026.
+[^5]: Google, *Site Reliability Engineering*, chapter 4, [Service Level Objectives](https://sre.google/sre-book/service-level-objectives/), section "Choosing Targets," read December 10, 2026.
+[^6]: Amazon Web Services, [Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region](https://aws.amazon.com/message/41926/), read December 10, 2026.
