@@ -65,9 +65,9 @@ export const SYSTEM_DESIGN: Track = {
   status: 'active',
   path: '/system-design',
   description:
-    'A weekly series on how large systems are put together, one building block at a time, each part with a measurement you can rerun and a real failure to learn from.',
-  seoDescription: 'A weekly series on how large systems are built, one block at a time, each part with a measurement you can rerun and a real failure to learn from.',
-  cadence: 'A new part every Sunday.',
+    'A twice-weekly series on how large systems are put together, one building block at a time, each part with a measurement you can rerun and a real failure to learn from.',
+  seoDescription: 'A twice-weekly series on how large systems are built, one block at a time, each part with a measurement you can rerun and a real failure to learn from.',
+  cadence: 'New parts every Sunday and Thursday.',
   howToRead: 'Read it in order the first time: later parts use the vocabulary and the numbers from earlier ones.',
   phases: [
     {
@@ -154,9 +154,9 @@ export const ALGORITHMS: Track = {
   status: 'active',
   path: '/algorithms',
   description:
-    'A weekly series on the problem-solving techniques that come up again and again, each part with one worked problem in Python, the mistakes people make with it, and more problems to practise on.',
-  seoDescription: 'Weekly algorithms series in Python: each part explains one problem-solving technique, works a real problem with timed code and links practice problems.',
-  cadence: 'A new part every Wednesday.',
+    'A series on the problem-solving techniques that come up again and again, three parts a week, each part with one worked problem in Python, the mistakes people make with it, and more problems to practise on.',
+  seoDescription: 'Algorithms in Python, three parts a week: each explains one problem-solving technique, works a real problem with timed code and links practice problems.',
+  cadence: 'New parts every Monday, Wednesday and Friday.',
   howToRead:
     'Parts are grouped by the kind of problem a technique solves. Each one names the earlier parts it builds on, so you can also jump straight to the technique you need.',
   phases: [

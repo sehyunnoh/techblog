@@ -3,7 +3,7 @@ import { TRACK_LIST, plannedParts, type Track } from '../../../data/tracks';
 import { renderOgImage } from '../../../utils/og-image';
 
 // One link-preview card per series hub. It names the whole plan rather than
-// the published count, so the card stays true between weekly parts.
+// the published count, so the card stays true between parts.
 export const getStaticPaths: GetStaticPaths = () =>
   TRACK_LIST.map((track) => ({ params: { track: track.id }, props: { track } }));
 

@@ -20,7 +20,7 @@ const guides = standaloneGuides(await getPublishedGuides());
   <p class="page-count">{guides.length} {guides.length === 1 ? 'guide' : 'guides'}</p>
   <p class="page-sub">
     Not news-driven like Posts: these get revised in place as the thing they explain changes.
-    Weekly numbered series have their own pages:{' '}
+    Numbered series have their own pages:{' '}
     {ACTIVE_TRACKS.map((t, i) => (
       <>
         {i > 0 && ' · '}
