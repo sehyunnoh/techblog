@@ -1,0 +1,119 @@
+== Documents: 221 (first 1999-Sep last 2026-Dec)
+   Odd document ids (not YYYY-Mon): ['2017-May-B', '2018-FEB', 'Dec-2026']
+   Dec-2026 document: 5 entries, released 2026-12-03
+
+== Top 6 months by ms_now
+   2026-Oct  1475
+   2026-Dec  1329
+   2026-Nov  1115
+   2026-Sep  998
+   2026-Jul  663
+   2026-Aug  457
+
+== Top 6 months by ms_day
+   2026-Oct  1416
+   2026-Dec  1329
+   2026-Nov  1095
+   2026-Sep  972
+   2026-Jul  622
+   2026-Aug  422
+
+== Top 6 months by all
+   2026-Oct  4081
+   2026-Sep  3495
+   2026-Nov  3213
+   2026-Dec  2382
+   2026-Jul  2237
+   2026-Aug  1960
+
+== Largest month before 2020, upper bound (every CVE- entry)
+   2017-Mar  157
+
+== Microsoft-CNA CVEs per year (ms_now), 2020 to 2026
+   2020  1217
+   2021  878
+   2022  960
+   2023  965
+   2024  1097
+   2025  1243
+   2026  6882
+
+== Monthly series 2025-01 to 2026-12: id, ms_day, ms_now, all
+   2025-Jan  159  165  373
+   2025-Feb  63  66  334
+   2025-Mar  58  65  227
+   2025-Apr  124  132  381
+   2025-May  78  80  365
+   2025-Jun  67  72  240
+   2025-Jul  130  137  547
+   2025-Aug  111  116  302
+   2025-Sep  86  94  407
+   2025-Oct  175  180  439
+   2025-Nov  63  71  200
+   2025-Dec  58  65  367
+   2026-Jan  112  124  386
+   2026-Feb  58  61  241
+   2026-Mar  83  97  570
+   2026-Apr  172  181  851
+   2026-May  137  162  1232
+   2026-Jun  207  220  1448
+   2026-Jul  622  663  2237
+   2026-Aug  422  457  1960
+   2026-Sep  972  998  3495
+   2026-Oct  1416  1475  4081
+   2026-Nov  1095  1115  3213
+   2026-Dec  1329  1329  2382
+
+== 2025-Dec: 367 entries
+   by CNA: [('Linux', 214), ('Microsoft', 65), ('GitHub_M', 22), ('Chrome', 18), ('apache', 6), ('mitre', 5), ('zdi', 4), ('redhat', 4)]
+   Microsoft-CNA severity: {'Low': 2, 'Important': 55, 'Critical': 8}
+   Microsoft-CNA top product tags: [('Microsoft Office Excel', 6), ('Windows Projected File System', 4), ('Windows Cloud Files Mini Filter Driver', 3), ('Windows Routing and Remote Access Service (RRAS)', 3), ('Windows DirectX', 3), ('Windows Shell', 3), ('Microsoft Office Word', 3), ('Microsoft Brokering File System', 2), ('Windows Remote Access Connection Manager', 2), ('Microsoft Exchange Server', 2), ('Windows Storage VSP Driver', 2), ('Microsoft Office', 2)]
+   tags starting with 'Windows': 34 of 65
+
+== 2026-Dec: 2382 entries
+   by CNA: [('Microsoft', 1329), ('Linux', 602), ('Chrome', 202), ('VulnCheck', 89), ('GitHub_M', 60), ('redhat', 29), ('openjs', 29), ('NLnet Labs', 11)]
+   Microsoft-CNA severity: {'Critical': 107, 'Important': 1222}
+   Microsoft-CNA top product tags: [('Microsoft Office Excel', 115), ('SQL Server', 103), ('Windows Hyper-V', 54), ('Microsoft Office Word', 52), ('Microsoft Office SharePoint', 43), ('Visual Studio', 43), ('Windows Kernel', 34), ('Windows DNS', 22), ('Microsoft Graphics Component', 19), ('Windows Management Instrumentation', 17), ('Windows NFC Class Extension', 17), ('Windows Biometric Service', 16)]
+   tags starting with 'Windows': 719 of 1329
+   top 8 tags, Dec 2025 -> Dec 2026: [('Microsoft Office Excel', 6, 115), ('SQL Server', 0, 103), ('Windows Hyper-V', 1, 54), ('Microsoft Office Word', 3, 52), ('Microsoft Office SharePoint', 1, 43), ('Visual Studio', 0, 43), ('Windows Kernel', 0, 34), ('Windows DNS', 0, 22)]
+
+== Critical share of Microsoft-CNA CVEs per year
+   2020  173/1217 = 14.2%
+   2021  101/878 = 11.5%
+   2022  87/960 = 9.1%
+   2023  85/965 = 8.8%
+   2024  73/1097 = 6.7%
+   2025  156/1243 = 12.6%
+   2026  734/6882 = 10.7%
+
+== Microsoft-CNA CVEs flagged Exploited:Yes / Publicly Disclosed:Yes
+   2025-Jan  exploited 3  public 5  of 165
+   2025-Feb  exploited 3  public 2  of 66
+   2025-Mar  exploited 6  public 1  of 65
+   2025-Apr  exploited 1  public 0  of 132
+   2025-May  exploited 5  public 2  of 80
+   2025-Jun  exploited 1  public 1  of 72
+   2025-Jul  exploited 1  public 1  of 137
+   2025-Aug  exploited 0  public 1  of 116
+   2025-Sep  exploited 0  public 1  of 94
+   2025-Oct  exploited 2  public 1  of 180
+   2025-Nov  exploited 1  public 0  of 71
+   2025-Dec  exploited 1  public 2  of 65
+   2026-Jan  exploited 2  public 1  of 124
+   2026-Feb  exploited 6  public 3  of 61
+   2026-Mar  exploited 0  public 2  of 97
+   2026-Apr  exploited 2  public 1  of 181
+   2026-May  exploited 3  public 3  of 162
+   2026-Jun  exploited 0  public 4  of 220
+   2026-Jul  exploited 3  public 1  of 663
+   2026-Aug  exploited 1  public 3  of 457
+   2026-Sep  exploited 2  public 0  of 998
+   2026-Oct  exploited 1  public 1  of 1475
+   2026-Nov  exploited 1  public 0  of 1115
+   2026-Dec  exploited 2  public 2  of 1329
+
+== Named CVEs in 2026-Dec
+   CVE-2026-145693  Microsoft Exchange Server Spoofing Vulnerability | Critical | revisions ['2026-12-06']
+   CVE-2026-142748  .NET Framework Remote Code Execution Vulnerability | Critical | revisions ['2026-12-09', '2026-12-08']
+   CVE-2026-139934  Azure API Management Elevation of Privilege Vulnerability | Critical | revisions ['2026-12-03']
+   CVE-2026-145705  HTTP.sys Information Disclosure Vulnerability | Important | revisions ['2026-12-08']
