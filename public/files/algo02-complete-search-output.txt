@@ -1,0 +1,29 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+Processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+Check: naive, recursive and doubling agree on 2,000 random inputs.
+
+Apple Division, seconds (best of 3; naive one run at n >= 18)
+  n       2^n      naive  recursive   doubling
+ 10      1024     0.0007     0.0002     0.0001
+ 12      4096     0.0034     0.0009     0.0005
+ 14     16384     0.0158     0.0036     0.0020
+ 16     65536     0.0693     0.0147     0.0086
+ 18    262144     0.2992     0.0582     0.0367
+ 20   1048576     1.5971     0.2395     0.1589
+ 22   4194304     5.9851     0.9663     0.6417
+ 24  16777216    25.3022     3.8629     3.0783
+
+itertools.permutations(range(n)), loop body does nothing, seconds (best of 3)
+n= 7  n!=      5040  0.0002
+n= 8  n!=     40320  0.0019
+n= 9  n!=    362880  0.0181
+n=10  n!=   3628800  0.1853
+n=11  n!=  39916800  2.1062
+
+Stress test: greedy wrong on 1026 of 10000 random inputs (n 1..8, weights 1..10)
+First failure at test #11: [6, 10, 5, 1, 8, 9] greedy=3 brute=1
+Smallest n where greedy fails (weights 1..6): n=5, e.g. [3, 3, 2, 2, 2] greedy=2 brute=0
+
+Queens via permutations: sample board -> 65 (expected 65), empty board -> 92 (expected 92)
+Queens via permutations, sample board, seconds (best of 3): 0.0440

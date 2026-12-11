@@ -1,0 +1,323 @@
+---
+title: 'Complete Search vs Greedy: The Brute Force That Caught a 10% Bug'
+seoTitle: 'Complete Search vs Greedy: Brute Force First'
+description: 'Trying all 2^n subsets solves Apple Division at n = 20 in 0.24 s of Python. Checked against that brute force, a greedy shortcut was wrong on 10% of inputs.'
+pubDate: 2026-12-11
+updatedDate: 2026-12-11
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 2
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+You have n apples with known weights and you want to split them into two groups whose total weights are as close as possible. That is **Apple Division**, CSES problem 1623, and its constraint line says n ≤ 20, with weights up to 10<sup>9</sup> and a one-second limit.[^1]
+
+A tempting first idea is greedy: sort the apples from heaviest to lightest and drop each one into whichever group is currently lighter. It is short, it runs in O(n log n), and it gives the right answer on the sample. It is also wrong. On 10,000 random small inputs it gave the wrong answer 1,026 times, and the smallest input that breaks it has only five apples.
+
+The safe solution is to try every possible split. That is called complete search, it fits in the time limit, and once you have it, it becomes the referee for every cleverer idea you try later.
+
+This part builds on [part 1](/algorithms/01-big-o-and-reading-constraints/), which turned the constraint line into a complexity budget. Its table put n ≤ 20 on the O(2<sup>n</sup> · n) row, and this part of the [Algorithms series](/algorithms/) is about what lives there.
+
+## A few terms first
+
+- **Candidate**: one possible answer, right or wrong. For Apple Division, a candidate is one way to split the apples.
+- **Search space**: the set of all candidates. Here it is every split, and since each apple goes to group 1 or group 2, there are 2<sup>n</sup> of them.
+- **Complete search** (also called **brute force**): generate every candidate in the search space, check each one, and keep the best or count the valid ones.
+- **Subset**: a choice of some elements of a set, possibly none or all. A split of the apples is the same thing as the subset that goes into group 1.
+- **Permutation**: an ordering of all the elements. n distinct elements have n! orderings.
+- **Stress test**: run a fast solution and a trusted slow one on many random small inputs and compare their answers.
+
+## Why complete search is always correct
+
+Antti Laaksonen's *Competitive Programmer's Handbook* opens its chapter on the topic with a blunt claim: complete search "can be used to solve almost any algorithm problem", and it "always gives the correct answer" as long as there is time to go through all the solutions.[^2] The USACO Guide puts it the same way: the method "completely searches the entire solution space."[^3]
+
+The argument is short. If the search space contains every possible answer, and the code really visits every element of it, then the best answer is among the ones visited, so the best one seen is the true best. There is no cleverness to get wrong. The only two questions are:
+
+1. **What is a candidate?** Pick a representation where every real answer appears at least once. For Apple Division, a bitmask or an include/exclude decision per apple covers every split.
+2. **How many candidates are there, and what does checking one cost?** Multiply the two and compare with part 1's budget. That product is the whole complexity analysis.
+
+The second question is where the shape of the search space matters. These are the usual shapes:
+
+| Search space | Count | n where the count is about 10<sup>6</sup> | Typical problem |
+|---|---|---|---|
+| all pairs | n(n − 1)/2 | about 1,400 | closest pair, two values summing to x |
+| all subsets | 2<sup>n</sup> | 20 | partition, choosing items |
+| all permutations | n! | between 9 and 10 | orderings, routes through every city |
+| one of k choices at n positions | k<sup>n</sup> | depends on k | assignments, strings over an alphabet |
+
+If a problem allows n ≤ 20 and its answers are "some of the items," the setter is very likely asking for 2<sup>n</sup>. If n ≤ 8 and the answer is an ordering, it is n!. A constraint that small is not an accident.
+
+## Apple Division, three ways
+
+All three versions below try the same 2<sup>n</sup> splits. They differ in how much work each split costs, and that difference decides whether the solution passes.
+
+### Version 1: every bitmask, summed from scratch
+
+The most direct encoding is a **bitmask**: an integer from 0 to 2<sup>n</sup> − 1 whose bit i says whether apple i is in group 1. Loop over all masks and, for each one, add up the apples whose bits are set. The handbook calls this the second of its two standard ways to generate subsets.[^2]
+
+```python
+def naive(w):
+    n = len(w)
+    total = sum(w)
+    best = total
+    for mask in range(1 << n):
+        s = 0
+        for i in range(n):
+            if mask >> i & 1:
+                s += w[i]
+        best = min(best, abs(total - 2 * s))
+    return best
+```
+
+If group 1 weighs s, group 2 weighs `total - s`, so the difference is `abs(total - 2 * s)`. There are 2<sup>n</sup> masks and each one costs n steps to sum, so this is O(2<sup>n</sup> · n). At n = 20 that is about 21 million inner steps, right at the edge of what part 1 measured for a Python loop.
+
+### Version 2: decide one apple at a time, carry the sum
+
+The waste in version 1 is that masks which differ in one bit are summed from zero every time. The recursive way to generate subsets avoids that.[^2] Process apples in order; at apple i, branch twice, once leaving it out and once putting it in, and pass the running sum down.
+
+```python
+def recursive(w):
+    n = len(w)
+    total = sum(w)
+    best = total
+
+    def go(i, s):
+        nonlocal best
+        if i == n:
+            d = abs(total - 2 * s)
+            if d < best:
+                best = d
+            return
+        go(i + 1, s)          # apple i stays out of group 1
+        go(i + 1, s + w[i])   # apple i goes into group 1
+
+    go(0, 0)
+    return best
+```
+
+Each split is now finished with one addition instead of n. The calls form a complete binary tree with 2<sup>n</sup> leaves, one per split, and 2<sup>n+1</sup> − 1 calls in total, so the running time is O(2<sup>n</sup>). Here is the tree for three apples weighing 3, 2 and 7:
+
+<Mermaid
+  caption="The recursion for weights 3, 2 and 7. Each level decides one apple, each edge carries the running sum of group 1, and the eight leaves are the eight possible splits. Total weight is 12, so each leaf scores |12 − 2s|."
+  label="Binary tree. Root go(0, s=0). Level 1 decides the apple of weight 3: s=0 or s=3. Level 2 decides weight 2: s=0, 2, 3, 5. Level 3 decides weight 7: leaves s=0, 7, 2, 9, 3, 10, 5, 12. Their differences from total 12 are 12, 2, 8, 6, 6, 8, 2, 12. The best is 2."
+  code={`
+flowchart TD
+  R["go(0), s=0"] -->|"skip 3"| A["go(1), s=0"]
+  R -->|"take 3"| B["go(1), s=3"]
+  A -->|"skip 2"| A1["s=0"]
+  A -->|"take 2"| A2["s=2"]
+  B -->|"skip 2"| B1["s=3"]
+  B -->|"take 2"| B2["s=5"]
+  A1 --> L1["s=0 → 12"]
+  A1 --> L2["s=7 → 2"]
+  A2 --> L3["s=2 → 8"]
+  A2 --> L4["s=9 → 6"]
+  B1 --> L5["s=3 → 6"]
+  B1 --> L6["s=10 → 8"]
+  B2 --> L7["s=5 → 2"]
+  B2 --> L8["s=12 → 12"]
+`}
+/>
+
+The recursion depth is only n + 1, so Python's default recursion limit of 1,000 is nowhere near a problem here. Recursion and its cousin backtracking get a full treatment in part 3.
+
+### Version 3: build every subset sum as a list
+
+There is a third encoding that suits Python in particular. Start with the list of subset sums of zero apples, which is `[0]`. Adding an apple of weight x doubles the list: every old sum stays (the apple is left out) and every old sum plus x is added (the apple is put in).
+
+```python
+def doubling(w):
+    sums = [0]
+    for x in w:
+        sums += [s + x for s in sums]
+    total = sum(w)
+    return min(abs(total - 2 * s) for s in sums)
+```
+
+It is the same tree as version 2, built one level at a time instead of depth first. The work is still O(2<sup>n</sup>), since the list sizes 1 + 2 + 4 + … add up to under 2<sup>n+1</sup>. What changes is where the work happens. A list comprehension runs without a Python function call per element, so the constant factor is smaller. The cost is memory: at n = 20 the list holds about a million integers.
+
+I checked all three against each other and against a fourth version built on `itertools.product` on 5,000 random inputs of up to ten apples, with weights drawn from small and large ranges. They agreed every time.
+
+## What the measurements say
+
+I timed the three versions for n from 10 to 24 on random weights up to 10<sup>9</sup>.[^4] Every input forces the full search, since none of these versions can stop early. The dashed line is CSES's one-second limit.
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="Apple Division in Python, time to search every split, log scale in milliseconds. Best of three runs, except one run for version 1 at n ≥ 18 and for the largest sizes of versions 2 and 3. CPython 3.12 on a Ryzen 5 7430U laptop."
+  label="Line chart, log scale, milliseconds against n from 10 to 24. Version 1, every bitmask summed from scratch, O(2^n times n): 0.7, 3.4, 15.8, 69, 299, 1,597, 5,985 and 25,302 ms. Version 2, recursion carrying the sum, O(2^n): 0.2, 0.9, 3.6, 14.7, 58, 240, 966 and 3,863 ms. Version 3, doubling a list of sums: 0.1, 0.5, 2.0, 8.6, 37, 159, 642 and 3,078 ms. Reference line at 1,000 ms."
+  labels={[10, 12, 14, 16, 18, 20, 22, 24]}
+  series={[
+    { name: 'v1 bitmask: O(2ⁿ·n)', data: [0.7, 3.4, 15.8, 69.3, 299.2, 1597.1, 5985.1, 25302.2] },
+    { name: 'v2 recursion: O(2ⁿ)', data: [0.2, 0.9, 3.6, 14.7, 58.2, 239.5, 966.3, 3862.9] },
+    { name: 'v3 list doubling: O(2ⁿ)', data: [0.1, 0.5, 2.0, 8.6, 36.7, 158.9, 641.7, 3078.3] },
+    { name: '1 s limit', data: [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000], dashed: true },
+  ]}
+  xTitle="n (number of apples)"
+  yTitle="milliseconds (log scale)"
+/>
+
+Three things stand out.
+
+**The version that sums from scratch fails at exactly the size the problem allows.** At n = 20 it took 1.6 seconds, and 25 seconds at n = 24. The other two took 0.24 and 0.16 seconds at n = 20. All three search the same million splits; the factor of n in the cost of each split is the entire difference between a time-out and a pass.
+
+**Every step of 2 in n multiplies the time by about 4.** From n = 18 to 20 the recursive version went from 58 to 240 ms, and from 22 to 24 it went from 966 ms to 3.9 s. That is 2<sup>n</sup> behaving as promised, and it is why the limit in these problems is so sharp. Twenty-five apples would take about 32 times as long as twenty.
+
+**The list version is faster, but not by as much as you might hope.** At n = 20 it beat the recursion by 1.5 times, not by an order of magnitude. Building the list is fast, but the final `min` over a million sums is a Python-level generator, and it eats a good part of the saving. Either O(2<sup>n</sup>) version passes; the O(2<sup>n</sup> · n) one does not.
+
+A complete CSES submission with the list version:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n = int(data[0])
+    w = list(map(int, data[1:1 + n]))
+    sums = [0]
+    for x in w:
+        sums += [s + x for s in sums]
+    total = sum(w)
+    print(min(abs(total - 2 * s) for s in sums))
+
+main()
+```
+
+Run as a separate process on a random input with n = 20, it took 0.18 seconds from start to finish in each of three runs, interpreter start-up included (timed separately from the main script). I compared its output with version 1 on 300 random inputs as well.
+
+## The baseline earns its keep: stress testing
+
+Back to the greedy idea from the top. Here it is:
+
+```python
+def greedy(w):
+    a = b = 0
+    for x in sorted(w, reverse=True):
+        if a <= b:
+            a += x
+        else:
+            b += x
+    return abs(a - b)
+```
+
+It feels right, and on the sample (3, 2, 7, 4, 1) it returns 1, the correct answer. Arguing about whether it is correct in general is slow and easy to get wrong. Testing it against complete search takes ten lines:
+
+```python
+import random
+
+def stress(fast, brute, tests=10000, seed=0):
+    rng = random.Random(seed)
+    for t in range(1, tests + 1):
+        n = rng.randint(1, 8)
+        w = [rng.randint(1, 10) for _ in range(n)]
+        if fast(w) != brute(w):
+            return t, w, fast(w), brute(w)
+    return None
+```
+
+Called as `stress(greedy, recursive)`, it stopped at test 6 with weights `[10, 4, 9, 8, 8, 9]`, where greedy answers 4 and the true answer is 2. The full measurement script ran all 10,000 tests with a different seed: greedy was wrong on 1,026 of them, a little over 10%, with the first failure at test 11.[^4]
+
+The inputs are deliberately small, so the brute force is instant and a failing case is short enough to trace by hand. An exhaustive search over every input of up to five apples with weights 1 to 6 found the smallest failure: `[3, 3, 2, 2, 2]`. Greedy puts 3 + 2 + 2 = 7 on one side and 3 + 2 = 5 on the other, a difference of 2, while 3 + 3 against 2 + 2 + 2 is a perfect 6 and 6.
+
+<Mermaid
+  caption="A stress test. Small random inputs keep the brute force fast, and the first disagreement is a short counterexample you can trace by hand."
+  label="Flowchart. Generate a small random input. Run the fast solution and the brute force. If the answers are equal, loop back and generate another input. If they differ, stop and print the input and both answers; that input is a counterexample to debug."
+  code={`
+flowchart LR
+  G["Random small input<br/>(n ≤ 8, weights ≤ 10)"] --> F["fast(w)"]
+  G --> B["brute(w)<br/>complete search"]
+  F --> C{"same answer?"}
+  B --> C
+  C -->|yes| G
+  C -->|no| S["Stop: print w,<br/>both answers"]
+`}
+/>
+
+This is the second job of complete search, and on harder problems it is the bigger one. The rest of the series is about faster techniques that are easy to get subtly wrong, and each part checks its fast code against a brute force like this before trusting any timing. The brute force is slow, but its correctness is never in doubt.
+
+## Other shapes of the same idea
+
+**Permutations.** CSES 1622, Creating Strings, asks for every distinct rearrangement of a string of length n ≤ 8, in alphabetical order.[^5] With 8! = 40,320 orderings, complete search is the intended solution. Python's `itertools.permutations` generates them, but its documentation warns that elements "are treated as unique based on their position, not on their value."[^6] So `aabac` gives 120 tuples, not the 20 distinct strings the problem wants. Collect them in a set and sort it. How far can n! go? Just walking `itertools.permutations(range(n))` with an empty loop body took 0.19 s at n = 10 and 2.1 s at n = 11.[^4] For permutations, n ≈ 10 is the ceiling in Python before you have done any work at all.
+
+**Choosing a smaller search space.** CSES 1624, Chessboard and Queens, asks how many ways eight queens can be placed on a board with some reserved squares so that no two attack each other.[^7] The naive space, any 8 of the 64 squares, has about 4.4 billion candidates. But two queens on one row attack each other, so every valid answer has exactly one queen per row, and by the same argument exactly one per column. A placement is then just a permutation of the eight columns, and 8! = 40,320 candidates is tiny:
+
+```python
+from itertools import permutations
+
+def queens(board):
+    count = 0
+    for cols in permutations(range(8)):     # cols[r] = column of the queen in row r
+        if any(board[r][c] == "*" for r, c in enumerate(cols)):
+            continue
+        if len({r + c for r, c in enumerate(cols)}) == 8 and \
+           len({r - c for r, c in enumerate(cols)}) == 8:
+            count += 1
+    return count
+```
+
+Two queens share a diagonal exactly when they share `r + c` or `r - c`, so the two set sizes check both diagonal directions. It returns 65 for the CSES sample and 92 for an empty board, the known count, and took 0.044 s on the sample.[^4] The lesson generalises: before enumerating, use the rules of the problem to throw away candidates that can never be valid. The handbook's backtracking chapter goes further and prunes as it builds, which is part 3.
+
+**Subsets with a bitwise check.** LeetCode 2044, Count Number of Maximum Bitwise-OR Subsets, has n ≤ 16, so 65,536 subsets.[^8] Compute the OR of everything (that is the maximum), then count subsets that reach it. It is Apple Division's shape with a different check, and the doubling trick works with `|` in place of `+`. Bitmask tricks for subsets get their own part, part 4.
+
+## Mistakes that come up
+
+- **Recomputing each candidate from scratch.** Version 1 above is correct and too slow by a factor of n. When neighbouring candidates differ by one choice, carry the partial result.
+- **Counting the wrong space.** "Every subset" of 20 items is a million; "every ordering" of the same 20 items is 2.4·10<sup>18</sup>. Write the count down before writing the loop.
+- **Duplicates from `itertools`.** `permutations` and `combinations` treat equal values at different positions as different. If the problem asks for distinct results, deduplicate.
+- **Skipping the empty or full subset.** Masks run from 0 to 2<sup>n</sup> − 1 inclusive. Starting at 1, or stopping one short, silently drops a candidate, and the problem may need it (in Apple Division with a single apple, one group has to be empty).
+- **Trusting a fast idea without a referee.** The greedy above passes the sample. Ten seconds of stress testing would have saved a wrong submission.
+- **Stress testing with large inputs.** Keep n small so the brute force is instant and the counterexample is readable. Bugs in this kind of code almost always show up at small sizes.
+
+## Practice problems
+
+Read each constraint first and write down the size of the search space before you code.
+
+**LeetCode**
+
+- [1863. Sum of All Subset XOR Totals](https://leetcode.com/problems/sum-of-all-subset-xor-totals/): n ≤ 12. Apple Division with XOR in place of a sum.
+- [78. Subsets](https://leetcode.com/problems/subsets/): n ≤ 10. Generate them with recursion, then again with bitmasks.
+- [784. Letter Case Permutation](https://leetcode.com/problems/letter-case-permutation/): length ≤ 12. Two choices per letter, one per digit.
+- [46. Permutations](https://leetcode.com/problems/permutations/): n ≤ 6. Write it once by hand, then once with `itertools`.
+- [2044. Count Number of Maximum Bitwise-OR Subsets](https://leetcode.com/problems/count-number-of-maximum-bitwise-or-subsets/): n ≤ 16. The target is the OR of the whole array.
+
+**CSES**
+
+- [1623. Apple Division](https://cses.fi/problemset/task/1623): the worked problem. Submit the O(2<sup>n</sup>) version.
+- [1622. Creating Strings](https://cses.fi/problemset/task/1622): n ≤ 8 permutations, with duplicate letters to remove.
+- [1624. Chessboard and Queens](https://cses.fi/problemset/task/1624): pick the right search space first; 8! is enough.
+
+## Try it yourself
+
+1. Apple Division at n = 20 took 0.24 s with the recursive version. Without running it, estimate n = 23. Would it pass a one-second limit?
+2. Change version 2 so it also prints which apples go in group 1 for the best split. What extra state does the recursion need to carry?
+3. The greedy fails on `[3, 3, 2, 2, 2]`. Find a failing input with only four apples, or explain why none exists. (The stress test can help with either.)
+4. In Chessboard and Queens, why is it safe to fix one queen per row before checking anything else? What would go wrong if the problem allowed fewer than eight queens?
+5. Run the [measurement script](/files/algo02-complete-search.py) on your machine. At which n does the recursive version cross one second for you?
+
+## Takeaways
+
+- Complete search tries every candidate, so it is always correct when it finishes in time. Small constraints (n ≤ 20 for subsets, n ≤ 8 to 10 for orderings) are a hint that it is the intended solution.
+- Complexity is the size of the search space times the cost of checking one candidate. Carrying a running result instead of recomputing it took Apple Division from 1.6 s to 0.24 s at n = 20.
+- Each extra element doubles a 2<sup>n</sup> search. The limit is sharp: n = 22 took about 1 s and n = 24 took about 4 s.
+- Use the problem's rules to shrink the space before enumerating, as one queen per row and column turns billions of placements into 40,320.
+- Keep the brute force after you have a faster idea, and stress-test the fast one against it on small random inputs. A plausible greedy here was wrong on 10% of them.
+
+## How I measured this
+
+The script and its full output are published: [algo02-complete-search.py](/files/algo02-complete-search.py) ([output](/files/algo02-complete-search-output.txt)). It uses only the standard library and runs in one to two minutes. It checks that the three Apple Division versions agree on 2,000 random inputs, then times each at n = 10, 12, …, 24 with `time.perf_counter`, best of three runs except where the output says one. The 1.6 s for version 1 at n = 20 is a single run; an earlier run of the same script measured 1.34 s, so treat it as roughly 1.3 to 1.6 s. The weights are random integers up to 10<sup>9</sup>; since none of the versions can exit early, the weights do not change the amount of work. Timings are for the function call alone, without reading input. The machine was the same as in part 1: an AMD Ryzen 5 7430U laptop with CPython 3.12.10 on Windows 11. Absolute numbers will differ on other machines and on the judge; the ratios between versions and between neighbouring n should hold. The stress test, counterexample search and queens check use fixed seeds, so their numbers reproduce exactly.
+
+## References
+
+[^1]: CSES Problem Set, [Apple Division](https://cses.fi/problemset/task/1623), read December 11, 2026.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), chapter 5, "Complete search", sections on generating subsets, generating permutations and backtracking, read December 11, 2026.
+[^3]: USACO Guide, [Basic Complete Search](https://usaco.guide/bronze/intro-complete) and [Complete Search with Recursion](https://usaco.guide/bronze/complete-rec), read December 11, 2026.
+[^4]: Measured December 11, 2026 with [algo02-complete-search.py](/files/algo02-complete-search.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo02-complete-search-output.txt](/files/algo02-complete-search-output.txt).
+[^5]: CSES Problem Set, [Creating Strings](https://cses.fi/problemset/task/1622), read December 11, 2026.
+[^6]: Python documentation, [itertools: Functions creating iterators for efficient looping](https://docs.python.org/3/library/itertools.html), entries for `permutations` and `combinations`, read December 11, 2026.
+[^7]: CSES Problem Set, [Chessboard and Queens](https://cses.fi/problemset/task/1624), read December 11, 2026.
+[^8]: LeetCode, [2044. Count Number of Maximum Bitwise-OR Subsets](https://leetcode.com/problems/count-number-of-maximum-bitwise-or-subsets/), constraints read December 11, 2026.
