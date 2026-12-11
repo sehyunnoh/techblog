@@ -38,9 +38,11 @@ Every post is expected to carry real visuals (see "Editorial rules"), built from
 
 - `Figure.astro` — the shared frame every visual sits in. `caption` is required; a visual that can't be captioned in one sentence usually shouldn't exist.
 - `Chart.astro` — a Chart.js wrapper (`type: bar | line | area`, `labels`, `series`, `format: plain | compact | usd | percent | bytes`, optional `logY` for data spanning orders of magnitude). Only build a chart when there's real measured data behind it.
-- `Mermaid.astro` — renders client-side (dynamically imported, so the diagram library is only fetched on pages that use it) rather than at build time, specifically so it can redraw when the reader flips the theme toggle; a build-time-rendered diagram would bake in one palette.
+- `Mermaid.astro` — renders client-side (dynamically imported, so the diagram library is only fetched on pages that use it) rather than at build time, specifically so it can redraw when the reader flips the theme toggle; a build-time-rendered diagram would bake in one palette. The source sits in a `data-mermaid-code` attribute, not a text node, so readers that skip scripts and CSS (reader modes, review crawlers) never see raw `flowchart` code.
 
 Theme switching is a `.dark` class Astro/`ThemeToggle.astro` toggles on `<html>` (see `src/styles/global.css`), not a `prefers-color-scheme` media query alone. Any inline SVG written directly into a post must use the CSS custom properties already defined there (`--fg`, `--fg-muted`, `--bg-subtle`, `--line`, `--series-1` through `--series-8`, `--accent`, …) rather than hardcoded hex colors, or it will only look right in one theme.
+
+- **No-CSS reading (fixed 2026-12-11):** a review flagged raw diagram code, two tables of contents and an empty "References" section, all invisible on screen but present in the HTML. `Toc.astro` now renders one list that CSS places inline or as the side rail, and `src/plugins/satteri-footnotes-under-references.mjs` (a Sätteri hast plugin registered in `astro.config.mjs`; Astro 7's default Markdown processor does not take rehype plugins) drops the hidden "Footnotes" label when the footnote list directly follows a `## References` heading. Do not reintroduce content that is only hidden with CSS.
 
 ## Other build-time generation
 

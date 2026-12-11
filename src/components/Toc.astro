@@ -2,11 +2,12 @@
 /**
  * Table of contents for posts and guides.
  *
- * Renders two lists from the same headings: an inline box above the article
- * (narrow screens) and a sticky rail beside it (wide screens). Only one is
- * visible at a time, so there is a single set of links on screen. The rail
- * is positioned against the nearest positioned ancestor, which the layouts
- * set to the article element.
+ * One list, placed by CSS: an inline box above the article on narrow screens,
+ * a sticky rail beside it on wide screens. It used to be two copies of the
+ * same list with one hidden by CSS, which read as two tables of contents to
+ * anything that ignores styles (reader modes, review crawlers, screen readers).
+ * The rail is positioned against the nearest positioned ancestor, which the
+ * layouts set to the article element.
  */
 interface Props {
   toc: { depth: number; slug: string; text: string }[];
@@ -17,33 +18,20 @@ const { toc } = Astro.props;
 
 {
   toc.length >= 3 && (
-    <>
-      <nav class="toc toc--inline" aria-label="Table of contents" data-pagefind-ignore>
+    <div class="toc-wrap" data-pagefind-ignore>
+      <nav class="toc" aria-label="Table of contents" data-toc-rail>
         <p class="toc__title">Contents</p>
         <ol class="toc__list">
           {toc.map((h) => (
             <li class:list={['toc__item', h.depth === 3 && 'toc__item--sub']}>
-              <a href={`#${h.slug}`}>{h.text}</a>
+              <a href={`#${h.slug}`} data-toc-link={h.slug}>
+                {h.text}
+              </a>
             </li>
           ))}
         </ol>
       </nav>
-
-      <div class="toc-rail" data-pagefind-ignore>
-        <nav class="toc-rail__nav" aria-label="On this page" data-toc-rail>
-          <p class="toc__title">On this page</p>
-          <ol class="toc__list">
-            {toc.map((h) => (
-              <li class:list={['toc__item', h.depth === 3 && 'toc__item--sub']}>
-                <a href={`#${h.slug}`} data-toc-link={h.slug}>
-                  {h.text}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </div>
-    </>
+    </div>
   )
 }
 
@@ -92,19 +80,10 @@ const { toc } = Astro.props;
     text-underline-offset: 3px;
   }
 
-  .toc-rail {
-    display: none;
-  }
-
   /* 46rem article + 2rem gap + 13rem rail = 61rem, centred in an 80rem
      viewport that leaves 17rem on each side, so the rail never overlaps. */
   @media (min-width: 80rem) {
-    .toc--inline {
-      display: none;
-    }
-
-    .toc-rail {
-      display: block;
+    .toc-wrap {
       position: absolute;
       top: 0;
       bottom: 0;
@@ -112,31 +91,35 @@ const { toc } = Astro.props;
       width: 13rem;
     }
 
-    .toc-rail__nav {
+    .toc {
       position: sticky;
       top: 6rem;
       max-height: calc(100vh - 8rem);
       overflow-y: auto;
-      padding-left: 0.9rem;
+      margin: 0;
+      padding: 0 0 0 0.9rem;
+      background: none;
+      border: 0;
       border-left: 1px solid var(--line);
+      border-radius: 0;
     }
 
-    .toc-rail .toc__title {
+    .toc__title {
       margin-bottom: 0.4rem;
     }
 
-    .toc-rail .toc__item {
+    .toc__item {
       font-size: 0.8125rem;
       line-height: 1.45;
       padding-block: 0.22rem;
     }
 
-    .toc-rail .toc__item--sub {
+    .toc__item--sub {
       font-size: 0.78rem;
       padding-left: 0.8rem;
     }
 
-    .toc-rail .toc__item a[aria-current='true'] {
+    .toc__item a[aria-current='true'] {
       color: var(--accent);
       font-weight: 600;
     }

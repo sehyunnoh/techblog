@@ -8,6 +8,11 @@ import Figure from './Figure.astro';
  * be re-drawn when the reader flips the theme — a build-time SVG would bake in
  * one palette. Mermaid is dynamically imported, so the ~500 kB bundle is only
  * fetched on pages that actually contain a diagram.
+ *
+ * The source lives in a data attribute, not in a text node. A hidden <pre>
+ * still showed up as raw "flowchart LR ..." text to anything that reads the
+ * HTML without running scripts (reader modes, review crawlers, screen readers);
+ * the figure's label already describes the diagram for those readers.
  */
 interface Props {
   code: string;
@@ -19,9 +24,7 @@ const { code, caption, label } = Astro.props;
 ---
 
 <Figure caption={caption} label={label}>
-  <div class="mermaid-host" data-mermaid data-state="pending">
-    <pre class="sr-only" data-mermaid-src data-pagefind-ignore set:text={code.trim()} />
-  </div>
+  <div class="mermaid-host" data-mermaid data-mermaid-code={code.trim()} data-state="pending"></div>
 </Figure>
 
 <script>
@@ -32,8 +35,8 @@ const { code, caption, label } = Astro.props;
 
     const sources = new Map<HTMLElement, string>();
     hosts.forEach((host) => {
-      const src = host.querySelector<HTMLElement>('[data-mermaid-src]');
-      if (src?.textContent) sources.set(host, src.textContent);
+      const code = host.dataset.mermaidCode;
+      if (code) sources.set(host, code);
     });
 
     const cssVar = (name: string) =>

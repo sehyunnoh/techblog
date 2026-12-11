@@ -4,6 +4,8 @@ import { defineConfig, fontProviders } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { satteri } from '@astrojs/markdown-satteri';
+import footnotesUnderReferences from './src/plugins/satteri-footnotes-under-references.mjs';
 
 /**
  * Maps each post/guide's route to a `lastmod` date (its `updatedDate` if it
@@ -119,6 +121,7 @@ export default defineConfig({
     },
   ],
   markdown: {
+    processor: satteri({ hastPlugins: [footnotesUnderReferences] }),
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark-dimmed' },
       wrap: false,
