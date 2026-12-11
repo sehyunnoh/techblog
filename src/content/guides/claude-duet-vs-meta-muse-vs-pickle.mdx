@@ -1,0 +1,128 @@
+---
+title: 'Claude Duet vs Meta Muse vs Pickle: Personal AI Agents in South Korea, Compared'
+seoTitle: 'Claude Duet vs Meta Muse vs Pickle'
+description: 'Claude Duet and Meta Muse opened in South Korea on December 10, 2026, where Pickle already makes calls for users. Compare price, phone calls, approvals and password handling.'
+pubDate: 2026-12-11
+updatedDate: 2026-12-11
+tags: ['ai', 'llm', 'security', 'architecture']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+
+December 10, 2026 was a busy day for personal AI agents in South Korea. Anthropic took Claude Duet out of research preview and opened it in 153 countries, South Korea included.[^1][^2] Meta launched Muse in Korea that same day.[^4] And Pickle, the startup whose agent had been making phone calls for Korean users since October, put out a Windows app.[^7] If you live in Korea, you now have three agents to choose from, two of them brand new.
+
+An earlier guide compared [Claude Duet, Meta Muse and OpenAI dots](/guides/claude-duet-vs-muse-vs-dots/) from a US point of view. This one swaps dots for Pickle and looks at what a user in Korea actually gets: what each one costs, whether it can pick up a phone, when it stops to ask you, and where your passwords end up.
+
+I have not used any of the three. Everything below comes from the companies' own pages and help centers, plus Korean news coverage where the companies say nothing. Section by section, I say which is which.
+
+## What these products are
+
+All three are **personal agents**. You connect your accounts (email, calendar, shopping sites) and hand over a goal, not a single step. The agent then works in a browser that runs on a server, not on your phone, and comes back when it needs a decision or has finished. Two terms come up a lot:
+
+- **Cloud browser.** A web browser running on the company's server for you. The agent logs in to sites and clicks through them there, so the work continues when your phone is locked.
+- **Approval card.** The message an agent sends before a step it should not take alone, such as a payment, so you can approve or refuse it.
+
+The three companies agree on that shape. Where they differ is who they think you are, which tasks they are willing to do, and how much they let the agent see.
+
+## Claude Duet
+
+Duet comes from Anthropic, the company behind Claude. It runs on Claude Opus 5.5 by default, works with more than 15,000 connectors and plugins, and is available on iOS, Android, Mac and the web.[^1] Its pitch is work admin: morning briefs, drafted replies, documents and follow-ups.
+
+**Availability in Korea.** Duet goes by where your paid plan is billed, and South Korea is on the help center's list of 153 countries. The exclusions are the UK, Switzerland and the EEA.[^2] There is no free tier. It is included with the Pro, Max, Ultra and Team plans; Enterprise customers can ask for a private beta.[^1] Team plans in supported countries get it switched on automatically on December 17, 2026.[^2] Pro costs $20 a month billed monthly or $17 a month billed yearly, Max is $100 and Ultra $200.[^3] Duet uses the same usage limits as Claude and Claude Code, so a heavy Duet week takes from the same allowance as your chats.[^1]
+
+**What it will not do.** The help center is explicit: Duet "doesn't make phone calls or send text messages to other people."[^2] Some actions stay off-limits even if you approve them, such as trading securities, moving money between accounts, or accessing someone else's account.[^2] Purchases go through Link by Stripe or Shop Pay with a one-time card capped at the amount you approved, but for now that payment path works only on US plans.[^2] So a Korean subscriber gets a Duet that can research and draft but cannot check out on its own.
+
+**How it asks.** Duet is designed to ask before higher-risk actions such as payments and deletions. Since the preview, it asks about a third less often before email, calendar and document work, and you can set standing rules, such as letting it post in one Slack channel without asking.[^1] A separate classifier checks important actions against what you actually requested.[^1] One limitation deserves a mention: the cloud browser "tries to hide" fields it recognizes as passwords or card numbers, but Anthropic warns that it "may not catch every one."[^2]
+
+## Meta Muse
+
+Muse runs on Muse Spark, Meta's own model, inside a dedicated cloud machine Meta calls the Muse Secure VM.[^6] In Korea it is on iOS, Android and muse.ai, for users aged 18 and over.[^4][^5] Basic features are free and paid subscriptions add more use.[^4] None of the Meta posts I read lists Korean prices.
+
+**What makes it different in Korea** is partners and Instagram. Meta's Korean launch post names nine domestic partners: 11st, MyRealTrip, Musinsa and 29CM, Socar, Yogiyo, Genie Music, CJ OnStyle, CJ Olive Young and Gmarket, plus Agoda, AliExpress and Spotify from abroad.[^4] The examples are price comparison for shopping, comparing tours, rooms and rental cars, and food or playlist suggestions. If you have Instagram linked, Muse can turn the restaurants and cafes you saved there into a weekend plan, and it can draft replies to unread DMs.[^4] The Instagram DM chat and Reel sharing are announced as coming soon, not live.[^4] The pages I read say nothing about Muse placing phone calls.
+
+**How it asks.** The design that stands out is **Sentinel**, a second agent on the same machine, kept apart from Muse at the system level. Nothing Muse does reaches the internet unless Sentinel approves it.[^6] Purchases need your approval every time, you can limit email to read-only, and Muse ignores one-time codes and password-reset links in your inbox.[^5] Meta says the model cannot see your passwords and that your Muse conversations and VM data are not shared with its ad systems; you can turn off use of your data for AI training.[^5][^6]
+
+## Pickle
+
+Pickle is the smallest of the three and the most Korea-focused. It is made by Pickle, Inc., a Y Combinator W25 startup with Korean founders, and opened a Korean beta on October 14, 2026, at first as an invitation-only iPhone app.[^9] Its site now offers App Store, Play Store and Windows downloads.[^7]
+
+**What it does that the others do not.** Pickle "handles work on websites like a person, and calls directly when the web won't do," in the words of its help center. The examples are restaurant or hospital bookings, show tickets, class sign-ups, orders, returns, cancelling subscriptions, and calling a landlord or a customer center for you.[^7] Phone calls are the core feature, not an add-on. It connects to Google, Microsoft, Slack and Notion accounts plus your phone's contacts and calendar.[^7] It also has a social side: if a friend uses Pickle, the two agents can talk to each other, which Duet and Muse do not offer.[^7]
+
+**Price.** In Korea every account is free and there is no paid plan to buy. You get a daily usage limit that resets at 4 a.m. Korea time, with a separate daily cap on outgoing calls.[^7] If you hit the limit, a full reset ticket costs 5,900 won and a half reset 3,500 won.[^7] An earlier paid plan, Pickle Plus, is no longer sold.[^7] Pickle has not said which AI models it runs on. It told Edaily that it uses "external partners" for models and built the agent system, memory, browser and call agent itself.[^9]
+
+**How it asks.** Before anything hard to undo, Pickle shows what it is about to buy or book and for how much, and proceeds only within what you agreed. If the price at checkout rises (the help center's example is a 25,000 won order that becomes 31,000 won with fees and tip), it shows you the extra 6,000 won and asks again.[^7] When Pickle talks to someone else's Pickle, the outward-facing side can only read and talk; it has no tools for booking, payment or files. Health, money and private matters are kept from other people by default.[^8]
+
+## Where your passwords live
+
+This is the part where the three differ most, and it matters more than the feature lists, because an agent that logs in for you has to hold your logins somewhere.
+
+<Mermaid
+  caption="Pickle's documented credential path. The phone creates the key, the enclave only borrows it for a set period, and every use is logged before it happens."
+  label="Flow diagram: the phone creates a key and checks the enclave runs the published code, lends it the key for a limited time, the enclave logs the use, then calls the site with the token and returns only the result to the AI"
+  code={`
+flowchart LR
+  P["Your phone<br/>creates the key"] -->|"1. checks the enclave<br/>runs published code"| E["Sealed enclave<br/>(AWS Nitro)"]
+  P -->|"2. lends key<br/>for a set period"| E
+  E -->|"3. writes a log<br/>before each use"| L["Usage log<br/>(you can read it)"]
+  E -->|"4. calls the site<br/>with the token"| S["Gmail, shop,<br/>booking site"]
+  S -->|"result only"| A["Pickle AI"]
+`}
+/>
+
+Pickle documents this in the most detail. Passwords, card numbers and account tokens are encrypted with a key made on your phone, and that key is not stored on Pickle's servers. It is lent to a sealed vault built on AWS Nitro Enclaves for a limited period. The vault has no way to log in from outside, keeps unlocked values only in memory, and refuses to use an account if it cannot write the usage log first.[^8] The vault's code is published as [pickle-com/credential-enclave](https://github.com/pickle-com/credential-enclave), a Rust project under Apache-2.0 that had 180 stars when I checked on December 11, and the site says anyone can verify the running vault matches it.[^8] Usage logs can be read only by you and cannot be deleted by anyone for a year, and access switches off by itself if you do not open the app for a period you choose.[^8]
+
+Pickle is also clear about what this does not cover. The vault protects passwords, card numbers and logins. The *results* of the work, such as the content of your email or your booking details, are processed by Pickle's servers and its AI providers.[^8] Staff with permission can read conversations and memory for operations, troubleshooting, safety and legal duties, and each access is logged.[^7]
+
+Muse's answer is architectural in a different way: the model cannot see passwords, and the Sentinel agent controls what leaves the machine.[^5][^6] Duet's help center describes masking in the browser rather than a vault, with the honest caveat that the masking is best-effort, plus 1Password sign-ins in eligible countries.[^1][^2]
+
+## Side by side
+
+| | Claude Duet | Meta Muse | Pickle |
+|---|---|---|---|
+| Maker | Anthropic | Meta | Pickle, Inc. (YC W25) |
+| Usable in Korea since | Dec 10, 2026 | Dec 10, 2026 | Oct 14, 2026 (invite beta) |
+| Apps | iOS, Android, Mac, web | iOS, Android, web | iOS, Android, Windows |
+| Model | Claude Opus 5.5 | Muse Spark | Not disclosed |
+| Price in Korea | Paid plans only, from $17 to $20 a month | Free basics, paid plans | Free, daily limit, 3,500 and 5,900 won reset tickets |
+| Phone calls for you | No, stated explicitly | Not described | Yes, core feature |
+| Checkout by the agent | Link and Shop Pay, US plans only | Link with one-time card, every purchase approved | Shows item and total, re-asks if price rises |
+| Credential design | Browser masks fields, best-effort | Model cannot see passwords, Sentinel gates internet | Phone-held key, Nitro enclave, published code |
+| Korean partners | None announced | Nine, from Musinsa to Yogiyo | None; works through its own browser |
+
+This is my arrangement of what each company says about itself. None of it is a test result.
+
+## The part the comparison table hides
+
+The biggest practical difference in Korea is not on any vendor page. Pickle logs in to sites as you, using your own account in its cloud browser, and several Korean platforms have started to refuse that. Korail blocked automated programs, Pickle included, from its ticketing system in mid-November. The three mobile carriers restricted AI-made customer-service calls because they cannot confirm the subscriber delegated them. Naver blocked Pickle's login from December 2, and Musinsa has also cut Pickle off.[^10][^11] Coupang's revised AI policy, in force from December 4, admits outside AI agents only with prior written approval or through a method Coupang allows.[^10][^11] Pickle's CEO told Newsis the company is preparing an online identity check so platforms can tell a user's agent from unauthorized automation.[^10]
+
+Muse went the other way and signed partners first, which is why its launch list reads like a Korean shopping app. Duet sidesteps most of this by leaning on connectors to work tools rather than on Korean consumer sites.
+
+So "Pickle can call and book for you" is true, but which sites it can still reach is changing week to week. If a booking matters, check the confirmation yourself. The agent placing a call is not the same as the restaurant accepting it.
+
+## Which one fits
+
+- **You live in your work inbox and already pay for Claude.** Duet is the natural pick. It is aimed at email, documents and Slack, and it is included in your plan. Do not expect it to phone anyone or to pay from a Korean card yet.
+- **You shop, travel and order food in Korea, and use Instagram.** Muse has the partners and the Instagram link, and the basics cost nothing.
+- **You want the calls made for you.** Only Pickle does that today. Read the reset-ticket rules and the platform blocks above before relying on it for anything time-sensitive.
+
+## What to be careful about
+
+- **These are self-descriptions.** I read the companies' pages and Korean press, and I have not tested any approval system. Neither Duet's nor Muse's pages I read state whether Korean is a supported language, and Pickle does not name its models.
+- **Inbox access means reading text written by strangers.** Any email or web page can contain instructions aimed at the agent, a risk called prompt injection. Pickle told Edaily it saw more than 500 automated injection attempts between November 8 and 12 and suspended the accounts behind them.[^9] That is the company's own account of an incident it handled, and it is a reminder that the approval card is the part doing the real work.
+- **"Free" has limits.** Muse's paid tiers and Pickle's daily cap mean heavy use either costs money or stops until 4 a.m. Duet takes from the same limits as your regular Claude use.
+- **Everything here moves fast.** All three changed pricing, regions or features within the last two months. Treat the table as a snapshot dated December 11, 2026.
+
+## References
+
+[^1]: Anthropic, [Work has a new rhythm with Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted), December 10, 2026. End of research preview, plans, platforms, Opus 5.5, 15,000+ connectors, approvals, standing rules, classifier, 1Password, usage limits. Also the [Claude Duet product page](https://claude.com/product/claude-duet).
+[^2]: Anthropic Help Center, [Get started with Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet). Country list of 153 including South Korea, billing-country rule, UK/Switzerland/EEA exclusion, Team date, no phone calls or texts, off-limits actions, Link and Shop Pay on US plans, best-effort field masking.
+[^3]: Anthropic, [Claude pricing](https://claude.com/pricing), read December 11, 2026. Pro, Max and Ultra prices.
+[^4]: Meta, [Muse Korea launch post](https://about.fb.com/ko/news/2026/12/meta-muse-launch-in-korea/) (Korean), December 10, 2026. Launch date, platforms, free and paid plans, Korean and global partners, Instagram features and planned features.
+[^5]: Meta, [Muse does the work, you stay in control](https://about.fb.com/ko/news/2026/12/muse-does-the-work-you-stay-in-control/) (Korean), December 10, 2026. Age limit, purchase approval every time, read-only email, ignoring one-time codes, passwords hidden from the model, training opt-out.
+[^6]: Meta, [Introducing Muse](https://about.fb.com/news/2026/09/introducing-muse/), September 8, 2026. Muse Spark, Secure VM, Sentinel, audit trail, Link checkout, ad-system statement.
+[^7]: Pickle, [pickle.com](https://pickle.com/ko) and help center articles: [What is Pickle](https://pickle.com/help/start/what-is-pickle), [Plans](https://pickle.com/help/credits/plans), [Usage limits](https://pickle.com/help/credits/usage-credits), [Reset tickets](https://pickle.com/help/credits/reset-tickets), [Confirming before payment](https://pickle.com/help/tasks/confirm-before-payment) (all Korean, read December 11, 2026).
+[^8]: Pickle, privacy pages [Isolation](https://pickle.com/privacy/isolation) and [Control](https://pickle.com/privacy/control) (Korean), and the [credential-enclave repository](https://github.com/pickle-com/credential-enclave) on GitHub (metadata read through the GitHub API on December 11, 2026).
+[^9]: Kim Hyun-ah, ["Pickle" takes the world by storm with 400,000 users in just 40 days](https://en.edaily.co.kr/news/eda202611255107/), Edaily, November 25, 2026. Company background, beta date and invitation model, use of external AI models, prompt-injection attempts.
+[^10]: Yoon Jung-min, [네이버·쿠팡 빗장에…'피클' 질주 브레이크 걸리나](https://newsis.com/view/NISX20261203_0003895018) (Korean), Newsis, December 4, 2026. Naver login block, Coupang written-approval policy, Korail, carriers, Musinsa, Pickle's identity-check plan.
+[^11]: Seong A-in, [네이버·쿠팡, AI 에이전트에 빗장 건다](https://byline.network/2026/12/03_3918374/) (Korean), Byline Network, December 3, 2026. Naver blocking AI-agent logins from the afternoon of December 2 and Coupang's revised policy from December 4.
