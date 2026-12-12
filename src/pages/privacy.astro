@@ -1,10 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { ADS_ENABLED, SITE, SOCIALS } from '../consts';
+import { ADS_ENABLED, NEWSLETTER, NEWSLETTER_ENABLED, SITE, SOCIALS } from '../consts';
 import { withBase } from '../utils/url';
 
-// Bump this whenever the disclosures below change.
-const LAST_UPDATED = new Date('2026-11-01T00:00:00Z');
+// Bump this whenever the disclosures below change. Turning the newsletter on
+// changes them, so its start date takes over from then.
+const LAST_UPDATED = new Date(
+  NEWSLETTER_ENABLED && NEWSLETTER.since ? `${NEWSLETTER.since}T00:00:00Z` : '2026-11-01T00:00:00Z',
+);
 const updated = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'long',
@@ -43,6 +46,14 @@ const updated = new Intl.DateTimeFormat('en-US', {
         </p>
       )
     }
+    {
+      NEWSLETTER_ENABLED && (
+        <p>
+          If you subscribe to the weekly email, your address is stored by Buttondown, the service
+          that sends it. That is the only personal data the site asks for.
+        </p>
+      )
+    }
   </div>
 
   <div class="prose policy">
@@ -60,6 +71,32 @@ const updated = new Intl.DateTimeFormat('en-US', {
       There is no way for me to identify an individual reader from this data, and I do not try to.
       What I look at is which posts get read and where readers arrive from.
     </p>
+
+    {
+      NEWSLETTER_ENABLED && (
+        <>
+          <h3>Newsletter</h3>
+          <p>
+            The weekly email is optional. If you subscribe, the email address you enter is sent to
+            and stored by <a href="https://buttondown.com" rel="noopener">Buttondown</a>, which
+            sends the newsletter on my behalf. Nothing is sent until you click the link in the
+            confirmation email. Buttondown also keeps the record it needs to run the list, such as
+            when you subscribed and whether you confirmed, under its{' '}
+            <a href="https://buttondown.com/legal/privacy" rel="noopener">privacy policy</a>.
+          </p>
+          <p>
+            Open and click tracking are turned off, so I do not see who opened an issue or which
+            links anyone followed. Links in the email carry a <code>utm_source=newsletter</code>{' '}
+            tag, which lets the analytics above count visits that came from the newsletter as a
+            group, not per reader.
+          </p>
+          <p>
+            Every issue has an unsubscribe link that takes you off the list in one click. Your address is used
+            for this newsletter only and is never sold or shared.
+          </p>
+        </>
+      )
+    }
 
     <h3>Server logs</h3>
     <p>
@@ -139,8 +176,19 @@ const updated = new Intl.DateTimeFormat('en-US', {
         No tracking of my own across other sites or devices, and no fingerprinting.
         {ADS_ENABLED && ' Advertising is covered in the section above.'}
       </li>
-      <li>No accounts, sign-ups, comments or newsletter, so there is nothing to submit.</li>
-      <li>No email addresses or contact details are collected anywhere on this site.</li>
+      {
+        NEWSLETTER_ENABLED ? (
+          <li>
+            No accounts or comments. The only form is the newsletter sign-up, and the only thing it
+            asks for is an email address.
+          </li>
+        ) : (
+          <>
+            <li>No accounts, sign-ups, comments or newsletter, so there is nothing to submit.</li>
+            <li>No email addresses or contact details are collected anywhere on this site.</li>
+          </>
+        )
+      }
       <li>
         {ADS_ENABLED ? 'I do not sell data and I do not pass it to data brokers.' : 'Nothing is sold or shared with data brokers.'}
       </li>
@@ -155,8 +203,11 @@ const updated = new Intl.DateTimeFormat('en-US', {
 
     <h2>Your data rights</h2>
     <p>
-      Because nothing I collect identifies you, there is no personal record for me to look up,
-      export or delete. {ADS_ENABLED && 'Data that Google collects for ads is governed by its own policies and controls, linked above. '}If you have a question about any of this, or think something on this page is
+      {
+        NEWSLETTER_ENABLED
+          ? 'Apart from a newsletter subscription, nothing I collect identifies you. If you subscribed, the unsubscribe link stops all email at once, and on request I can export your subscriber record or delete it entirely. '
+          : 'Because nothing I collect identifies you, there is no personal record for me to look up, export or delete. '
+      }{ADS_ENABLED && 'Data that Google collects for ads is governed by its own policies and controls, linked above. '}If you have a question about any of this, or think something on this page is
       inaccurate, the fastest route is to open an issue on the{' '}
       <a href="https://github.com/sehyunnoh/techblog" rel="noopener">site's repository</a> or reach
       me on {SOCIALS.map((s, i) => (

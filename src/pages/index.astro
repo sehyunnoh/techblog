@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TagBadge from '../components/TagBadge.astro';
-import { SITE } from '../consts';
+import Newsletter from '../components/Newsletter.astro';
+import { NEWSLETTER_ENABLED, SITE } from '../consts';
 import { withBase } from '../utils/url';
 import { getPublishedPosts } from '../utils/posts';
 import { formatDate, isoDate, readingTime } from '../utils/content';
@@ -162,6 +163,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       }
     </div>
   </section>
+
+  {
+    NEWSLETTER_ENABLED && (
+      <div class="home-newsletter">
+        <Newsletter />
+      </div>
+    )
+  }
 
   <section class="topics" aria-label="Browse by subject">
     {
@@ -371,6 +380,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
   .series__latest a:hover {
     color: var(--accent);
+  }
+
+  .home-newsletter {
+    padding-bottom: 1.75rem;
+  }
+
+  .home-newsletter :global(.newsletter) {
+    margin-top: 0;
   }
 
   .topics {

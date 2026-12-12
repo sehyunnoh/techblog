@@ -1,0 +1,154 @@
+---
+/**
+ * Subscribe form for the weekly digest. A plain HTML form that posts straight
+ * to Buttondown's embed endpoint, so it works without JavaScript; Buttondown
+ * then shows its own "check your inbox" page and sends the confirmation email
+ * (double opt-in).
+ *
+ * Renders nothing while NEWSLETTER_ENABLED is false, rather than rendering a
+ * hidden form: content hidden only with CSS still reaches reader modes and
+ * crawlers.
+ */
+import { NEWSLETTER, NEWSLETTER_ENABLED } from '../consts';
+import { withBase } from '../utils/url';
+
+interface Props {
+  /** Distinguishes multiple forms on one page for the label/input pairing. */
+  id?: string;
+}
+
+const { id = 'newsletter' } = Astro.props;
+const action = `https://buttondown.com/api/emails/embed-subscribe/${NEWSLETTER.username}`;
+const inputId = `${id}-email`;
+---
+
+{
+  NEWSLETTER_ENABLED && (
+    <aside class="newsletter" aria-labelledby={`${id}-title`} data-pagefind-ignore>
+      <h2 class="newsletter__title" id={`${id}-title`}>
+        Weekly digest
+      </h2>
+      <p class="newsletter__text">
+        One email on Tuesdays with that week's post and the new series parts. You confirm by email
+        before anything is sent, and every issue has a one-click unsubscribe link.
+      </p>
+      <form class="newsletter__form" action={action} method="post">
+        <label class="newsletter__label" for={inputId}>
+          Email address
+        </label>
+        <div class="newsletter__row">
+          <input
+            class="newsletter__input"
+            type="email"
+            name="email"
+            id={inputId}
+            required
+            autocomplete="email"
+            placeholder="you@example.com"
+          />
+          <input type="hidden" name="embed" value="1" />
+          <button class="newsletter__button" type="submit">
+            Subscribe
+          </button>
+        </div>
+      </form>
+      <p class="newsletter__fine">
+        Sent with Buttondown. See the <a href={withBase('/privacy')}>privacy page</a> for what is
+        stored.
+      </p>
+    </aside>
+  )
+}
+
+<style>
+  .newsletter {
+    margin-top: 3rem;
+    padding: 1.25rem 1.4rem;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .newsletter__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 640;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+
+  .newsletter__text {
+    margin: 0.45rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+
+  .newsletter__form {
+    margin-top: 0.9rem;
+  }
+
+  .newsletter__label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.8125rem;
+    font-weight: 560;
+    color: var(--fg-muted);
+  }
+
+  .newsletter__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .newsletter__input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    color: var(--fg);
+    background-color: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+
+  .newsletter__input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .newsletter__button {
+    flex: 0 0 auto;
+    padding: 0.55rem 1.1rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--bg);
+    background-color: var(--fg);
+    border: 1px solid var(--fg);
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  .newsletter__button:hover {
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .newsletter__button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .newsletter__fine {
+    margin: 0.7rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--fg-faint);
+  }
+
+  .newsletter__fine a {
+    color: inherit;
+  }
+</style>

@@ -44,6 +44,16 @@ Theme switching is a `.dark` class Astro/`ThemeToggle.astro` toggles on `<html>`
 
 - **No-CSS reading (fixed 2026-12-11):** a review flagged raw diagram code, two tables of contents and an empty "References" section, all invisible on screen but present in the HTML. `Toc.astro` now renders one list that CSS places inline or as the side rail, and `src/plugins/satteri-footnotes-under-references.mjs` (a Sätteri hast plugin registered in `astro.config.mjs`; Astro 7's default Markdown processor does not take rehype plugins) drops the hidden "Footnotes" label when the footnote list directly follows a `## References` heading. Do not reintroduce content that is only hidden with CSS.
 
+## Newsletter (weekly digest)
+
+Added 2026-12-12, **off until a Buttondown account exists**. `NEWSLETTER` in `src/consts.ts` holds the Buttondown `username` and the `since` date; with `username` empty, `Newsletter.astro` renders nothing and `privacy.astro` keeps its "no newsletter" text. Filling both in turns on the subscribe form (end of every post and guide, and on the homepage above the topic grid), and switches the privacy page to its newsletter disclosures with `since` as its "Last updated" date. The form is a plain HTML POST to Buttondown's embed endpoint, no JavaScript.
+
+- Format: one digest a week covering Wednesday to Tuesday (that week's post, series parts grouped by track, standalone guides), with links tagged `utm_source=newsletter&utm_campaign=weekly-<date>` for Umami.
+- `npm run newsletter:draft` (`scripts/newsletter-draft.mjs`) builds it from frontmatter and creates a Buttondown **draft only**; the owner reviews and sends it by hand. `--dry-run` prints it, `--until YYYY-MM-DD` picks the week, `--if-configured` exits quietly without a key, and a rerun skips when a draft with the same subject already exists. The API's default `status` is `about_to_send` (sends immediately), so the script always passes `status: 'draft'` and fails loudly if the reply says otherwise. Keep it that way.
+- The key is `BUTTONDOWN_API_KEY`, read from the environment or the gitignored `.env`. Never commit it.
+- The Tuesday Orca automation ("techblog 주간 주제 리서치 후 글 발행 (화)") runs `npm run newsletter:draft -- --if-configured` as its last step, even on weeks it skips the post, and must never send or schedule an email.
+- Turning it on also needs, in Buttondown: double opt-in on, open and click tracking off (the privacy page states both), a sender address on lleg.dev with its SPF/DKIM records, and a mailing address in the footer (CASL and CAN-SPAM).
+
 ## Other build-time generation
 
 - **OG images** are generated per post automatically at build time (`src/pages/og/[...slug].png.ts` + `src/utils/og-image.ts`, Satori → resvg) from the post's title/date/reading time/tags. There is no per-post image asset to create or maintain.

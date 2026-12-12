@@ -27,3 +27,28 @@ export const UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
  * the EEA, the UK and Switzerland. Nothing in this repo loads ads yet.
  */
 export const ADS_ENABLED = false;
+
+/**
+ * Weekly email digest, sent through Buttondown (https://buttondown.com).
+ *
+ * Off until `username` is set: with it empty, no subscribe form renders
+ * anywhere and the privacy page keeps saying there is no newsletter. Turning
+ * it on means filling in both fields in the same commit, because `since`
+ * becomes the privacy page's "Last updated" date.
+ *
+ * Before turning it on, in the Buttondown dashboard: keep double opt-in on,
+ * turn open and click tracking off (the privacy page says they are off), set
+ * the sender address and its SPF/DKIM records on lleg.dev, and add the mailing
+ * address CASL and CAN-SPAM require in every email.
+ *
+ * Drafts are created by `npm run newsletter:draft` (scripts/newsletter-draft.mjs),
+ * never sent by it.
+ */
+export const NEWSLETTER = {
+  /** Buttondown username, as in buttondown.com/<username>. */
+  username: '',
+  /** ISO date the newsletter went live, e.g. '2026-12-20'. */
+  since: '',
+} as const;
+
+export const NEWSLETTER_ENABLED = NEWSLETTER.username !== '';
