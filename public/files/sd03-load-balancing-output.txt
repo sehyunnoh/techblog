@@ -1,0 +1,54 @@
+node v26.13.1, 2026-12-13T14:07:32.511Z
+
+=== Part A: simulation, 10 backends, single FIFO worker each, exp service ===
+requests per run: 200,000 (first 10% discarded as warm-up), 3 seeds, latencies in ms
+
+A1: equal backends, mean service 10 ms, load 0.9 of capacity
+algo                 mean     p50      p99      max outstanding on one backend
+random                 100.3     70.8    448.4  80
+round-robin             57.7     39.9    267.5  51
+least-outstanding       19.2     14.3     79.4  12
+p2c                     30.0     24.8    104.8  15
+theory as n -> infinity (mean): random 100.0, two choices 26.1
+
+A2: backend 0 three times slower (mean 30 ms), others 10 ms, load 0.8 of total capacity
+algo                 mean     p50      p99      share sent to slow backend
+random                18,164     32.4  297,815  10.0%
+round-robin           18,607     19.4  303,636  10.0%
+least-outstanding       15.0     10.2     77.5  4.2%
+p2c                     24.4     17.4    133.0  4.3%
+(slow backend capacity is 1/28 of the total = 3.6%)
+
+A3: 10 independent balancers, equal backends, load 0.9; each sees a load snapshot
+    refreshed every R ms plus the requests it sent itself since the last snapshot
+R(ms)  algo                 mean     p99
+1      least-outstanding       20.8     83.2
+1      p2c                     30.3    105.4
+10     least-outstanding       39.8    146.7
+10     p2c                     33.1    112.7
+50     least-outstanding       93.3    352.4
+50     p2c                     43.4    143.6
+100    least-outstanding      152.6    582.5
+100    p2c                     54.6    180.8
+250    least-outstanding      327.2    1,291
+250    p2c                     86.0    285.7
+500    least-outstanding      609.9    2,381
+500    p2c                    137.8    439.8
+any    random                 100.2    445.0
+any    round-robin             63.7    273.4
+(10 balancers, round robin: each keeps its own pointer, started at a random backend)
+
+=== Part B: real proxies on 127.0.0.1, 4 HTTP backends, client keeps 2 keep-alive connections ===
+20000 requests per round, 8 in flight over 2 sockets, 3 rounds; proxy CPU read from the proxy process
+setup     req/s    p50 ms  p99 ms  proxy CPU us/req  requests per backend (b0 b1 b2 b3)
+direct b0 r1  11899    0.68    0.91         -         20000     0     0     0
+L4 proxy r1   10913    0.72    0.97      73.5             0     0 10000 10000
+L7 proxy r1    6471    1.21    1.77     171.1          5000  5000  5000  5000
+direct b0 r2  12222    0.66    0.80         -         20000     0     0     0
+L4 proxy r2   11112    0.71    0.93      65.6          9999 10001     0     0
+L7 proxy r2    6365    1.20    2.01     157.8          5000  5000  5000  5000
+direct b0 r3  11750    0.68    0.85         -         20000     0     0     0
+L4 proxy r3   10490    0.75    1.00      62.5             0     0 10001  9999
+L7 proxy r3    6068    1.25    2.29     163.3          5000  5000  5000  5000
+
+total time 32 s

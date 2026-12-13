@@ -1,0 +1,229 @@
+---
+title: 'L4 vs L7 Load Balancing, and Why Two Random Choices Beat a Full Scan'
+seoTitle: 'L4 vs L7 Load Balancing: Two Choices Win'
+description: 'An L4 load balancer picks a server per connection, an L7 one per request. I timed both as real proxies and simulated four picking rules, including the one that loses to random.'
+pubDate: 2026-12-13
+updatedDate: 2026-12-13
+tags: ['architecture', 'backend', 'devops', 'tutorial']
+track: 'system-design'
+part: 3
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+[Part 2](/system-design/02-requirements-to-first-design/) ended with a box labelled "Load balancer" sitting in front of two app servers, and moved on as if that box were simple. It isn't. It decides, thousands of times a second, which server gets the next piece of work, usually with less information than you'd guess. Put a slow server behind a naive balancer and the whole service gets slow. Give a clever balancer old information and it can do worse than flipping a coin.
+
+This part of the [System Design series](/system-design/) covers where a balancer sits in the network stack (L4 or L7), the rules it uses to pick a server, and what each choice costs. The numbers come from two small proxies I timed on my laptop and a simulation of four picking rules.
+
+## The words you need first
+
+A **load balancer** accepts work on one address and spreads it across several copies of a service, called **backends**. Clients only know the balancer's address, often called a **VIP** (virtual IP), so backends can be added, removed or restarted without telling anyone.
+
+"L4" and "L7" are layers of the OSI networking model. **Layer 4** is the transport layer: TCP connections and UDP packets. A balancer there moves bytes without reading them. **Layer 7** is the application layer: HTTP requests, with their paths, headers and cookies. A balancer there must decrypt TLS (*terminate* it) before it can read anything.
+
+Cloud products follow this split. AWS describes its Network Load Balancer as functioning "at the fourth layer of the Open Systems Interconnection (OSI) model," choosing a target with a flow hash over the protocol, source and destination addresses and ports, and the TCP sequence number, after which "each individual TCP connection is routed to a single target for the life of the connection."[^1] Its Application Load Balancer "functions at the application layer, the seventh layer," and its default routing algorithm is round robin.[^2]
+
+The practical difference fits in one sentence: **an L4 balancer picks a backend once per connection; an L7 balancer picks one per request.** With long-lived connections (HTTP keep-alive, HTTP/2, gRPC) that difference is large.
+
+A **health check** is a probe (a TCP connect, or a request to `/healthz`) that lets the balancer stop sending traffic to a failing backend. **Outstanding requests** are those a backend has received and not yet answered, the cheapest live signal of how busy it is.
+
+## Three versions of the box
+
+### v1: DNS round robin
+
+The simplest balancer isn't a box at all. Publish several A records for one name and let clients pick.
+
+<Mermaid
+  caption="Version 1: the DNS name returns several server addresses and each client picks one. No extra box, but no control either."
+  label="Flowchart. A client asks DNS for the service name and gets back three addresses. The client connects directly to one of server A, server B or server C."
+  code={`
+flowchart LR
+  C["Client"] -- "lookup app.example.com" --> D["DNS<br/>returns A, B, C"]
+  C -- "connects to one address" --> S1["Server A"]
+  C -.-> S2["Server B"]
+  C -.-> S3["Server C"]
+`}
+/>
+
+It works, and large systems still use DNS for the first, coarse step. Google's Maglev paper describes its DNS assigning each user "to a nearby frontend location taking into account both her geolocation and the current load at each location."[^3] As the only balancer, though, it has two problems. Resolvers and clients cache the answer for the record's TTL, which RFC 1035 defines as "the time interval that the resource record may be cached before the source of the information should again be consulted,"[^4] so a dead server keeps getting traffic until those caches expire. And DNS knows nothing about how busy each server is.
+
+### v2: one L7 proxy
+
+<Mermaid
+  caption="Version 2: one reverse proxy terminates TLS, reads each HTTP request, health-checks the app servers and picks one per request."
+  label="Flowchart. Clients connect to a single L7 proxy that terminates TLS and runs health checks. The proxy sends each request to one of three app servers."
+  code={`
+flowchart LR
+  C["Clients"] --> P["L7 proxy<br/>TLS, health checks,<br/>pick per request"]
+  P --> A1["App server 1"]
+  P --> A2["App server 2"]
+  P --> A3["App server 3"]
+`}
+/>
+
+This is the box in part 2's diagram. Because it reads every request it can route `/api` and `/static` to different pools, retry a failed request elsewhere, and pick a backend per request using live load. But it is one machine: a single point of failure, and once traffic grows its CPU becomes the limit, because parsing HTTP and running TLS cost far more than copying bytes.
+
+### v3: an L4 tier in front of an L7 tier
+
+<Mermaid
+  caption="Version 3: routers spread packets over several L4 balancers with ECMP; those hash each connection to one of several L7 proxies, which pick an app server per request."
+  label="Flowchart. Internet traffic reaches a router, which uses equal-cost multipath to spread packets over two L4 balancers. Each L4 balancer uses consistent hashing and connection tracking to send a connection to one of three L7 proxies. The L7 proxies terminate TLS and pick an app server per request using power of two choices."
+  code={`
+flowchart LR
+  I["Internet"] --> R["Router<br/>ECMP"]
+  R --> L4a["L4 balancer 1"]
+  R --> L4b["L4 balancer 2"]
+  L4a -- "hash per connection" --> P1["L7 proxy 1"]
+  L4a --> P2["L7 proxy 2"]
+  L4b --> P2
+  L4b --> P3["L7 proxy 3"]
+  P1 -- "pick per request" --> APP["App servers"]
+  P2 --> APP
+  P3 --> APP
+`}
+/>
+
+This is roughly the shape large providers describe. Maglev, Google's L4 balancer, is "a large distributed software system that runs on commodity Linux servers"; routers "distribute packets evenly to the Maglev machines via Equal Cost Multipath (ECMP)," and it uses "consistent hashing and connection tracking features" so a connection keeps reaching the same backend even when balancers come and go.[^3] (**ECMP** lets a router spread flows across several equally good next hops by hashing packet headers.) Maglev also sends replies by **direct server return**: the backend answers the client through the router, so the balancer never touches the (usually larger) response.[^3] The paper reports that one Maglev machine can "saturate a 10Gbps link with small packets," and that Maglev has served Google's traffic since 2008.[^3]
+
+The cheap L4 tier takes the raw flood, and the L7 tier behind it does the expensive, request-aware work, with no single proxy critical. Something also has to tell all these balancers which backends exist. That is the control plane in the [control plane vs data plane guide](/guides/control-plane-vs-data-plane-explained/), and it becomes a dependency of its own, as the failure case below shows.
+
+## L4 vs L7, measured
+
+To see the two behaviors side by side, I wrote two tiny proxies in Node: an L4 one that hands each new TCP connection to the next of four backends and copies bytes both ways, and an L7 one that parses each HTTP request and sends it to the next backend. Each ran in its own process so I could read its CPU time. The client sent 20,000 requests, eight at a time, over two keep-alive connections, and every backend answered with its own name so I could count where requests went.[^5]
+
+| Setup (round 1 of 3) | Requests/s | p50 | Proxy CPU per request | Requests per backend |
+|---|---|---|---|---|
+| Direct to one backend | 11,899 | 0.68 ms | none | 20,000 |
+| L4 proxy | 10,913 | 0.72 ms | 73.5 µs | 0, 0, 10,000, 10,000 |
+| L7 proxy | 6,471 | 1.21 ms | 171.1 µs | 5,000 each |
+
+The last column is the L4 story in miniature. Two connections meant two busy backends and two idle ones. The L4 proxy did its job perfectly (one connection, one pick) and still left half the fleet doing nothing, while the L7 proxy split the same traffic exactly evenly.
+
+That evenness cost CPU. Across three rounds the L7 proxy used 158 to 171 µs of CPU per request against 63 to 74 µs for the L4 proxy, about 2.4 times as much, and added about half a millisecond at the median. Production proxies such as Envoy or HAProxy are written in C or C++ and far cheaper per request, so only the direction and the method carry over.
+
+The method is [part 1](/system-design/01-back-of-the-envelope-estimation/)'s arithmetic. Its URL shortener needed 29,000 reads a second at peak. At my L7 proxy's ~165 µs a request, that is 29,000 × 165 µs ≈ 4.8 CPU cores spent only on proxying; at the L4 proxy's ~67 µs it is about 1.9. Measure your own proxy's CPU per request, multiply by peak rate, and you know how many proxy machines to plan for.
+
+The same effect leaves gRPC servers idle behind an L4 balancer; the [gRPC load balancing guide](/guides/grpc-load-balancing-step-by-step/) measures that case, including making servers close connections periodically so clients reconnect elsewhere.
+
+## Four ways to pick a backend
+
+Where the balancer sits decides *when* it picks. The **algorithm** decides *which*. Four rules cover most real configurations:
+
+- **Random**: any backend, uniformly.
+- **Round robin**: each backend in turn.
+- **Least outstanding requests** (often called least connections): scan every backend and pick the one with the fewest requests in flight. AWS's ALB offers this as an option that "routes requests to the targets with the lowest number of in progress requests."[^6]
+- **Power of two choices (P2C)**: pick two backends at random and send the request to the less busy of the two. Envoy's least-request balancer does this by default, describing it as "an O(1) algorithm" that samples "2 by default" random hosts and picks the one with the fewest active requests.[^7]
+
+P2C looks like a half-hearted full scan. Michael Mitzenmacher analysed exactly this setup, customers choosing among *d* random queues, and found that "having d = 2 choices leads to exponential improvements in the expected time a customer spends in the system over d = 1, whereas having d = 3 choices is only a constant factor better than d = 2."[^8]
+
+I simulated all four rules with the paper's model: 10 backends, each a queue serving one request at a time with an average of 10 ms of work (exponentially distributed), requests arriving at random, 200,000 requests per run, three seeds averaged.[^5]
+
+### Equal backends at 90% load
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Mean and 99th-percentile time per request, 10 equal backends at 90% load, from the simulation. Looking at two random backends gets most of the benefit of scanning all ten."
+  label="Grouped bar chart in milliseconds. Random: mean 100.3, p99 448.4. Round robin: mean 57.7, p99 267.5. Least outstanding: mean 19.2, p99 79.4. Power of two choices: mean 30.0, p99 104.8."
+  labels={['Random', 'Round robin', 'Least outstanding', 'Two choices']}
+  series={[
+    { name: 'Mean', data: [100.3, 57.7, 19.2, 30.0] },
+    { name: 'p99', data: [448.4, 267.5, 79.4, 104.8] },
+  ]}
+  yTitle="milliseconds"
+  valueLabels
+/>
+
+Two sanity checks: random routing makes each backend a textbook M/M/1 queue with a mean of 10 / (1 − 0.9) = 100 ms, and the simulation gave 100.3. For two choices the paper's formula gives 26.1 ms in an infinitely large system; my 10 backends gave 30.0.
+
+Random spends 100 ms on a 10 ms job because some backends are briefly swamped while others sit idle. Round robin removes the luck of the draw and almost halves that. Two looks cut the mean to 30 ms and the full scan reaches 19 ms: most of the gain comes from the first extra look.
+
+### One slow backend
+
+Real fleets are never uniform: a noisy neighbour, a bad disk or an older instance type makes one machine slower. I made backend 0 three times slower than the others and kept total load at 80% of what the fleet could actually handle.
+
+| Rule | Mean | p99 | Share sent to the slow backend |
+|---|---|---|---|
+| Random | 18,164 ms | 297,815 ms | 10.0% |
+| Round robin | 18,607 ms | 303,636 ms | 10.0% |
+| Least outstanding | 15.0 ms | 77.5 ms | 4.2% |
+| Two choices | 24.4 ms | 133.0 ms | 4.3% |
+
+The slow backend could handle 3.6% of the traffic. Random and round robin don't look at load, so they gave it 10%, and its queue grew for the whole run: the p99 request waited about five minutes. In a real system that means timeouts and errors. Both load-aware rules noticed the queue and sent it about 4%, close to what it could take. Round robin is fine when backends are identical, and they rarely stay identical.
+
+### Many balancers with old information
+
+The full scan won both tests above with an advantage real systems lack: perfect, instant knowledge of every queue. In v3 there are many L7 proxies, each seeing its own requests plus whatever load reports reach it. I gave the simulation 10 independent balancers, each holding a snapshot of every backend's load refreshed every R milliseconds, plus a count of the requests it had sent itself since.
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Mean time per request with 10 balancers whose load snapshot is R ms old at most, equal backends at 90% load, from the simulation. Least outstanding gets worse than random once the snapshot is about 100 ms old; two choices holds out until somewhere between 250 and 500 ms."
+  label="Line chart against snapshot refresh interval. Least outstanding mean: 20.8 ms at 1 ms, 39.8 at 10, 93.3 at 50, 152.6 at 100, 327.2 at 250 and 609.9 at 500. Two choices: 30.3, 33.1, 43.4, 54.6, 86.0 and 137.8. Random, which uses no load data, stays at 100.2."
+  labels={['1', '10', '50', '100', '250', '500']}
+  series={[
+    { name: 'Least outstanding', data: [20.8, 39.8, 93.3, 152.6, 327.2, 609.9] },
+    { name: 'Two choices', data: [30.3, 33.1, 43.4, 54.6, 86.0, 137.8] },
+    { name: 'Random (no load data)', data: [100.2, 100.2, 100.2, 100.2, 100.2, 100.2], dashed: true },
+  ]}
+  xTitle="snapshot refresh interval R (ms)"
+  yTitle="mean ms per request"
+/>
+
+With fresh data the full scan still wins. By R = 10 ms, one average job's length, two choices is already ahead. By 100 ms the full scan is worse than random (152.6 ms against 100.2), and at 250 ms its p99 reaches 1,291 ms against 286 ms for two choices.
+
+The cause is **herding**. Every balancer reads the same snapshot, so every balancer sees the same "least loaded" backend and sends its next requests there at the same moment. The emptiest server becomes the busiest, and nobody notices until the next snapshot. Two random choices herd far less, because each balancer compares a different random pair. They are not immune, though: at R = 500 ms two choices also fell behind random (137.8 ms against 100.2). Load data that old is worse than none, and the only fix is fresher data or ignoring it. Envoy's documentation gives this as the reason it uses P2C: "P2C selection is particularly useful for load balancer implementations due to its resistance to herding behavior."[^7]
+
+## Trade-offs and failure modes
+
+- **L4 is cheap but blind.** It can't route by path, retry a failed request, or balance requests inside one long-lived connection. With a few busy clients it leaves backends idle, as the two-connection test showed.
+- **L7 sees everything and pays for it.** It terminates TLS, so it holds certificates and sees plaintext, which matters for security and compliance. It also needs more CPU per request, and one more hop adds latency.
+- **Least-request rules love a fast failure.** A backend that answers every request instantly with an error has the fewest requests outstanding, so a load-aware rule sends it *more* traffic. That is why balancers pair it with health checks and outlier detection that eject backends returning errors.
+- **New backends get flooded.** A server that just started has zero outstanding requests, so a least-request rule sends it a burst before its caches and connection pools are warm. AWS offers a slow start mode for this, but notes the least outstanding requests algorithm "can not be used with slow start mode."[^6]
+- **Health checks are a judgment call.** Too lax leaves a dead server in rotation; too eager can pull most of the fleet out during a brief blip.
+
+## A real failure: when the control plane forgot
+
+On December 24, 2012, Elastic Load Balancing in AWS's US-East region started failing at 12:24 PM PST. According to AWS's summary, "a portion of the ELB state data was logically deleted" by "a maintenance process that was inadvertently run against the production ELB state data." That state data is what the ELB control plane uses to manage each balancer's configuration, including "tracking all the backend hosts to which traffic should be routed."[^9]
+
+The order of events is the instructive part. At first, running load balancers kept serving traffic; only the API for managing them failed. The damage spread when the control plane did its routine work, such as scaling a balancer. It applied changes using the incomplete data, so "load balancers that were modified were improperly configured by the control plane." At the peak, 6.8% of running ELB load balancers were affected. The rest kept working but could not be scaled or modified.[^9]
+
+At 5:02 PM the team disabled the scaling workflows to stop the spread. A first restore attempt took several hours and failed; a snapshot from just before the deletion was restored by 2:45 AM, and almost all affected balancers were back by 10:30 AM on December 25. AWS's fixes included requiring per-incident approval for any access to production ELB data and changing the control plane to reconcile its central data with each balancer's actual state, so it could recover from lost data without a manual restore.[^9]
+
+The lesson: a load balancer is two systems. The data plane that forwards packets can be built to survive almost anything, but the control plane that tells it which backends exist has its own failure modes, and when it is wrong it can break a perfectly healthy data plane.
+
+## Try it yourself
+
+1. Your service has 3 clients, each holding 4 keep-alive connections, behind an L4 balancer with 20 backends. At most how many backends receive traffic? What would you change?
+2. In the slow-backend test, the slow server could take 3.6% of traffic. Why did round robin's latency grow for the entire run, rather than settling at some higher level?
+3. At what snapshot age did least outstanding requests become worse than random in my simulation? Name one way a real system could make its load data fresher, and what that would cost.
+4. Using your own proxy's CPU per request, how many cores would 50,000 requests a second need? Run the [script](/files/sd03-load-balancing.mjs) and compare your L4 and L7 numbers to mine.
+5. A backend starts returning HTTP 500 in under a millisecond. Trace what a least-request balancer without outlier detection does next.
+
+## Takeaways
+
+- An L4 balancer picks a backend per connection and an L7 balancer per request. With two keep-alive connections, my L4 proxy left 2 of 4 backends idle while the L7 proxy split requests exactly evenly.
+- L7 costs more: my Node L7 proxy used about 2.4 times the CPU per request of the L4 one. Multiply CPU per request by peak rate to size a proxy tier.
+- Load-aware picking matters most when backends differ: one backend three times slower pushed random and round robin into an unbounded queue, while load-aware rules sent it about its fair share.
+- Two random choices get most of the full scan's benefit (30 ms against 19 ms, random 100 ms) and herd far less when load data is stale: the full scan lost to random at 100 ms old data, two choices only at 500 ms.
+- The control plane that configures balancers is a dependency in its own right; AWS's 2012 ELB outage broke healthy balancers by feeding them bad configuration.
+
+## How I measured this
+
+Everything is one script, [sd03-load-balancing.mjs](/files/sd03-load-balancing.mjs), with its [full output](/files/sd03-load-balancing-output.txt). It needs only Node, stays on 127.0.0.1 and runs in under a minute.
+
+The algorithm results are a simulation, not real servers. Each backend is a single FIFO worker with exponential service times, which matches Mitzenmacher's model and allows two checks against theory, but real servers run many requests at once and have longer-tailed service times. In the stale-data test, all balancers receive the same snapshot at the same instant, which is the worst case for herding; real load reports arrive at slightly different times.
+
+The proxy results are real but narrow: one laptop (AMD Ryzen 5 7430U, Windows 11, Node 26.13.1), loopback only, no TLS, plain HTTP/1.1, and proxies I wrote in a few lines each. Over three rounds, requests per second varied by up to about 7% and CPU per request by up to about 18%, so read them as rough ratios. I did not test Envoy, HAProxy, NGINX or any cloud load balancer.
+
+[^1]: Amazon Web Services, [What is a Network Load Balancer?](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html), section "Network Load Balancer overview," read December 13, 2026.
+[^2]: Amazon Web Services, [What is an Application Load Balancer?](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html), read December 13, 2026.
+[^3]: Danielle E. Eisenbud et al., [Maglev: A Fast and Reliable Software Network Load Balancer](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud), NSDI 2016, abstract and section 2.1, read December 13, 2026.
+[^4]: P. Mockapetris, [RFC 1035: Domain Names, Implementation and Specification](https://www.rfc-editor.org/rfc/rfc1035), section 3.2.1, November 1987, read December 13, 2026.
+[^5]: Measured December 13, 2026 with [sd03-load-balancing.mjs](/files/sd03-load-balancing.mjs). Simulation: 10 backends, mean service 10 ms, 200,000 requests per run with the first 10% discarded, seeds 1 to 3 averaged. Proxies: 4 HTTP backends, 20,000 requests per round over 2 keep-alive sockets with 8 in flight, 3 rounds. Output in [sd03-load-balancing-output.txt](/files/sd03-load-balancing-output.txt).
+[^6]: Amazon Web Services, [Edit target group attributes for your Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html), sections "Routing algorithm" and "Slow start mode," read December 13, 2026.
+[^7]: Envoy, [Supported load balancers](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers), section "Weighted least request," read December 13, 2026.
+[^8]: Michael Mitzenmacher, [The Power of Two Choices in Randomized Load Balancing](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf), *IEEE Transactions on Parallel and Distributed Systems* 12(10), October 2001, abstract and Theorem 1, read December 13, 2026.
+[^9]: Amazon Web Services, [Summary of the December 24, 2012 Amazon ELB Service Event in the US-East Region](https://aws.amazon.com/message/680587/), read December 13, 2026.
