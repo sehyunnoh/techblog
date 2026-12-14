@@ -1,0 +1,35 @@
+Python 3.12.10 on Windows 11, AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+1. Three counters agree with each other and with q(n) for n = 1..9.
+   Pruned backtracking matches brute force on 2200 random boards with reserved squares.
+
+2. Recursive calls (including the call at depth n)
+  n     q(n)    check at leaf   prune early     ratio
+  4        2               65            17       3.8
+  5       10              326            54       6.0
+  6        4            1,957           153      12.8
+  7       40           13,700           552      24.8
+  8       92          109,601         2,057      53.3
+  9      352          986,410         8,394     117.5
+ 10      724        9,864,101        35,539     277.6
+ 11     2680      108,505,112       166,926     650.0
+ 12    14200    1,302,061,345       856,189    1520.8
+ 13    73712   16,926,797,486     4,674,890    3620.8
+
+3. Time to count all solutions, milliseconds
+  n   permutations   check at leaf   prune early
+  4         0.010          0.023          0.008 
+  5         0.048          0.114          0.022 
+  6         0.312          0.727          0.066 
+  7         2.370          5.381          0.240 
+  8        19.991         45.032          0.960 
+  9       182.313        432.959          4.137 
+ 10      1946.772*      4540.610*        18.585 
+ 11              -              -        93.105 
+ 12              -              -       493.258*
+ 13              -              -      2803.740*
+   * = single run; others best of three.
+
+4. sys.getrecursionlimit() = 1000; deepest call reached before RecursionError: 997
+
+5. CSES 1624 submission on the sample: output 65, wall time 0.035, 0.029, 0.027 s (empty interpreter start-up 0.027 s)

@@ -1,0 +1,372 @@
+---
+title: 'Backtracking vs Brute Force: N-Queens 105x Faster in Python'
+seoTitle: 'Backtracking vs Brute Force: 105x on N-Queens'
+description: 'Pruned backtracking counts all 724 N-Queens solutions at n = 10 in 19 ms of Python; trying every permutation takes 1.9 s. Recursion alone made it slower.'
+pubDate: 2026-12-14
+updatedDate: 2026-12-14
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 3
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+In [part 2](/algorithms/02-complete-search/) we counted the ways to put eight queens on a chessboard by trying all 8! = 40,320 orderings of the columns and checking each one. That was fast enough for eight. LeetCode 52, **N-Queens II**, asks the same question for an n × n board with n up to 9,[^1] and the permutation approach runs out of room soon after that: at n = 10 it took 1.9 seconds on my laptop just to count 724 solutions.
+
+The version in this part counts the same 724 solutions in 19 milliseconds. It gives up on a partial board the moment two queens attack each other, instead of finishing all ten rows and only then noticing. That habit is called **backtracking**.
+
+There is a twist. Rewriting the permutation search as a recursive function, without any early check, made it 2.3 times *slower*. Recursion is the shape of the code; pruning is where the speed comes from.
+
+This part builds on [part 2](/algorithms/02-complete-search/), which introduced search spaces and used a brute force as a referee for faster code, and on [part 1](/algorithms/01-big-o-and-reading-constraints/): n ≤ 9 is a strong hint that the intended solution is exponential.
+
+## A few terms first
+
+- **Recursion**: a function that solves a problem by calling itself on a smaller version of the same problem.
+- **Base case**: the input small enough to answer directly, without another call. Every recursive function needs one, or it never stops.
+- **Call stack**: the stack of function calls that have started but not yet returned. Each recursive call adds one **frame** to it. **Recursion depth** is how many frames are on it at once.
+- **Partial solution**: an answer under construction, such as queens placed on the first three rows of the board.
+- **Search tree**: the tree of partial solutions, rooted at the empty one, where each child adds one more choice.
+- **Backtracking**: extending a partial solution one choice at a time, recursing, and undoing the choice when the call returns.
+- **Pruning**: refusing to recurse into a branch you can prove contains no solution.
+
+## Recursion, on a problem that needs nothing else
+
+CSES 2165, Tower of Hanoi, is about as pure as recursion gets.[^2] Move n disks (n ≤ 16) from the left stack to the right one, one at a time, never putting a larger disk on a smaller one, in as few moves as possible.
+
+Planning forward is confusing; thinking backward is not. The largest disk has to move at some point, and when it does, the other n − 1 disks must all be on the third stack. So:
+
+```python
+def hanoi(n, src, dst, via, moves):
+    if n == 0:                          # base case: nothing to move
+        return
+    hanoi(n - 1, src, via, dst, moves)  # park the n - 1 smaller disks on via
+    moves.append((src, dst))            # move the largest disk
+    hanoi(n - 1, via, dst, src, moves)  # bring the smaller disks back on top
+```
+
+Why it works has the same shape as the code. Assume the call for n − 1 disks is correct (it is for 0, the base case). Then the three lines move n disks correctly, since the largest disk lands on an empty stack. That is proof by induction, and it is how to read any recursive function: trust the smaller call, check the step, check the base case. The move count obeys T(n) = 2·T(n − 1) + 1, which gives 2<sup>n</sup> − 1, or 65,535 moves at n = 16. I simulated the moves for every n from 1 to 16 and none put a larger disk on a smaller one.
+
+### How deep can Python go?
+
+CPython caps the depth of its interpreter stack, by default at 1,000. The documentation says the cap stops infinite recursion from overflowing the C stack, and warns that "a too-high limit can lead to a crash."[^3] Going past it raises `RecursionError`.[^4] On my machine a function that only called itself reached depth 997 before the error. Backtracking depth is the number of choices in one solution (n for N-Queens), so this part never comes close. Recursion whose depth grows with the input size, such as a depth-first search over a long path in a graph, does.
+
+## Backtracking: choose, explore, undo
+
+Laaksonen's handbook describes backtracking as an algorithm that "begins with an empty solution and extends the solution step by step."[^5] For N-Queens the step is one row, since each row holds exactly one queen. The handbook also gives the bookkeeping that makes each check O(1): two queens share a diagonal exactly when they share `r + c` or `r - c`, so three boolean arrays (columns and the two diagonal directions) say whether a square is attacked.[^5]
+
+```python
+def total_n_queens(n):
+    col = [False] * n
+    diag1 = [False] * (2 * n - 1)   # indexed by r + c
+    diag2 = [False] * (2 * n - 1)   # indexed by r - c + n - 1
+    count = 0
+
+    def place(r):
+        nonlocal count
+        if r == n:                   # all n rows filled: a solution
+            count += 1
+            return
+        for c in range(n):
+            if col[c] or diag1[r + c] or diag2[r - c + n - 1]:
+                continue             # prune: this square is attacked
+            col[c] = diag1[r + c] = diag2[r - c + n - 1] = True    # choose
+            place(r + 1)                                            # explore
+            col[c] = diag1[r + c] = diag2[r - c + n - 1] = False   # undo
+
+    place(0)
+    return count
+```
+
+### Why it is correct
+
+The argument rests on one invariant: **whenever `place(r)` is called, the queens on rows 0 to r − 1 attack no one.** It holds at the start, because there are no queens. It is kept by the loop, because a queen is only placed on a square that no earlier queen attacks. So when `place(n)` is reached, the board is a valid solution, and nothing is counted that should not be.
+
+The other half is that nothing valid is skipped. Pruning throws away every extension of a partial board that has an attacking pair, and that is safe because adding queens never removes an attack. This is the property to look for before pruning anything: **once a partial solution breaks a rule, every extension of it breaks the rule too.** When a rule can only be judged on the full answer ("the total must be even"), cutting early drops real solutions.
+
+The `undo` line keeps the shared arrays in step with the current path. Forget it and the arrays remember queens from abandoned branches, and the search silently skips valid squares.
+
+Here is what the search does on a 4 × 4 board. Each node is the list of columns chosen so far, one per row.
+
+<Mermaid
+  caption="Backtracking on a 4 × 4 board, first half of the tree. At a dead end every square on the next row is attacked, so the search returns without going deeper. The other half (first queen in column 2 or 3) is a mirror image and holds the second solution."
+  label="Tree. Root is the empty board. Its children are first-row columns 0 and 1 (2 and 3 omitted, mirror image). Under column 0: [0,2] is a dead end because both free squares on row 2 are attacked; [0,3] extends to [0,3,1], which is a dead end on row 3. Under column 1: only [1,3] is possible, then [1,3,0], then [1,3,0,2], a full solution."
+  code={`
+flowchart TD
+  R["[ ] empty board"] --> A["[0]"]
+  R --> B["[1]"]
+  R -.-> M["[2], [3]: mirror image"]
+  A --> A1["[0,2] dead end<br/>row 2 all attacked"]
+  A --> A2["[0,3]"]
+  A2 --> A3["[0,3,1] dead end<br/>row 3 all attacked"]
+  B --> B1["[1,3]"]
+  B1 --> B2["[1,3,0]"]
+  B2 --> B3["[1,3,0,2]<br/>solution"]
+`}
+/>
+
+The full tree for n = 4 has 17 calls. The permutation approach builds all 24 complete boards and checks each; it never notices that `[0, 2]` is already doomed.
+
+## N-Queens II, three ways
+
+I timed three counters so that recursion and pruning could be measured separately.
+
+**Version 1, permutations then check.** Part 2's approach: permutations give one queen per row and column for free, and two set sizes check the diagonals.
+
+```python
+from itertools import permutations
+
+def by_permutations(n):
+    count = 0
+    for cols in permutations(range(n)):          # cols[r] = column of the queen in row r
+        if len({r + c for r, c in enumerate(cols)}) == n and \
+           len({r - c for r, c in enumerate(cols)}) == n:
+            count += 1
+    return count
+```
+
+**Version 2, recursion that only checks at the leaf.** The same search as a choose-and-undo function, but with the diagonal check moved to the bottom, after all n queens are down.
+
+```python
+def check_at_leaf(n):
+    cols, used = [], [False] * n
+    count = 0
+
+    def place(r):
+        nonlocal count
+        if r == n:
+            if len({i + c for i, c in enumerate(cols)}) == n and \
+               len({i - c for i, c in enumerate(cols)}) == n:
+                count += 1
+            return
+        for c in range(n):
+            if not used[c]:
+                used[c] = True
+                cols.append(c)
+                place(r + 1)
+                cols.pop()
+                used[c] = False
+
+    place(0)
+    return count
+```
+
+**Version 3, prune early.** `total_n_queens` from the previous section.
+
+All three gave the known values of q(n), the number of solutions, for n = 1 to 9,[^6] and version 3 also for n = 10 to 13. Since N-Queens has one input per n, I also checked the pruned search against brute force on random n × n boards (n ≤ 8) with reserved squares, as in CSES 1624: they agreed on 2,200 boards in the published script and 3,300 more in a scratch run.[^7]
+
+## What the measurements say
+
+First, the size of the trees. Version 2 makes one call per partial permutation, 1 + n + n(n − 1) + … + n! in all. Version 3 makes one per conflict-free partial board, which I counted.[^7]
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="Recursive calls to count all N-Queens solutions, log scale. Checking only complete boards visits every partial permutation; pruning visits only partial boards with no attacking pair. Counted with the published script."
+  label="Line chart, log scale, number of recursive calls against n from 6 to 13. Check at leaf: 1,957; 13,700; 109,601; 986,410; 9,864,101; 108,505,112; 1,302,061,345; 16,926,797,486. Prune early: 153; 552; 2,057; 8,394; 35,539; 166,926; 856,189; 4,674,890. Ratio grows from 13 at n = 6 to 3,621 at n = 13."
+  labels={[6, 7, 8, 9, 10, 11, 12, 13]}
+  series={[
+    { name: 'check at leaf', data: [1957, 13700, 109601, 986410, 9864101, 108505112, 1302061345, 16926797486] },
+    { name: 'prune early', data: [153, 552, 2057, 8394, 35539, 166926, 856189, 4674890] },
+  ]}
+  xTitle="n (board size)"
+  yTitle="recursive calls (log scale)"
+/>
+
+The gap is not a constant factor. At n = 8 the pruned tree is 53 times smaller; at n = 13 it is 3,621 times smaller. Each extra row multiplies the unpruned tree by about n, but the pruned tree only by 3.6 to 5.5 in this range, because most squares on a new row are already attacked by the queens above it.
+
+Now the clock, best of three runs except the long ones, which ran once. The dashed line is a one-second budget.
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="Time to count all N-Queens solutions in Python, log scale in milliseconds, for the sizes where all three versions ran. Version 3 went on to 93 ms at n = 11, 0.49 s at n = 12 and 2.8 s at n = 13. CPython 3.12 on a Ryzen 5 7430U laptop."
+  label="Line chart, log scale, milliseconds against n from 6 to 10. Version 1, permutations then check: 0.31, 2.4, 20, 182 and 1,947 ms. Version 2, recursion checking at the leaf: 0.73, 5.4, 45, 433 and 4,541 ms. Version 3, pruned backtracking: 0.066, 0.24, 0.96, 4.1 and 18.6 ms. Reference line at 1,000 ms."
+  labels={[6, 7, 8, 9, 10]}
+  series={[
+    { name: 'v1 permutations', data: [0.312, 2.37, 19.99, 182.3, 1946.8] },
+    { name: 'v2 leaf check', data: [0.727, 5.381, 45.03, 433.0, 4540.6] },
+    { name: 'v3 pruned', data: [0.066, 0.24, 0.96, 4.137, 18.585] },
+    { name: '1 s budget', data: [1000, 1000, 1000, 1000, 1000], dashed: true },
+  ]}
+  xTitle="n (board size)"
+  yTitle="milliseconds (log scale)"
+/>
+
+Three things stand out.
+
+**Recursion by itself made things worse.** Version 2 was 2.2 to 2.4 times slower than version 1 at every size. It checks the same n! boards, plus a Python function call per partial board, while `itertools.permutations` generates orderings in C.
+
+**Pruning is the whole win.** At n = 10, version 3 took 18.6 ms against 1.9 s for version 1, about 105 times faster (244 times against version 2). At n = 8 the ratio was 21.
+
+**Pruned search is still exponential.** From n = 12 to 13 the time went from 0.49 s to 2.8 s. LeetCode stops at n = 9 (4 ms here). Laaksonen notes that even in C++, counting q(16) = 14,772,512 this way takes about a minute.[^5] Pruning moves the wall; it does not remove it.
+
+For LeetCode, `total_n_queens` goes inside the `class Solution` method as is. For CSES 1624, a complete submission, reading the board as bytes (a reserved square is byte 42, `*`):
+
+```python
+import sys
+
+def main():
+    board = sys.stdin.buffer.read().split()[:8]
+    col = [False] * 8
+    d1 = [False] * 15
+    d2 = [False] * 15
+    count = 0
+
+    def place(r):
+        nonlocal count
+        if r == 8:
+            count += 1
+            return
+        row = board[r]
+        for c in range(8):
+            if row[c] == 42 or col[c] or d1[r + c] or d2[r - c + 7]:  # 42 is '*'
+                continue
+            col[c] = d1[r + c] = d2[r - c + 7] = True
+            place(r + 1)
+            col[c] = d1[r + c] = d2[r - c + 7] = False
+
+    place(0)
+    print(count)
+
+main()
+```
+
+On the sample it printed 65 in about 0.03 s, the same as starting an empty interpreter, so the search is lost in the noise. It also matched the permutation brute force on 200 random boards.[^7]
+
+## The same skeleton in other problems
+
+Most backtracking solutions differ only in what a choice is and what makes a partial solution hopeless. Three common shapes, each checked against a brute force on random small inputs:
+
+**Choices that can repeat: Combination Sum.** LeetCode 39 gives up to 30 distinct numbers between 2 and 40 and a target up to 40, and asks for every combination that sums to the target, reusing numbers freely.[^8] Sort first: once one candidate exceeds what is left, so does every later one, so the loop can `break`. Passing `i` rather than `i + 1` allows reuse while keeping each combination non-decreasing, so none appears twice.
+
+```python
+def combination_sum(candidates, target):
+    candidates = sorted(candidates)
+    out, path = [], []
+
+    def go(start, remaining):
+        if remaining == 0:
+            out.append(path[:])          # a copy: path keeps changing
+            return
+        for i in range(start, len(candidates)):
+            x = candidates[i]
+            if x > remaining:
+                break                     # sorted, so every later candidate is too big
+            path.append(x)
+            go(i, remaining - x)
+            path.pop()
+
+    go(0, target)
+    return out
+```
+
+**A validity count instead of a board: Generate Parentheses.** LeetCode 22 asks for every balanced string of n pairs, n ≤ 8.[^9] A prefix is hopeless once it has more `)` than `(`, or more than n of `(`. Track the two counts and only add a bracket that keeps the prefix possible; every leaf is then valid, with no check at the end. For n = 8 that is 1,430 strings out of 2<sup>16</sup> = 65,536.
+
+```python
+def generate_parentheses(n):
+    out, path = [], []
+
+    def go(opened, closed):
+        if len(path) == 2 * n:
+            out.append("".join(path))
+            return
+        if opened < n:
+            path.append("(")
+            go(opened + 1, closed)
+            path.pop()
+        if closed < opened:
+            path.append(")")
+            go(opened, closed + 1)
+            path.pop()
+
+    go(0, 0)
+    return out
+```
+
+**A path on a grid: Word Search.** LeetCode 79 asks whether a word of up to 15 letters can be traced through adjacent cells of a board up to 6 × 6, using each cell at most once.[^10] The path so far is hopeless once the next cell holds the wrong letter, and "used at most once" is the state to choose and undo: overwrite the cell with a marker going down, restore it coming back.
+
+```python
+def exist(board, word):
+    m, n = len(board), len(board[0])
+
+    def go(r, c, k):
+        if board[r][c] != word[k]:
+            return False
+        if k == len(word) - 1:
+            return True
+        ch, board[r][c] = board[r][c], "#"      # choose: mark the cell as used
+        found = any(0 <= r + dr < m and 0 <= c + dc < n and go(r + dr, c + dc, k + 1)
+                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        board[r][c] = ch                         # undo
+        return found
+
+    return any(go(r, c, 0) for r in range(m) for c in range(n))
+```
+
+The handbook's longer example, counting paths that visit every square of a 7 × 7 grid (CSES 1625, Grid Paths), shows how far pruning can go: four observations take a C++ search from 483 seconds and 76 billion calls to 0.6 seconds and 69 million.[^5][^11] Its lesson is worth copying: cuts near the top of the tree pay the most.
+
+## Mistakes that come up
+
+- **Forgetting to undo.** Every change made before the recursive call must be reversed after it. A missing undo usually gives fewer answers, not an error, so it hides without a brute force to compare against.
+- **Saving the path instead of a copy.** `out.append(path)` stores a reference to the one list that keeps changing; by the end every saved answer is the same, usually empty, list. Append `path[:]` or `tuple(path)`.
+- **Pruning on a rule that is not monotone.** Only cut a branch if every extension of it is certainly invalid. "The partial sum is already over the target" is safe when all numbers are positive. With negative numbers allowed, it is not.
+- **Checking only at the leaf.** It looks like backtracking, but version 2 shows it is slower than plain enumeration. Move each check as high in the tree as it can go.
+- **State that survives between test cases.** On LeetCode, a counter stored as a class attribute or a module-level variable keeps its value across the hidden tests. Keep state local to the method, as `nonlocal` does above.
+- **Deep recursion on large inputs.** Recursion as deep as the input is long hits the limit of about 1,000. Raising it with `sys.setrecursionlimit` can crash the interpreter if the C stack runs out first;[^3] an explicit stack is safer.
+
+## Practice problems
+
+Before coding each one, write down what a choice is and what makes a partial solution hopeless.
+
+**LeetCode**
+
+- [77. Combinations](https://leetcode.com/problems/combinations/): n ≤ 20, choose k. Stop early when too few numbers remain to fill the combination.
+- [22. Generate Parentheses](https://leetcode.com/problems/generate-parentheses/): n ≤ 8. Two counters are the whole state.
+- [39. Combination Sum](https://leetcode.com/problems/combination-sum/): target ≤ 40. Sort, then `break` when a candidate exceeds what is left.
+- [79. Word Search](https://leetcode.com/problems/word-search/): board up to 6 × 6. Mark the cell on the way down, restore it on the way up.
+- [37. Sudoku Solver](https://leetcode.com/problems/sudoku-solver/): 9 × 9. N-Queens with three kinds of conflict set; try filling the cell with the fewest options first.
+
+**CSES**
+
+- [2165. Tower of Hanoi](https://cses.fi/problemset/task/2165): n ≤ 16. Print 2<sup>n</sup> − 1 moves; the recursion is three lines.
+- [2205. Gray Code](https://cses.fi/problemset/task/2205): n ≤ 16. The code for n is the code for n − 1 with a 0 in front, followed by the same list reversed with a 1 in front.
+- [1624. Chessboard and Queens](https://cses.fi/problemset/task/1624): solve it again with pruned backtracking and compare the call count with 8!.
+- [1625. Grid Paths](https://cses.fi/problemset/task/1625): hard. The basic search is far too slow; the pruning ideas in the handbook's chapter 5 are what make it pass.
+
+## Try it yourself
+
+1. Version 3 took 4.1 ms at n = 9 and 18.6 ms at n = 10. The call counts grew by a factor of 4.2 over the same step. Why might the time ratio (4.5) be a little higher than the call ratio?
+2. Modify `total_n_queens` to return the boards (LeetCode 51) instead of a count. What extra state does the recursion need, and where do you copy it?
+3. A queen placed on row 0 in column c and one in column n − 1 − c give mirror-image solution sets. Use that to halve the work. What changes when n is odd?
+4. In Combination Sum, replace `break` with `continue`. Is the answer still correct? Use the brute force idea from part 2 to compare the number of calls for a few inputs.
+5. Run the [measurement script](/files/algo03-recursion-and-backtracking.py) on your machine. At which n does version 3 cross one second for you?
+
+## Takeaways
+
+- Recursion is a way to write a search, not a way to speed it up. Rewriting the permutation search recursively, still checking only complete boards, made it 2.3 times slower.
+- Backtracking is choose, explore, undo, with a check before each step. On N-Queens at n = 10 it took 18.6 ms against 1.9 s for checking every permutation.
+- Prune only on rules that stay broken once broken. Then every leaf you reach is a valid answer and nothing valid is skipped.
+- The savings grow with n: the pruned tree was 53 times smaller at n = 8 and 3,621 times smaller at n = 13. It is still exponential, so read the constraints before relying on it.
+- Python stops at a recursion depth of about 1,000. Backtracking usually stays far below that; recursion as deep as the input does not.
+
+## How I measured this
+
+The script and its output are published: [algo03-recursion-and-backtracking.py](/files/algo03-recursion-and-backtracking.py) ([output](/files/algo03-recursion-and-backtracking-output.txt)). It uses only the standard library and runs in under a minute. It checks the three counters against each other and against the known q(n), and the pruned search against brute force on 2,200 random boards. It counts recursive calls for n = 4 to 13 (version 2 from the formula, version 3 with a counter in a separate copy of the function, so the timed code is not slowed), then times each version with `time.perf_counter`, best of three, except versions 1 and 2 at n = 10 and version 3 at n = 12 and 13, which ran once. Versions 1 and 2 stop at n = 10 because n = 11 would take tens of seconds each. The CSES submission was timed as a separate process, next to an empty interpreter start-up. The machine is the same as in parts 1 and 2: an AMD Ryzen 5 7430U laptop, CPython 3.12.10, Windows 11. Absolute times will differ elsewhere; the call counts are exact and the ratios should carry over. The Combination Sum (2,000 random inputs), Generate Parentheses (n = 1 to 8), Word Search (3,000 random boards) and Tower of Hanoi (n = 1 to 16) code was checked against brute force or simulation in an unpublished scratch script.
+
+## References
+
+[^1]: LeetCode, [52. N-Queens II](https://leetcode.com/problems/n-queens-ii/), constraints read December 14, 2026.
+[^2]: CSES Problem Set, [Tower of Hanoi](https://cses.fi/problemset/task/2165), read December 14, 2026.
+[^3]: Python documentation, [sys: System-specific parameters and functions](https://docs.python.org/3/library/sys.html), entries for `getrecursionlimit` and `setrecursionlimit`, read December 14, 2026.
+[^4]: Python documentation, [Built-in Exceptions](https://docs.python.org/3/library/exceptions.html), entry for `RecursionError`, read December 14, 2026.
+[^5]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), chapter 5, sections "Backtracking" and "Pruning the search", read December 14, 2026.
+[^6]: OEIS, [A000170: Number of ways of placing n nonattacking queens on an n × n board](https://oeis.org/A000170), read December 14, 2026.
+[^7]: Measured December 14, 2026 with [algo03-recursion-and-backtracking.py](/files/algo03-recursion-and-backtracking.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo03-recursion-and-backtracking-output.txt](/files/algo03-recursion-and-backtracking-output.txt).
+[^8]: LeetCode, [39. Combination Sum](https://leetcode.com/problems/combination-sum/), constraints read December 14, 2026.
+[^9]: LeetCode, [22. Generate Parentheses](https://leetcode.com/problems/generate-parentheses/), constraints read December 14, 2026.
+[^10]: LeetCode, [79. Word Search](https://leetcode.com/problems/word-search/), constraints read December 14, 2026.
+[^11]: CSES Problem Set, [Grid Paths](https://cses.fi/problemset/task/1625), read December 14, 2026.
