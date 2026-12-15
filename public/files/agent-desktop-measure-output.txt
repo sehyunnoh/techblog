@@ -1,0 +1,14 @@
+agent-desktop 1.4.1 on Windows 10.0.26300
+snapshot -i: median 200 ms, min 193, max 253 (n=10)
+   bytes 9921, o200k tokens 2695, ref_count 39
+snapshot -i --compact: median 197 ms, min 193, max 200 (n=10)
+   bytes 9921, o200k tokens 2615, ref_count 39
+snapshot (full): median 197 ms, min 194, max 206 (n=10)
+   bytes 14397, o200k tokens 3733, ref_count 39
+screenshot: median 386 ms, 28544 bytes, 644x1067 px
+clicks: 11, median 230 ms, total 2557 ms
+display: ['Display is 7,006,652'] expected 7006652
+sample click envelope: {"version": "2.7", "ok": true, "command": "click", "data": {"action": "click", "details": {"auto_wait": {"lease_contention_count": 0, "lease_hold_ms": 25, "read_only_preflight_attempts": 1, "read_only_resolve_attempts": 1}}, "disposition": {"delivery": "delivered_unverified", "retry": "unsafe"}, "effect": "not_observed", "steps": [{"label": "LegacyIAccessible.DoDefaultAction", "mechanism": "semantic_api", "outcome": "succeeded", "verified": false}], "surfaces": [{"id": "w-1378420", "title": "Calculator", "type": "window"}]}}
+old ref after new snapshot: {"version":"2.7","ok":true,"command":"click","data":{"action":"click","details":{"auto_wait":{"lease_contention_count":0,"lease_hold_ms":25,"read_only_preflight_attempts":1,"read_only_resolve_attempts":1}},"disposition":{"delivery":"delivered_unverified","retry":"unsafe"},"effect":"not_observed","steps":[{"label":"LegacyIAccessible.DoDefaultAction","mechanism":"semantic_api","outcome":"succeeded","verified":false}],"surfaces":[{"id":"w-1378420","title":"Calculator","type":"window"}]}}
+
+bare ref: {"version":"2.7","ok":false,"command":"click","error":{"code":"INVALID_ARGS","message":"Invalid ref_id '@e8': expected @<snapshot_id>:e<N>","suggestion":"Use the snapshot-qualified ref that snapshot prints, for example @s8f3k2p9:e1. A bare @eN ref is not accepted. Pass ref_id as printed: it already 
