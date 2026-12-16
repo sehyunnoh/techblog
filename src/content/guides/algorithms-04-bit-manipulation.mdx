@@ -1,0 +1,344 @@
+---
+title: 'Bitmask Submasks vs Brute Force: 10^9 Checks Down to 640,000 in Python'
+seoTitle: 'Bitmask Submasks vs Brute Force in Python'
+description: 'Walking the 64 submasks of each puzzle solves LeetCode 1178 at full size in 0.17 s of Python, where checking every word against every puzzle needs about a minute.'
+pubDate: 2026-12-16
+updatedDate: 2026-12-16
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 4
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+LeetCode 1178, **Number of Valid Words for Each Puzzle**, hands you up to 10<sup>5</sup> words and up to 10<sup>4</sup> puzzles. A word is valid for a puzzle if it contains the puzzle's first letter and every letter of the word appears in the puzzle. For each puzzle, count its valid words.[^1]
+
+The obvious solution checks every word against every puzzle. That is 10<sup>9</sup> pairs at the maximum size. In Python, on my laptop, it would take about a minute.
+
+The constraint that is easy to read past is `puzzles[i].length == 7`, with no repeated letters. Seven letters, one of them forced, means only 2<sup>6</sup> = 64 letter sets can be valid for a puzzle. So instead of asking each word "do you fit?", ask each of those 64 sets "how many words have exactly you?". With letter sets stored as integers, that is 640,000 dictionary lookups in total, and the whole problem ran in 0.17 seconds.
+
+This part is about the integer representation that makes that possible. It builds on [part 2](/algorithms/02-complete-search/), which used a **bitmask** to loop over all 2<sup>n</sup> subsets for Apple Division, and on [part 1](/algorithms/01-big-o-and-reading-constraints/), whose habit of reading the constraints first is what spots the 7.
+
+## Terms used here
+
+- **Bit**: one binary digit, 0 or 1. Bits in a number are counted from the right, starting at 0, so bit k is worth 2<sup>k</sup>.
+- **Set bit**: a bit that is 1. A **cleared** bit is 0.
+- **Bitmask**: an integer used as a set. Bit i is set exactly when element i is in the set. With letters, `a` is bit 0 and `z` is bit 25.
+- **Submask**: a mask s whose set bits are all set in m too. As sets, s is a subset of m.
+- **Popcount**: the number of set bits, which is the size of the set.
+- **Lowest set bit**: the rightmost 1 in the binary form of a number.
+
+## Sets as integers
+
+Laaksonen's handbook puts the idea in one sentence: every subset of \{0, 1, …, n − 1\} "can be represented as an n bit integer whose one bits indicate which elements belong to the subset."[^2] Once that is true, set operations are single bit operations on two integers:
+
+| Set operation | Bit expression | Python example |
+|---|---|---|
+| add element i | `m \| (1 << i)` | `0b0101 \| 0b0010 == 0b0111` |
+| remove element i | `m & ~(1 << i)` | `0b0111 & ~0b0010 == 0b0101` |
+| is i in the set? | `m >> i & 1` | `0b0101 >> 2 & 1 == 1` |
+| union | `a \| b` | `0b0101 \| 0b0011 == 0b0111` |
+| intersection | `a & b` | `0b0101 & 0b0011 == 0b0001` |
+| difference a \ b | `a & ~b` | `0b0101 & ~0b0011 == 0b0100` |
+| is a ⊆ b? | `a & ~b == 0` | `0b0001 & ~0b0011 == 0` |
+| size | `m.bit_count()` | `0b0111.bit_count() == 3` |
+| remove the lowest element | `m & (m - 1)` | `0b0110 & 0b0101 == 0b0100` |
+| only the lowest element | `m & -m` | `0b0110 & -0b0110 == 0b0010` |
+
+The last two rows come from the same handbook section and from cp-algorithms, which explains why `m & (m - 1)` works: subtracting one flips the lowest set bit and every zero below it, so the AND keeps everything above and clears the rest.[^2][^3]
+
+Python adds two details C programmers trip on. Its integers have no fixed width, and bitwise results are "calculated as though carried out in two's complement with an infinite number of sign bits."[^4] So `~5` is `-6`, not a large positive number, and `~m` is negative for every m ≥ 0. That is harmless inside `a & ~b`, where `a` cuts off the infinite run of ones, and a bug anywhere you expect a mask between 0 and 2<sup>n</sup> − 1. Second, `int.bit_count()` only arrived in Python 3.10;[^4] on older interpreters people write `bin(m).count("1")`, which the measurements below show is about seven times slower.
+
+For words, the mask records which letters appear and forgets how often and in what order:
+
+| Word | Letters | Mask (bits z…a, showing a to g) | Integer |
+|---|---|---|---|
+| `aaaa` | \{a\} | `0000001` | 1 |
+| `able` | \{a, b, e, l\} | bit 11 set, plus `0010011` | 2,067 |
+| `cabbage` | \{a, b, c, e, g\} | `1010111` | 87 |
+| `faced` | \{a, c, d, e, f\} | `0111101` | 61 |
+
+That loss is exactly right for this problem, since validity depends only on which letters a word uses. `able` and `bale` differ as words but share a mask, and they are valid for exactly the same puzzles.
+
+## Walking every submask with `(s - 1) & m`
+
+The fast solution needs one more tool: a way to list every submask of a mask m without testing all 2<sup>26</sup> integers. cp-algorithms gives a two-operation loop:[^5]
+
+```python
+def submasks_of(m):
+    s = m
+    while True:
+        yield s
+        if s == 0:
+            break
+        s = (s - 1) & m
+```
+
+Here it is on m = `1011` (decimal 11), which has three set bits and so eight submasks:
+
+| s | s − 1 | (s − 1) & m | what happened |
+|---|---|---|---|
+| `1011` | `1010` | `1010` | lowest set bit removed |
+| `1010` | `1001` | `1001` | borrow turned bit 0 on; it is in m, so it stays |
+| `1001` | `1000` | `1000` | lowest set bit removed |
+| `1000` | `0111` | `0011` | bit 2 turned on by the borrow, but it is not in m, so `& m` clears it |
+| `0011` | `0010` | `0010` | |
+| `0010` | `0001` | `0001` | |
+| `0001` | `0000` | `0000` | |
+| `0000` | stop | | |
+
+The order is descending: 11, 10, 9, 8, 3, 2, 1, 0. The reason it works is the invariant behind the loop. **At every step, s is a submask of m, and every submask of m larger than s has already been visited.** Subtracting one gives the largest number below s, but it may have turned on bits outside m; ANDing with m removes them, and what is left is the largest submask of m below s. So nothing is skipped and nothing repeats.[^5] I checked the walk against a plain filter for every 12-bit mask and they matched.[^6]
+
+The `if s == 0: break` is not optional. At s = 0, `s - 1` is −1, which in Python is an infinite run of ones, and `-1 & m` is m again. Without the break the loop starts over forever. cp-algorithms warns about the same trap in C++.[^5]
+
+### Why all masks with all their submasks cost 3<sup>n</sup>
+
+Many problems, especially in bitmask DP (part 43), need every mask together with every one of its submasks. cp-algorithms proves the total is 3<sup>n</sup>, not 4<sup>n</sup>: each bit is either outside m, in m but not in s, or in both, three choices per bit.[^5] The difference is large. At n = 12, testing all 4<sup>12</sup> ≈ 16.8 million pairs took 0.79 s; the walk visited the 531,441 real pairs in 28 ms.
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="Visiting every (mask, submask) pair of n-bit masks, log scale in milliseconds. Testing every pair is O(4ⁿ); the (s − 1) & m walk is O(3ⁿ). Best of three runs, CPython 3.12 on a Ryzen 5 7430U laptop. The walk alone took 263 ms at n = 14."
+  label="Line chart, log scale, milliseconds against n. Test every pair, 4 to the n: 2.6 ms at n = 8, 47.7 at 10, 791.8 at 12. Walk with (s minus 1) and m, 3 to the n: 0.3 ms at 8, 3.0 at 10, 28.1 at 12."
+  labels={[8, 10, 12]}
+  series={[
+    { name: 'test all 4ⁿ pairs', data: [2.6, 47.7, 791.8] },
+    { name: '(s − 1) & m walk, 3ⁿ', data: [0.3, 3.0, 28.1] },
+  ]}
+  xTitle="n (bits per mask)"
+  yTitle="milliseconds (log scale)"
+  height={280}
+/>
+
+Every two extra bits multiply the walk by 9 and the test-everything loop by 16, which is what the two lines do.
+
+## LeetCode 1178, three ways
+
+The constraints again: 1 ≤ words.length ≤ 10<sup>5</sup>, each word 4 to 50 letters; 1 ≤ puzzles.length ≤ 10<sup>4</sup>, each exactly 7 distinct letters; lowercase only.[^1]
+
+### Version 1: every pair, with Python sets
+
+The direct translation. A word is valid when its letter set contains the first letter and is a subset of the puzzle's letters.
+
+```python
+def brute_sets(words, puzzles):
+    wsets = [set(w) for w in words]
+    out = []
+    for p in puzzles:
+        pset, first = set(p), p[0]
+        out.append(sum(1 for ws in wsets if first in ws and ws <= pset))
+    return out
+```
+
+It does W · P checks, so it is O(W · P) with a small set operation inside. At the maximum size that is 10<sup>9</sup> checks.
+
+### Version 2: every pair, with bitmasks
+
+Replace each set with a mask. The subset test `ws <= pset` becomes "no bit of w is outside the puzzle", `not w & ~pm`, and membership of the first letter becomes `w & first`.
+
+```python
+def to_mask(s):
+    m = 0
+    for ch in set(s):
+        m |= 1 << (ord(ch) - 97)   # 'a' is bit 0, 'z' is bit 25
+    return m
+
+def brute_masks(words, puzzles):
+    wm = [to_mask(w) for w in words]
+    out = []
+    for p in puzzles:
+        pm, first = to_mask(p), 1 << (ord(p[0]) - 97)
+        out.append(sum(1 for w in wm if w & first and not w & ~pm))
+    return out
+```
+
+The handbook calls this kind of change a bit optimization: it does "not change the time complexity of the algorithm," only the running time.[^2] Its C++ example, minimum Hamming distance over 10,000 bit strings, went from 13.5 s to 0.5 s. Python gains far less, because the loop around the bit operation is still interpreted.
+
+### Version 3: count the masks, walk the puzzle's submasks
+
+Flip the question around. A valid word's mask must contain the first letter's bit and be a submask of the puzzle's mask. So split the puzzle into `first` (one bit) and `rest` (the other six), and every valid mask is `sub | first` for some submask `sub` of `rest`. There are exactly 2<sup>6</sup> = 64 of those. Count how many words have each mask once, up front, and each puzzle becomes 64 dictionary lookups.
+
+```python
+from collections import Counter
+
+def find_num_of_valid_words(words, puzzles):
+    count = Counter(to_mask(w) for w in words)   # mask -> number of words with it
+    out = []
+    for p in puzzles:
+        first = 1 << (ord(p[0]) - 97)
+        rest = to_mask(p) ^ first                 # the other six letters
+        total, sub = 0, rest
+        while True:
+            total += count.get(sub | first, 0)
+            if sub == 0:
+                break
+            sub = (sub - 1) & rest
+        out.append(total)
+    return out
+```
+
+<Mermaid
+  caption="Version 3. Words are reduced to masks and counted once; each puzzle then looks up only the 64 masks that could be valid for it, and never looks at a word."
+  label="Flowchart. Words feed into to_mask, then into a Counter from mask to number of words. Separately, a puzzle is split into first, the bit of its first letter, and rest, the bits of the other six letters. The submask walk of rest produces 64 values of sub. For each, the Counter is looked up at sub OR first, and the counts are summed into the puzzle's answer."
+  code={`
+flowchart LR
+  W["words<br/>(up to 10⁵)"] --> M["to_mask(word)"] --> C["Counter<br/>mask → number of words"]
+  P["puzzle<br/>7 letters"] --> F["first = bit of p[0]"]
+  P --> R["rest = other 6 bits"]
+  R --> S["submask walk<br/>64 values of sub"]
+  S --> L["look up<br/>count[sub | first]"]
+  F --> L
+  C --> L
+  L --> A["sum = answer<br/>for this puzzle"]
+`}
+/>
+
+The cost is O(W · L) to build the masks, where L ≤ 50 is the word length, plus O(P · 2<sup>6</sup>) for the lookups; W and P are never multiplied. Why it is correct: a word is counted for a puzzle exactly when its mask equals `sub | first` for some submask `sub` of `rest`, which is exactly the condition "contains the first letter, and uses no letter outside the puzzle." Different values of `sub` give different masks, so no word is counted twice.
+
+All three versions, plus a fourth written straight from the problem statement with string membership tests, gave the same answers on both LeetCode examples and on 2,000 random small inputs.[^6] For LeetCode, `find_num_of_valid_words` and `to_mask` go into the `Solution` class unchanged.
+
+## What the measurements say
+
+I timed all three on inputs where the brute forces get no shortcuts: every puzzle starts with `a` and every word contains `a`, so the first-letter test never ends a check early. Words are 50 letters long, the maximum. The word count is ten times the puzzle count, the same ratio as the limits.[^6]
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="LeetCode 1178 with P puzzles and 10·P words of 50 letters, log scale in milliseconds. Best of three runs (one run for the brute forces at P = 4,000). At the full size, P = 10,000, version 3 took 167 ms; the brute forces were not run there. CPython 3.12 on a Ryzen 5 7430U laptop."
+  label="Line chart, log scale, milliseconds against the number of puzzles P, with 10 P words. Version 1, pairs with sets: 46, 187, 732, 2,986 and 13,439 ms for P = 250, 500, 1,000, 2,000 and 4,000. Version 2, pairs with bitmasks: 38, 149, 593, 2,372 and 9,300 ms. Version 3, submask walk: 4.0, 8.0, 16.0, 31.9 and 64.0 ms. Reference line at 1,000 ms."
+  labels={['250', '500', '1,000', '2,000', '4,000']}
+  series={[
+    { name: 'v1 pairs, sets', data: [46, 187, 732, 2986, 13439] },
+    { name: 'v2 pairs, bitmasks', data: [38, 149, 593, 2372, 9300] },
+    { name: 'v3 submask walk', data: [4.0, 8.0, 16.0, 31.9, 64.0] },
+    { name: '1 s for scale', data: [1000, 1000, 1000, 1000, 1000], dashed: true },
+  ]}
+  xTitle="P (puzzles); words = 10 · P"
+  yTitle="milliseconds (log scale)"
+/>
+
+**The brute forces grow with the product.** Doubling P also doubles W, so the number of pairs goes up four times, and the time followed, a little more than fourfold at the largest step: 0.73 s, 3.0 s, 13.4 s for version 1. At 1.6·10<sup>8</sup> pairs, version 2 spent about 58 ns per pair. The full 10<sup>9</sup> pairs would take roughly 58 s for version 2 and 84 s for version 1, if the per-pair cost held; I did not run those.
+
+**Bitmasks alone bought a constant factor.** Version 2 was only 1.2 to 1.5 times faster than version 1 at every size. The AND is cheap, but the Python loop that runs it 10<sup>9</sup> times is not. This is the handbook's bit optimization, minus the 27x it got in C++.
+
+**Changing the question changed the complexity.** Version 3 grows linearly: doubling P doubled its time. At P = 4,000 it was 145 times faster than version 2. At the real maximum, 100,000 words and 10,000 puzzles, it finished in 0.17 s, and about half of that (0.086 s) was building the mask counter from the words.
+
+One caveat about my input: its 100,000 words collapsed to only 465 distinct masks, because I drew their letters from `a` to `j` so that many would be valid. A brute force over distinct masks would also have been fast here, but a test can give every word its own mask (there are nearly a million sets of at most seven letters). Version 3 does 64 lookups per puzzle either way.
+
+### Counting bits: use the built-in
+
+I also timed three ways of counting the set bits of a million random 30-bit integers:[^6]
+
+| Method | Time | Relative |
+|---|---|---|
+| `x.bit_count()` (Python 3.10+) | 38 ms | 1x |
+| `bin(x).count("1")` | 252 ms | 6.6x |
+| `while x: x &= x - 1` (Kernighan's loop) | 783 ms | 20.6x |
+
+Kernighan's loop, one iteration per set bit, is the classic C answer.[^3] In Python each iteration is interpreted, and the built-in wins easily.
+
+## The same tools in other shapes
+
+**XOR cancels pairs: Single Number.** LeetCode 136 gives up to 3·10<sup>4</sup> numbers where every value appears twice except one.[^7] Since `x ^ x == 0` and `x ^ 0 == x`, and XOR does not care about order, XOR-ing everything leaves the lonely value. It works for negative numbers too, thanks to the infinite sign bits.
+
+```python
+def single_number(nums):
+    x = 0
+    for v in nums:
+        x ^= v
+    return x
+```
+
+**Fixed-size subsets: Maximum Rows Covered by Columns.** LeetCode 2397 has a binary matrix of at most 12 × 12; choose `numSelect` columns to cover as many rows as possible, where a row is covered if all its 1s are in chosen columns.[^8] Store each row as a mask; a row is covered when `row & ~sel == 0`, the subset test from version 2. With at most 2<sup>12</sup> = 4,096 column sets, looping over all of them and keeping those with `bit_count() == numSelect` is simpler than generating combinations and fast enough. I checked it against an `itertools.combinations` brute force on 3,000 random matrices.
+
+```python
+def maximum_rows(matrix, num_select):
+    n = len(matrix[0])
+    rows = [sum(bit << j for j, bit in enumerate(r)) for r in matrix]
+    best = 0
+    for sel in range(1 << n):
+        if sel.bit_count() == num_select:
+            best = max(best, sum(1 for r in rows if r & ~sel == 0))
+    return best
+```
+
+**Counting by bit position: CSES Counting Bits.** CSES 1146 asks for the total number of one bits in the binary forms of 1 to n, with n up to 10<sup>15</sup> and one second.[^9] A loop to n is out of the question. Count per bit instead: bit k repeats a pattern of 2<sup>k</sup> zeros then 2<sup>k</sup> ones, so among 0 to n it is set `(n + 1) // 2^(k+1) * 2^k` times for the full periods, plus whatever part of the last period falls in its ones. That is about 50 bits for n = 10<sup>15</sup>, so O(log n). cp-algorithms gives a different O(log n) method based on the highest set bit.[^3] I checked this one against a running sum of `bit_count()` for every n up to 5,000. A full submission:
+
+```python
+import sys
+
+def main():
+    n = int(sys.stdin.buffer.read())
+    total, k = 0, 0
+    while (1 << k) <= n:
+        period = 1 << (k + 1)
+        full, part = divmod(n + 1, period)
+        total += full * (1 << k) + max(0, part - (1 << k))
+        k += 1
+    print(total)
+
+main()
+```
+
+On the sample, n = 7, it prints 12.
+
+## Mistakes that come up
+
+- **Using `~m` as "the other elements".** In Python `~m` is negative. To complement inside n bits, use `m ^ ((1 << n) - 1)`. Inside an AND, as in `a & ~b`, it is fine.
+- **Forgetting that shifts bind more loosely than arithmetic.** `1 << n - 1` is `1 << (n - 1)`, and `1 << i + 1` is `1 << (i + 1)`.[^4] Comparisons bind more loosely still, so `m & 1 == 0` means `(m & 1) == 0` in Python, unlike C. When in doubt, add parentheses.
+- **Looping forever on the zero submask.** The walk must stop after processing s = 0, because `(0 - 1) & m` is m again.[^5]
+- **Skipping the empty submask by accident.** `while sub:` drops sub = 0, which in 1178 stands for words whose only letter is the puzzle's first letter, like `aaaa`. I tried it: the first LeetCode example catches the bug (it returns `[0, 0, 2, 1, 3, 0]` instead of `[1, 1, 3, 2, 4, 0]`), but the second example still passes, so a test set without such a word would not.
+
+## Practice problems
+
+Easier ones first. For each, decide what the bits stand for before writing code.
+
+**LeetCode**
+
+- [136. Single Number](https://leetcode.com/problems/single-number/): n ≤ 3·10<sup>4</sup>. XOR everything.
+- [191. Number of 1 Bits](https://leetcode.com/problems/number-of-1-bits/): popcount of a number below 2<sup>31</sup>. Write Kernighan's loop once, then use `bit_count()`.
+- [338. Counting Bits](https://leetcode.com/problems/counting-bits/): n ≤ 10<sup>5</sup>, popcount of every number up to n in O(n). `ans[i] = ans[i & (i - 1)] + 1`.
+- [2397. Maximum Rows Covered by Columns](https://leetcode.com/problems/maximum-rows-covered-by-columns/): m, n ≤ 12. Rows as masks, every column set with the right popcount.
+- [1239. Maximum Length of a Concatenated String with Unique Characters](https://leetcode.com/problems/maximum-length-of-a-concatenated-string-with-unique-characters/): up to 16 strings. Drop strings with repeated letters, then two masks can be joined only when their AND is 0.
+
+**CSES**
+
+- [2205. Gray Code](https://cses.fi/problemset/task/2205): n ≤ 16. Line i is `i ^ (i >> 1)` in binary; neighbours then differ in exactly one bit.
+- [1146. Counting Bits](https://cses.fi/problemset/task/1146): n ≤ 10<sup>15</sup>. Count each bit position separately.
+- [1654. SOS Bit Problem](https://cses.fi/problemset/task/1654): hard. n ≤ 2·10<sup>5</sup> values up to 10<sup>6</sup>, about 20 bits. `x | y == x` means y is a submask of x, but 3<sup>20</sup> pairs is too many; look up "sum over subsets" DP.
+
+## Try it yourself
+
+1. In version 3, a puzzle's first letter is always in the looked-up mask. What would go wrong if you walked all 2<sup>7</sup> submasks of the full puzzle mask instead of the 2<sup>6</sup> of `rest`?
+2. Words with more than seven distinct letters can never be valid. Use `bit_count()` to drop them before building the counter. Does it change the measured time on the script's input? Why not?
+3. The submask walk lists submasks in descending order. Write a loop that lists them in ascending order. (The handbook's `b = (b - x) & x` is one answer; work out why it works.)
+4. Version 2 spent about 58 ns per (word, puzzle) pair. Estimate how long version 2 would take on 10<sup>5</sup> words and 10<sup>4</sup> puzzles if it first collapsed words to distinct masks, with an adversarial input where every word has a different mask.
+5. Run the [measurement script](/files/algo04-bit-manipulation.py) on your machine. Is `bin(x).count("1")` still about 6.6 times slower than `bit_count()` there?
+
+## Takeaways
+
+- A set of up to a few dozen small elements fits in one integer, and union, intersection, difference and "is a subset of" become one bit operation each.
+- Bit tricks inside the same loop are a constant factor. On LeetCode 1178, replacing sets with masks made the pairwise brute force only 1.2 to 1.5 times faster.
+- The real gain came from a small constraint: seven letters per puzzle means 64 candidate masks. Counting masks once and walking 64 submasks per puzzle ran the full-size input in 0.17 s.
+- `s = (s - 1) & m` lists every submask of m in descending order; stop after 0. Over all masks the total is 3<sup>n</sup>, which at n = 12 took 28 ms against 0.79 s for testing all 4<sup>n</sup> pairs.
+- In Python, `~x` is negative and `x.bit_count()` is the fast popcount.
+
+## How I measured this
+
+The script and its output are published: [algo04-bit-manipulation.py](/files/algo04-bit-manipulation.py) ([output](/files/algo04-bit-manipulation-output.txt)). It uses only the standard library and runs in under a minute. It checks the three 1178 solutions against a version written from the statement (both LeetCode examples and 2,000 random inputs, fixed seeds) and the submask walk against a filter for every 12-bit mask, then times each solution with `time.perf_counter`, best of three, except one run for the brute forces at P = 4,000, where they stop. The inputs give the brute forces no early exits (every word contains the puzzle's first letter), and the timed region excludes generating the input but includes building the masks. The (mask, submask) and popcount timings are best of three; testing all pairs was not run at n = 14. The machine is the same as in parts 1 to 3: an AMD Ryzen 5 7430U laptop, CPython 3.12.10, Windows 11. Absolute times will differ elsewhere; the ratios between versions should carry over. The Single Number, Maximum Rows Covered by Columns and Counting Bits code, and the Gray Code formula in the practice list, were checked against brute force or a direct property check in an unpublished scratch script.
+
+## References
+
+[^1]: LeetCode, [1178. Number of Valid Words for Each Puzzle](https://leetcode.com/problems/number-of-valid-words-for-each-puzzle/), statement and constraints read December 16, 2026.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), chapter 10, "Bit manipulation", sections 10.2 to 10.4 (bit operations, representing sets, bit optimizations), read December 16, 2026.
+[^3]: cp-algorithms, [Bit manipulation](https://cp-algorithms.com/algebra/bit-manipulation.html), sections "Clear the right-most set bit", "Brian Kernighan's algorithm" and "Count set bits upto n", read December 16, 2026.
+[^4]: Python documentation, [Built-in Types](https://docs.python.org/3/library/stdtypes.html), sections "Bitwise Operations on Integer Types" and "Additional Methods on Integer Types" (`int.bit_count`, added in 3.10), read December 16, 2026.
+[^5]: cp-algorithms, [Submask Enumeration](https://cp-algorithms.com/algebra/all-submasks.html), read December 16, 2026.
+[^6]: Measured December 16, 2026 with [algo04-bit-manipulation.py](/files/algo04-bit-manipulation.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo04-bit-manipulation-output.txt](/files/algo04-bit-manipulation-output.txt).
+[^7]: LeetCode, [136. Single Number](https://leetcode.com/problems/single-number/), constraints read December 16, 2026.
+[^8]: LeetCode, [2397. Maximum Rows Covered by Columns](https://leetcode.com/problems/maximum-rows-covered-by-columns/), constraints read December 16, 2026.
+[^9]: CSES Problem Set, [Counting Bits](https://cses.fi/problemset/task/1146), read December 16, 2026.

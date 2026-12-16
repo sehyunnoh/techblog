@@ -1,0 +1,30 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+[check] both examples and 2000 random inputs: all four versions agree
+[check] (s - 1) & m visits every submask of every 12-bit mask once, in descending order
+
+[1178] W = 10 * P words, P puzzles; seconds, best of three unless marked (1 run)
+     P       W        pairs  brute sets  brute masks  submasks
+   250    2500      625,000       0.046        0.038    0.0040
+   500    5000    2,500,000       0.187        0.149    0.0080
+  1000   10000   10,000,000       0.732        0.593    0.0160
+  2000   20000   40,000,000       2.986        2.372    0.0319
+  4000   40000  160,000,000      13.439        9.300    0.0640 (1 run)
+ 10000  100000 1,000,000,000           -            -    0.1673
+       at the maximum size the answers add up to 167,419,732 valid (word, puzzle) pairs
+       building the mask counter: 0.0861 s; distinct word masks: 465
+
+[pairs] visit every (mask, submask) pair of n-bit masks; seconds, best of three
+  n   4^n tested  3^n visited  test all      walk
+  6        4,096          729    0.0002    0.0000
+  8       65,536        6,561    0.0026    0.0003
+ 10    1,048,576       59,049    0.0477    0.0030
+ 12   16,777,216      531,441    0.7918    0.0281
+ 14  268,435,456    4,782,969         -    0.2627
+
+[popcount] one million random 30-bit ints; seconds, best of three
+  bin(x).count('1')    0.2521
+  x.bit_count()        0.0380
+  x &= x - 1 loop      0.7828
+  all three count 14,995,222 set bits
