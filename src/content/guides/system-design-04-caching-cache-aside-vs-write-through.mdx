@@ -1,0 +1,226 @@
+---
+title: 'Cache-Aside vs Write-Through, and the Stampede Behind Every TTL'
+seoTitle: 'Cache-Aside vs Write-Through, and Stampedes'
+description: 'Cache-aside fills on a miss, write-through fills on a write, and both can let one expired key send 86 queries to the database. I simulated five fixes and a race.'
+pubDate: 2026-12-17
+updatedDate: 2026-12-17
+tags: ['architecture', 'backend', 'data', 'tutorial']
+track: 'system-design'
+part: 4
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+The URL shortener from [part 1](/system-design/01-back-of-the-envelope-estimation/) had to serve 29,000 reads a second at peak, and the estimate said most of them should come from a 35 GB cache in memory. The pastebin in [part 2](/system-design/02-requirements-to-first-design/) put a cache in front of its database and promised to explain it later. This is later.
+
+A cache looks like the easiest box on the diagram. The hard parts are the edges: the first request after a copy expires, the moment the data changes, and the minute the cache is suddenly empty. Each of those has taken down real sites.
+
+This part of the [System Design series](/system-design/) compares cache-aside with write-through, then looks closely at the **stampede**, the burst of identical database queries that follows one popular key expiring. I simulated five ways to refill a hot key, thousands of keys expiring together, and a race between writers and a reader.
+
+## The words you need first
+
+A **cache** is a smaller, faster copy of data whose real home, the **source of truth**, is somewhere slower, usually a database. A request that finds its data in the cache is a **hit**; one that doesn't is a **miss**. The **hit rate** is the fraction of hits.
+
+A **TTL** (time to live) is how long a cached copy may be used before it expires. A **stale** value is a cached copy that no longer matches the source of truth.
+
+The two filling strategies differ in who talks to the database:
+
+- **Cache-aside** (look-aside, a side cache): the application checks the cache, and on a miss reads the database itself and stores the result. On a write it updates the database, then deletes or updates the cached copy.
+- **Write-through** (with its reading twin, **read-through**): the cache sits in the data path. The application talks only to the cache layer, which loads misses from the database and writes changes to it in the same call.
+
+AWS's Builders' Library article on caching draws the same line: inline caches, "or read-through/write-through caches, embed cache management into the main data access API," while "with side caches, the application code directly manipulates the cache before and after calls to the data source." Its inline examples include DynamoDB Accelerator (DAX), NGINX and Varnish; its side caches include ElastiCache and Guava.[^1]
+
+A **cache stampede**, in the words of Vattani, Chierichetti and Lowenstein, is "a situation that occurs when a popular cache item expires, leading to multiple requests seeing a cache miss and regenerating that same item at the same time."[^2] It is also called dog-piling or a thundering herd.
+
+## Three versions of the cache
+
+### v1: cache-aside with a TTL
+
+<Mermaid
+  caption="Version 1, cache-aside: the application reads the cache first, fills it from the database on a miss, and deletes the cached copy after every write."
+  label="Sequence diagram. Read path: the app asks the cache for key k and gets a miss, queries the database, then stores the value in the cache with a TTL. Write path: the app updates the database, then sends a delete for key k to the cache."
+  code={`
+sequenceDiagram
+  participant App
+  participant Cache
+  participant DB
+  App->>Cache: get k
+  Cache-->>App: miss
+  App->>DB: SELECT ... WHERE key = k
+  DB-->>App: row
+  App->>Cache: set k, ttl 10 s
+  Note over App,DB: later, a write
+  App->>DB: UPDATE ... WHERE key = k
+  App->>Cache: delete k
+`}
+/>
+
+This is the shape Facebook described in its 2013 paper on scaling memcache, which calls the system "a demand-filled look-aside cache." When a web server needs data it asks memcache first; on a miss it "retrieves the data from the database or other back-end service and populates the cache." For writes, it "issues SQL statements to the database and then sends a delete request to memcache that invalidates any stale data."[^3] The paper also says why it deletes rather than overwrites: "We choose to delete cached data instead of updating it because deletes are idempotent."[^3] Sending a delete twice does no harm. Sending two sets in the wrong order leaves the older value in place.
+
+Cache-aside is popular because it is simple and fails softly: if the cache is down, the application can still read the database, and only data somebody asked for takes memory. The cost is on the miss path, where nothing stops many requests from missing on the same key at once.
+
+### v2: read-through and write-through
+
+<Mermaid
+  caption="Version 2, an inline cache: the application only talks to the cache layer, which loads misses from the database and writes changes to the database before acknowledging them."
+  label="Flowchart. The app sends reads and writes to a cache layer. On a read miss the cache layer loads the row from the database. On a write the cache layer writes to the database and updates its own copy before replying."
+  code={`
+flowchart LR
+  A["App"] -- "get / put" --> C["Cache layer<br/>read-through, write-through"]
+  C -- "load on miss" --> D[("Database")]
+  C -- "write, then keep a copy" --> D
+`}
+/>
+
+The filling code lives in one place instead of in every service, the layer can coalesce concurrent misses for a key (NGINX does, below), and a value someone just wrote is cached before anyone reads it. In exchange, every write pays for two stores, data written and never read still takes memory, and the cache is now in the data path: AWS warns that with an inline cache, a cache outage looks to the caller as if the database itself went down.[^1] A third pattern, **write-behind**, acknowledges a write and flushes it later, which is fast and loses whatever was not flushed yet.
+
+Note that "write-through" done by many app servers, each writing the database and then setting the cache, is not the same thing. Experiment 3 measures how often that leaves a wrong value behind.
+
+### v3: cache-aside with stampede protection
+
+<Mermaid
+  caption="Version 3: one request per key refills the cache while the others wait briefly or get the old value, and TTLs are jittered so keys loaded together do not expire together."
+  label="Flowchart. A request reads the cache. On a fresh hit it returns. If the entry is expired but a refresh is already running, it waits briefly or returns the stale value. If no refresh is running, it takes a lease, queries the database, and stores the new value with a jittered TTL."
+  code={`
+flowchart TD
+  R["Request for key k"] --> G{"Cache entry?"}
+  G -- "fresh" --> H["Return it"]
+  G -- "expired or missing" --> L{"Refresh already<br/>running for k?"}
+  L -- "yes" --> W["Return stale copy,<br/>or wait a few ms and retry"]
+  L -- "no" --> T["Take the lease for k"]
+  T --> Q["Query the database"]
+  Q --> S["Store value,<br/>TTL = 10 s +- 10%"]
+`}
+/>
+
+## The numbers: one expired key, five refill rules
+
+Stampede size is simple arithmetic. If a key gets *r* requests a second and refilling it takes *t* seconds, then about *r* × *t* requests miss before the first refill lands, and each of them goes to the database. (Vattani et al.'s example: 10 reads a second and a 3 second recompute means "30 requests will recompute the item."[^2]) It gets worse than linear, because those extra queries slow the database down, which stretches *t*, which lets more requests miss.
+
+I simulated a single hot key read 2,000 times a second across 20 application servers, with a 10 second TTL, for 120 seconds. The database has 8 connections and each query takes 40 to 60 ms, so it can do about 160 queries a second; at a 50 ms refill, *r* × *t* predicts about 100 misses per expiry.[^4] Five refill rules:
+
+- **Naive**: plain cache-aside. Every miss queries the database.
+- **Per-server coalescing**: each app server lets only one of its own requests query for a key, and the rest wait for that answer. Go's `singleflight` package does this in-process; its docs describe it as "a duplicate function call suppression mechanism."[^5]
+- **Lease**: one request in the whole fleet gets the right to refill, and the rest wait 10 ms and ask the cache again. This mirrors memcache leases, described below.
+- **XFetch**: probabilistic early expiration from Vattani et al. Each request may refresh the key *before* it expires, with a probability that rises as expiry gets closer.
+- **Stale-while-revalidate (SWR)**: after the TTL, keep serving the old value while one background refresh runs.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Database queries per expiry of one hot key (2,000 reads/s, 50 ms refill), mean over 11 or 12 expiries and the worst single expiry, across three seeds. Simulated, see How I measured this."
+  label="Bar chart. Naive: mean 86.4 queries per expiry, worst 112. Per-server coalescing: mean 19.8, worst 20. Lease: mean 1, worst 1. XFetch: mean 3.1, worst 9. Stale-while-revalidate: mean 1, worst 1."
+  labels={['Naive', 'Per-server coalescing', 'Lease', 'XFetch', 'Stale-while-revalidate']}
+  series={[
+    { name: 'Mean per expiry', data: [86.4, 19.8, 1, 3.1, 1] },
+    { name: 'Worst expiry', data: [112, 20, 1, 9, 1] },
+  ]}
+  yTitle="database queries per expiry"
+  valueLabels
+/>
+
+| Rule | DB queries in 120 s | Requests that waited | Slowest request | Stale answers |
+|---|---|---|---|---|
+| Naive | 950 | 950 | 676 ms | 0 |
+| Per-server coalescing | 218 | 1,000 | 147 ms | 0 |
+| Lease | 11 | 1,122 | 60 ms | 0 |
+| XFetch (β = 1) | 37 | 37 | 60 ms | 0 |
+| Stale-while-revalidate | 11 | 0 | 0 ms | 1,122 |
+
+The naive row matches the arithmetic: 86 queries per expiry on average and 112 at worst, against a prediction of about 100. The database queue reached 104, and the requests at the back of it waited 676 ms for a value the first query had already put back in the cache. The database was fine. It was answering the same question a hundred times.
+
+Per-server coalescing cut that to about 20, one per app server. On a fleet of 500 servers it would still send 500.
+
+The lease and SWR rows both reach one query per expiry, and they differ in who pays. With leases, about 100 requests per expiry waited, polling the cache every 10 ms, and the slowest took 60 ms. With SWR nobody waited, and 1,122 requests got a value up to one refill old. A listing's price can be 50 ms old; a permission check usually cannot.
+
+XFetch needs no coordination between servers. Its rule, from the paper's Figure 3, is to recompute when `Time() - δ·β·log(rand()) ≥ expiry`, where δ is how long the last recompute took and β "defaults to 1."[^2] Since `log(rand())` is negative, each request pretends the clock is a random distance ahead, further for slow recomputes. Usually one request refreshes a little early and nobody else notices: here 3.1 queries per refresh, and the only requests that waited were the 37 doing the refreshing. The paper shows the exponential choice is optimal without tuning to the request rate, using a week of Goodreads traffic to test it.[^2]
+
+The lease row is modelled on Facebook's memcache, where leases address "two problems: stale sets and thundering herds."[^3] A miss gets a 64-bit token bound to the key, which the client must present when it sets the value, and "we configure these servers to return a token only once every 10 seconds per key." Everyone else waits briefly and retries. On keys "particularly susceptible to thundering herds," measured for a week, "Without leases, all of the cache misses resulted in a peak database query rate of 17K/s. With leases, the peak database query rate was 1.3K/s."[^3] The paper also lets a get "return a lease token or data that is marked as stale," which is SWR by another name.[^3]
+
+## When thousands of keys expire together
+
+If a batch job warms the cache, or a restore reloads it, every key gets the same TTL at the same moment and they all expire together. Per-key coalescing doesn't help: the database still gets one query per distinct key in the same few seconds.
+
+I loaded 10,000 keys at t = 0 with a 60 second TTL and sent 5,000 reads a second with Zipf popularity (a few keys very hot, a long tail of cold ones). Each key had a lease. The database had 16 connections at 15 to 25 ms each, about 800 queries a second. The only change between runs was the TTL: exactly 60 s, or 60 s plus or minus a random 10%.[^4]
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Database queries started per second around the first expiry, 10,000 keys loaded together with a 60 s TTL. Without jitter the database sits at its limit for seven seconds; with ±10% jitter the same refills spread out from second 54. Simulated."
+  label="Line chart of database queries started per second from second 50 to 80. Fixed TTL: zero until second 60, then about 800 per second, the database's limit, from 60 to 66, falling to about 100 by second 80. Jittered TTL: starts rising at second 54, peaks at 636 at second 65, then falls to about 100 by second 80."
+  labels={['50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '70', '71', '72', '73', '74', '75', '76', '77', '78', '79', '80']}
+  series={[
+    { name: 'Fixed 60 s TTL', data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 811, 805, 802, 804, 793, 801, 798, 560, 337, 300, 261, 228, 225, 179, 173, 173, 155, 121, 141, 102, 94] },
+    { name: '60 s ± 10% TTL', data: [0, 0, 0, 0, 71, 216, 270, 331, 383, 416, 461, 511, 518, 576, 559, 636, 545, 435, 367, 339, 302, 241, 191, 207, 192, 190, 136, 135, 145, 101, 108] },
+  ]}
+  xTitle="seconds since the cache was loaded"
+  yTitle="queries started per second"
+/>
+
+The totals were nearly equal (24,244 against 24,334 queries over 200 seconds), so jitter did not save work. It moved it. With a fixed TTL the database ran at its ceiling of about 800 queries a second for seven straight seconds, its queue peaked at 1,242 waiting queries, and the slowest read took 1,569 ms (p99.9 1,481 ms). With 10% jitter the peak was 636 a second, the queue never passed 12, and the slowest read took 40 ms. The keys also stayed partly synchronized on the second cycle at 120 seconds, because a key refilled at second 60 expires again at second 120.
+
+## Experiment 3: the stale-set race
+
+Stampedes cost capacity; the other edge costs correctness. Facebook's paper defines a stale set as a web server setting "a value in memcache that does not reflect the latest value that should be cached," which "can occur when concurrent updates to memcache get reordered."[^3]
+
+I simulated one key with an empty cache, two writers and one reader starting within the same 5 ms, every hop and database step taking a random time averaging 1 ms, and checked at the end whether the cache disagreed with the database. Three write paths, 200,000 trials each:[^4]
+
+| Write path | Trials ending with a wrong cached value |
+|---|---|
+| Update the database, then set the cache to the new value | 15.18% |
+| Update the database, then delete the cached copy (look-aside) | 6.39% |
+| Delete, plus a lease token the delete invalidates | 0% |
+
+Setting on write fails when two writers commit in one order and their cache sets arrive in the other. Deleting removes that case but leaves one: a reader misses, reads the *old* row, a writer commits and deletes, and then the reader's set lands with the old value, where it stays until the TTL runs out. The lease closes the gap because the delete invalidates the reader's token and the late set is refused, "in a manner similar to how load-link/store-conditional operates."[^3]
+
+The percentages come from timing I chose, and few production keys are written twice in 5 ms. The ordering carries over, and so does the lesson that only the TTL bounds how long a wrong value lives.
+
+## Trade-offs and failure modes
+
+- **The database gets sized for the hit rate.** At a 95% hit rate on 29,000 reads a second the database sees 1,450; lose the cache and it sees twenty times that. AWS calls this "the modal behavior introduced by the cache," and warns that once dependencies "reduce their fleet sizes accordingly," a cold or failed cache "could cause a surge of traffic to downstream services that can lead to outages."[^1] Test the cold path, and cap how many misses reach the database at once.
+- **Leases cost polling.** My waiters made three extra cache reads each, and if the holder dies everyone waits for the lease to time out.
+- **Stale answers need an owner.** SWR and soft TTLs trade freshness for load (XFetch trades a few early refreshes instead). The AWS article describes a soft and a hard TTL: refresh after the soft one, and if the database is unavailable keep serving until the hard one.[^1] Someone has to decide, per type of data, how old is too old.
+- **Errors are cacheable too.** Without one, every request for a missing row goes to the database. AWS recommends a "negative cache" for errors, with a different TTL from good entries.[^1]
+- **Proxies have this built in.** NGINX's `proxy_cache_lock` allows "only one request at a time" to populate a new cache element (others wait up to `proxy_cache_lock_timeout`, 5 s by default), and `proxy_cache_use_stale updating` serves the old copy while one request refreshes it.[^6] HTTP has the same idea as a header: RFC 5861's `stale-while-revalidate` lets caches serve a stale response for a set number of seconds while they revalidate in the background.[^7] [Part 5](/system-design/) on CDNs uses these.
+
+## A real failure: Facebook, September 23, 2010
+
+Facebook's worst outage in over four years at the time was a cache-invalidation feedback loop. Robert Johnson's post the same day says the site "was down or unreachable for many of you for approximately 2.5 hours."[^8]
+
+The trigger was an automated system meant to "check for configuration values that are invalid in the cache and replace them with updated values from the persistent store." That day Facebook changed the persistent copy of a configuration value, and the checker treated the new value as invalid. Every client saw an invalid value and queried a database cluster to fix it, and the cluster was soon getting "hundreds of thousands of queries a second."[^8]
+
+Then the loop closed. When a client got an error from the overloaded database, "it interpreted it as an invalid value, and deleted the corresponding cache key." Each delete guaranteed another miss and another query, so the database could not recover. The only way out was to remove the load: "we had to stop all traffic to this database cluster, which meant turning off the site." The automatic correction system was switched off afterwards.[^8]
+
+It is the stampede in its purest form. The cache was the only thing keeping the database alive, and the error handler deleted the cache. "On a database error, keep the old value and back off" is the rule that breaks the loop; [part 11](/system-design/) on retries and backoff comes back to it.
+
+## Try it yourself
+
+1. A key is read 5,000 times a second and takes 200 ms to rebuild. Roughly how many requests miss in one naive expiry? What does that do to a database that can run 50 of those queries at once?
+2. Your fleet has 300 app servers, each with in-process `singleflight`. How many database queries does one hot key's expiry cause, and what would you add to get it to one?
+3. Which data in a shopping site could you serve with stale-while-revalidate, and which could you not? Name one of each and the maximum staleness you would accept.
+4. In the stale-set experiment, why does deleting on write still leave a wrong value sometimes? Draw the order of the four steps that cause it.
+5. Change the jitter values in the [script](/files/sd04-cache-stampede.mjs) to 0.02 and 0.3. How do the peak queue and the slowest read change, and what does a larger jitter cost in cache hit rate?
+
+## Takeaways
+
+- Cache-aside puts the filling logic in the application and fails softly; write-through puts it in the cache layer, keeps written data warm, and makes the cache part of the data path.
+- One expiring hot key sends about rate × refill time requests to the database: 86 per expiry on average in my simulation, 112 at worst. Per-server coalescing only gets that down to one per server; a fleet-wide lease or stale-while-revalidate gets it to 1, and XFetch to about 3 with no coordination.
+- Keys loaded together expire together. A ±10% TTL jitter took the database queue from 1,242 to 12 and the slowest read from 1,569 ms to 40 ms for the same total work.
+- Delete on write instead of setting, keep a TTL on everything, and treat the database error path as part of the cache design. Facebook's 2010 outage was a cache that deleted itself every time the database failed.
+
+## How I measured this
+
+One script, [sd04-cache-stampede.mjs](/files/sd04-cache-stampede.mjs), with its [full output](/files/sd04-cache-stampede-output.txt). It needs only Node, makes no network calls and runs in about two seconds.
+
+These are simulations, not measurements of a real cache or database, and they are deterministic for a given seed. The database is a set of connections with a FIFO queue and a uniform query time; real databases degrade less politely under load, which would make the naive stampede worse. Cache operations are instant, so lease polling shows up as a count, not latency. Arrivals are Poisson, while real traffic is burstier. In the stale-set experiment only the ordering of the three rows is meant to carry over. I did not test Redis, memcached, NGINX or any managed cache.
+
+[^1]: Jas Chhabra, [Caching challenges and strategies](https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies), Amazon Builders' Library, sections "Inline vs. side caches," "The ecstasy and the agony of caches," "Cache expiration" and "Other considerations," read December 17, 2026.
+[^2]: Andrea Vattani, Flavio Chierichetti, Keegan Lowenstein, [Optimal Probabilistic Cache Stampede Prevention](https://www.vldb.org/pvldb/vol8/p886-vattani.pdf), *PVLDB* 8(8), 2015, sections 1, 5 (Figure 3) and 6, read December 17, 2026.
+[^3]: Rajesh Nishtala et al., [Scaling Memcache at Facebook](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala), NSDI 2013, section 2 (Figure 1) and section 3.2.1 "Leases," read December 17, 2026.
+[^4]: Simulated December 17, 2026 with [sd04-cache-stampede.mjs](/files/sd04-cache-stampede.mjs) on Node 26.13.1. Experiment 1: seeds 1 to 3, means reported, worst cases are the maximum over the three. Experiment 2: seed 7. Experiment 3: seed 11, 200,000 trials per write path. Output in [sd04-cache-stampede-output.txt](/files/sd04-cache-stampede-output.txt).
+[^5]: Go, [package singleflight](https://pkg.go.dev/golang.org/x/sync/singleflight), package overview and `Group.Do`, read December 17, 2026.
+[^6]: NGINX, [Module ngx_http_proxy_module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html), directives `proxy_cache_lock`, `proxy_cache_lock_timeout`, `proxy_cache_use_stale` and `proxy_cache_background_update`, read December 17, 2026.
+[^7]: M. Nottingham, [RFC 5861: HTTP Cache-Control Extensions for Stale Content](https://www.rfc-editor.org/rfc/rfc5861), sections 3 and 4, May 2010, read December 17, 2026.
+[^8]: Robert Johnson, [More Details on Today's Outage](https://engineering.fb.com/2010/09/23/uncategorized/more-details-on-today-s-outage/), Facebook Engineering, September 23, 2010, read December 17, 2026.
