@@ -1,0 +1,25 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 2,000 random 1D cases and 1,000 random 2D cases agree
+
+== 1D: n = q, every query is the whole array [1, n] (worst case) ==
+   n = q    loop brute    sum(slice)   prefix loop    accumulate
+    1000     0.034006s     0.006785s     0.000112s     0.000074s
+    2000     0.138651s     0.026757s     0.000217s     0.000142s
+    4000     0.566202s     0.107602s     0.000452s     0.000285s
+    8000     2.313287s     0.432686s     0.000877s     0.000559s
+   16000             -     1.732922s     0.001740s     0.001096s
+   32000             -     7.012313s     0.003922s     0.002628s
+  200000             -             -     0.027936s     0.020797s
+
+== 2D: 1000 x 1000 grid, about half trees, every query is the whole grid ==
+  cell-by-cell brute: q =      5, 0.1548s total
+     row prefix sums: q =   2000, 0.1944s total
+      2D prefix sums: q = 200000, 0.1395s total
+ 2D table build only: 0.1109s
+row tables build only: 0.0279s
+
+== Full CSES submissions on maximum inputs, fresh interpreter ==
+1646 Static Range Sum Queries, n = q = 200,000: 0.205s wall, empty interpreter 0.022s, solution 0.183s
+1652 Forest Queries, n = 1,000, q = 200,000: 0.440s wall, empty interpreter 0.023s, solution 0.418s

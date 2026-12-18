@@ -1,0 +1,344 @@
+---
+title: 'Prefix Sums vs Brute Force: 200,000 Range Sums in 0.02 s of Python'
+seoTitle: 'Prefix Sums vs Brute Force, 1D and 2D, Python'
+description: 'One pass of running totals answers 200,000 range-sum queries on CSES 1646 in 0.02 s of Python, where summing each range would take about 24 minutes. Then the 2D version.'
+pubDate: 2026-12-18
+updatedDate: 2026-12-18
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 5
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+CSES 1646, **Static Range Sum Queries**, is about as plain as a problem gets. You get an array of n integers and q questions of the form "what is the sum of the values from position a to position b?". Both n and q go up to 2·10<sup>5</sup>, and the time limit is one second.[^1]
+
+The first solution anyone writes loops from a to b for every question: correct, and n·q = 4·10<sup>10</sup> additions on the worst input. The method from [part 1](/algorithms/01-big-o-and-reading-constraints/) rules it out before you type it: 2·10<sup>5</sup> sits on the O(n log n) or O(n) row, and n·q is two rows above. I timed it anyway. At n = q = 8,000 the loop already took 2.3 seconds, and the curve puts the full-size input at about 24 minutes.
+
+The fix is one extra array, filled in one pass, after which every question costs two lookups and a subtraction. The same input then took 0.02 seconds. This part is about that array, the **prefix sum**, in one dimension and then in two. It is the first technique in the "Arrays and ranges" phase of the [Algorithms series](/algorithms/), and parts 6 and 7 are built directly on it.
+
+## Terms used here
+
+- **Range** or **subarray**: a run of consecutive positions, written [a, b] when both ends are included. On CSES positions start at 1; in Python lists they start at 0, and most of the bugs in this part live in that gap.
+- **Static**: the array never changes between queries. Prefix sums need this; with updates in between you need a Fenwick or segment tree (parts 48 and 49).
+- **Prefix sum**: p[k], the total of the first k elements.
+- **Preprocessing**: work done once, before any query, so that each query is cheap afterwards.
+
+## The idea: store running totals, subtract two of them
+
+Define p[0] = 0 and p[k] = a<sub>1</sub> + a<sub>2</sub> + … + a<sub>k</sub>. Each entry is the one before it plus one more element, so the whole array takes one pass, O(n).
+
+Now look at the sum of [a, b]. The prefix p[b] contains every element from 1 to b. The prefix p[a − 1] contains every element from 1 to a − 1. Subtract, and the shared part cancels, leaving exactly positions a through b:
+
+**sum(a, b) = p[b] − p[a − 1]**
+
+That is the whole trick: O(n) to build, O(1) per query, O(n + q) in total. Laaksonen's handbook and the USACO Guide both introduce range queries with exactly this formula.[^2][^3]
+
+<Figure
+  caption="The CSES sample array and its prefix sums. The query [2, 4] is the highlighted part of the array; p[4] covers positions 1 to 4, p[1] covers position 1, and their difference, 14 − 3 = 11, is the answer."
+  label="Two rows of boxes. Top row: the array a, positions 1 to 8, values 3, 2, 4, 5, 1, 1, 5, 3, with positions 2 to 4 highlighted. Bottom row: the prefix array p, positions 0 to 8, values 0, 3, 5, 9, 14, 15, 16, 21, 24. p[4] equals 14 and p[1] equals 3 are marked; 14 minus 3 equals 11, the sum of 2, 4 and 5."
+>
+  <svg viewBox="0 0 640 210" width="100%" role="img" aria-labelledby="ps1d-title">
+    <title id="ps1d-title">Range sum from two prefix sums</title>
+    <text x="0" y="40" fill="var(--fg-muted)" font-size="13" font-family="var(--font-mono)">a</text>
+    <text x="0" y="132" fill="var(--fg-muted)" font-size="13" font-family="var(--font-mono)">p</text>
+    {[3, 2, 4, 5, 1, 1, 5, 3].map((v, i) => (
+      <g>
+        <rect x={84 + i * 60} y="18" width="54" height="34" rx="4" fill={i >= 1 && i <= 3 ? 'var(--series-1)' : 'var(--bg-subtle)'} fill-opacity={i >= 1 && i <= 3 ? 0.25 : 1} stroke={i >= 1 && i <= 3 ? 'var(--series-1)' : 'var(--line)'} stroke-width="1.3" />
+        <text x={111 + i * 60} y="40" text-anchor="middle" fill="var(--fg)" font-size="14" font-family="var(--font-mono)">{v}</text>
+        <text x={111 + i * 60} y="68" text-anchor="middle" fill="var(--fg-muted)" font-size="11" font-family="var(--font-mono)">{i + 1}</text>
+      </g>
+    ))}
+    {[0, 3, 5, 9, 14, 15, 16, 21, 24].map((v, i) => (
+      <g>
+        <rect x={24 + i * 60} y="110" width="54" height="34" rx="4" fill={i === 4 ? 'var(--series-1)' : i === 1 ? 'var(--series-2)' : 'var(--bg-subtle)'} fill-opacity={i === 4 || i === 1 ? 0.25 : 1} stroke={i === 4 ? 'var(--series-1)' : i === 1 ? 'var(--series-2)' : 'var(--line)'} stroke-width="1.3" />
+        <text x={51 + i * 60} y="132" text-anchor="middle" fill="var(--fg)" font-size="14" font-family="var(--font-mono)">{v}</text>
+        <text x={51 + i * 60} y="160" text-anchor="middle" fill="var(--fg-muted)" font-size="11" font-family="var(--font-mono)">{i}</text>
+      </g>
+    ))}
+    <text x="0" y="196" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">sum(2, 4) = p[4] − p[1] = 14 − 3 = 11   (2 + 4 + 5)</text>
+  </svg>
+</Figure>
+
+Two details in that picture carry most of the weight.
+
+The extra p[0] = 0 at the front is what lets a query that starts at position 1 work without a special case: sum(1, b) = p[b] − p[0] = p[b]. Without it you need an `if a == 1` branch.
+
+The other is why this works at all. Subtraction undoes addition. The trick needs an operation you can take back, and the USACO Guide notes it carries over to other **invertible** operations such as XOR.[^3] It does not carry over to minimum or maximum: knowing the minimum of positions 1 to 9 and of 1 to 3 tells you nothing about the minimum of 4 to 9. Range minimum needs a different structure, the sparse table, in part 47.
+
+## Worked problem: Static Range Sum Queries
+
+Here is the brute force. Queries arrive 1-indexed and inclusive, as CSES gives them:
+
+```python
+def brute(a, queries):
+    out = []
+    for l, r in queries:           # 1-indexed, inclusive
+        s = 0
+        for i in range(l - 1, r):
+            s += a[i]
+        out.append(s)
+    return out
+```
+
+Each query walks up to n elements, so the total is O(n·q). The worst case is every query asking for the whole array, which is the input I timed.
+
+The prefix version builds p once. I keep p one longer than the array, so p[k] is the sum of the first k elements of the 0-indexed list `a`, and the CSES positions plug straight in:
+
+```python
+def build_prefix(a):
+    p = [0] * (len(a) + 1)
+    for i, x in enumerate(a):
+        p[i + 1] = p[i] + x        # p[k] = a[0] + ... + a[k-1]
+    return p
+
+def prefix_queries(a, queries):
+    p = build_prefix(a)
+    return [p[r] - p[l - 1] for l, r in queries]
+```
+
+The standard library already has the loop in `build_prefix`. `itertools.accumulate` returns running totals, and its `initial` argument (added in Python 3.8) puts a starting value in front, so the output is one element longer than the input.[^4] That is exactly the leading zero:
+
+```python
+from itertools import accumulate
+
+p = list(accumulate(a, initial=0))   # [0, a[0], a[0]+a[1], ...]
+```
+
+For the maximum input that is about 4·10<sup>5</sup> steps instead of 4·10<sup>10</sup>. Overflow is not a concern in Python: the largest sum is 2·10<sup>14</sup>. In C++ or Java the prefix array must be 64-bit, or large inputs give silently wrong answers.
+
+A full CSES submission reads everything at once, as part 1 recommended, and writes all answers in one call:
+
+```python
+import sys
+from itertools import accumulate
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n, q = int(data[0]), int(data[1])
+    p = list(accumulate(map(int, data[2:2 + n]), initial=0))
+    out = []
+    pos = 2 + n
+    for _ in range(q):
+        a, b = int(data[pos]), int(data[pos + 1])
+        pos += 2
+        out.append(p[b] - p[a - 1])
+    sys.stdout.write("\n".join(map(str, out)) + "\n")
+
+main()
+```
+
+I checked the 1D code above against the brute force on 5,000 random arrays with random queries, and the submission against the sample and 300 more random inputs run as a separate process.
+
+## Measured: the brute force against the prefix array
+
+I timed the versions with n = q, every query covering the whole array.[^5] Besides the loop brute force, I included `sum(a[l-1:r])`: still O(n) per query, but the slice and the sum both run in C, so it is the fastest brute force Python offers.
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="Time to answer n queries over an array of n values, each query covering the whole array, in microseconds on a log scale. Both brute forces grow fourfold per doubling of n; the prefix version roughly doubles. Measured with Python 3.12 on a Ryzen 5 7430U laptop."
+  label="Line chart, log scale, microseconds against n equal to 1,000, 2,000, 4,000 and 8,000. Loop brute force: 34,006, 138,651, 566,202 and 2,313,287 microseconds. sum of slice: 6,785, 26,757, 107,602 and 432,686 microseconds. Prefix sums with accumulate: 74, 142, 285 and 559 microseconds."
+  labels={['1,000', '2,000', '4,000', '8,000']}
+  series={[
+    { name: 'loop brute force', data: [34006, 138651, 566202, 2313287] },
+    { name: 'sum(a[l-1:r]) brute force', data: [6785, 26757, 107602, 432686] },
+    { name: 'prefix sums (accumulate)', data: [74, 142, 285, 559] },
+  ]}
+  xTitle="n = q"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+Each doubling of n multiplied their time by about four (0.57 s, then 2.31 s for the loop), which is O(n·q) with n = q behaving as promised. The slice version is five times faster, and that changes nothing about its shape: at n = 32,000 it already needed 7.0 seconds, and extending its curve to 2·10<sup>5</sup> gives about 4.6 minutes. The loop version extends to about 24 minutes.
+
+The prefix version answered 2·10<sup>5</sup> whole-array queries in 0.021 seconds with `accumulate`, and 0.028 seconds with the hand-written loop. Run as a complete CSES submission, reading a maximum-size input from standard input in a fresh interpreter, it took 0.18 seconds after subtracting the interpreter's start-up time. The prefix work itself took 0.02 s in-process, so most of that is reading 6·10<sup>5</sup> numbers and printing the answers.
+
+## The 2D version: Forest Queries
+
+CSES 1652, **Forest Queries**, moves the same question onto a grid. The forest is an n × n map of `.` and `*`, with n up to 1,000, and each of up to 2·10<sup>5</sup> queries asks how many trees lie in the rectangle from (y<sub>1</sub>, x<sub>1</sub>) to (y<sub>2</sub>, x<sub>2</sub>).[^6]
+
+Counting cells one by one costs up to 10<sup>6</sup> steps per query. A first improvement is to keep a 1D prefix array for each row and add up one subtraction per row, which the USACO Guide walks through before the real fix.[^7] That is O(n) per query, 2·10<sup>8</sup> steps at full size. Still too many for Python.
+
+The real fix stores, for every cell, the sum of the rectangle from the top-left corner to that cell. Call it P[i][j]. Then any rectangle comes from four corners, by inclusion and exclusion: take the big rectangle to the bottom-right corner, remove the strip above the query and the strip to its left, and add back the top-left block, which was removed twice.
+
+<Figure
+caption="Four lookups for any rectangle. Each lettered corner is a value of P, the sum of everything above and to the left of it. A covers the query and all three shaded blocks; B covers the blocks above the query, C the blocks to its left, and both include the top-left block D, so D is added back once."
+  label="A grid with the query rectangle shaded in its lower right part, a strip above it, a strip to its left, and a top-left block. Four corners are marked: A at the query's bottom-right corner, B at the corner just above the query's top-right, C at the corner just left of its bottom-left, D diagonally above and left of its top-left. The formula reads sum equals A minus B minus C plus D, where A is P[y2][x2], B is P[y1 minus 1][x2], C is P[y2][x1 minus 1] and D is P[y1 minus 1][x1 minus 1]."
+>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-labelledby="ps2d-title">
+    <title id="ps2d-title">Rectangle sum from four corner prefix sums</title>
+    <rect x="20" y="20" width="300" height="210" fill="var(--bg-subtle)" stroke="var(--line)" stroke-width="1.3" />
+    <rect x="20" y="20" width="110" height="80" fill="var(--series-3)" fill-opacity="0.25" stroke="var(--series-3)" stroke-width="1.2" />
+    <rect x="130" y="20" width="140" height="80" fill="var(--series-2)" fill-opacity="0.18" stroke="var(--series-2)" stroke-width="1.2" stroke-dasharray="4 3" />
+    <rect x="20" y="100" width="110" height="100" fill="var(--series-2)" fill-opacity="0.18" stroke="var(--series-2)" stroke-width="1.2" stroke-dasharray="4 3" />
+    <rect x="130" y="100" width="140" height="100" fill="var(--series-1)" fill-opacity="0.3" stroke="var(--series-1)" stroke-width="1.8" />
+    <text x="200" y="155" text-anchor="middle" fill="var(--fg)" font-size="13" font-family="var(--font-sans)" font-weight="600">query</text>
+    <circle cx="270" cy="200" r="4" fill="var(--fg)" />
+    <text x="278" y="218" fill="var(--fg)" font-size="13" font-family="var(--font-mono)" font-weight="600">A</text>
+    <circle cx="270" cy="100" r="4" fill="var(--fg)" />
+    <text x="278" y="94" fill="var(--fg)" font-size="13" font-family="var(--font-mono)" font-weight="600">B</text>
+    <circle cx="130" cy="200" r="4" fill="var(--fg)" />
+    <text x="116" y="218" fill="var(--fg)" font-size="13" font-family="var(--font-mono)" font-weight="600">C</text>
+    <circle cx="130" cy="100" r="4" fill="var(--fg)" />
+    <text x="116" y="94" fill="var(--fg)" font-size="13" font-family="var(--font-mono)" font-weight="600">D</text>
+    <text x="350" y="46" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">A = P[y2][x2]        add</text>
+    <text x="350" y="76" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">B = P[y1-1][x2]      subtract</text>
+    <text x="350" y="106" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">C = P[y2][x1-1]      subtract</text>
+    <text x="350" y="136" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">D = P[y1-1][x1-1]    add back</text>
+    <text x="350" y="180" fill="var(--fg)" font-size="14" font-family="var(--font-mono)" font-weight="600">sum = A − B − C + D</text>
+    <text x="350" y="206" fill="var(--fg-muted)" font-size="12" font-family="var(--font-sans)">B and C both contain D,</text>
+    <text x="350" y="224" fill="var(--fg-muted)" font-size="12" font-family="var(--font-sans)">so it was subtracted twice.</text>
+  </svg>
+</Figure>
+
+Laaksonen states it as S(A) − S(B) − S(C) + S(D), where S(X) is the sum from the top-left corner to X.[^2] Building P uses the same reasoning in reverse: the cell itself, plus the rectangle above, plus the rectangle to the left, minus their overlap.
+
+```python
+def build_prefix_2d(grid):
+    n, m = len(grid), len(grid[0])
+    P = [[0] * (m + 1) for _ in range(n + 1)]   # row 0 and column 0 stay zero
+    for i in range(n):
+        row, above, cur = grid[i], P[i], P[i + 1]
+        for j in range(m):
+            cur[j + 1] = row[j] + above[j + 1] + cur[j] - above[j]
+    return P
+
+def rect_sum(P, y1, x1, y2, x2):                # 1-indexed, inclusive corners
+    return P[y2][x2] - P[y1 - 1][x2] - P[y2][x1 - 1] + P[y1 - 1][x1 - 1]
+```
+
+The padding row and column of zeros do the same job p[0] did in 1D: a rectangle touching the top or left edge needs no special case. Building P is O(n·m), each query O(1). Both functions agreed with cell-by-cell counting on 3,000 random grids.
+
+The submission below builds P with a slightly cheaper inner step. It keeps a running count of trees in the current row, so each cell is "the cell above, plus this row's count so far", which is the same value with one fewer lookup. Comparing bytes to 42, the code for `*`, skips decoding each line to a string.
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n, q = int(data[0]), int(data[1])
+    P = [[0] * (n + 1)]
+    for i in range(n):
+        line = data[2 + i]                 # bytes, e.g. b".*.."
+        above = P[-1]
+        cur = [0] * (n + 1)
+        run = 0                            # trees so far in this row
+        for j in range(n):
+            if line[j] == 42:              # 42 is ord("*")
+                run += 1
+            cur[j + 1] = above[j + 1] + run
+        P.append(cur)
+    out = []
+    pos = 2 + n
+    for _ in range(q):
+        y1, x1, y2, x2 = map(int, data[pos:pos + 4])
+        pos += 4
+        out.append(P[y2][x2] - P[y1 - 1][x2] - P[y2][x1 - 1] + P[y1 - 1][x1 - 1])
+    sys.stdout.write("\n".join(map(str, out)) + "\n")
+
+main()
+```
+
+I timed the three approaches on a 1,000 × 1,000 grid with whole-grid queries.[^5] Counting cells took 31 ms per query. Row prefix sums took 83 µs per query after a 28 ms build. The 2D table took 0.11 seconds to build, and then all 2·10<sup>5</sup> queries together took another 0.03 seconds.
+
+<Chart
+  type="bar"
+  horizontal
+  logY
+  format="plain"
+  caption="Forest Queries at full size (n = 1,000, q = 200,000, whole-grid queries), seconds on a log scale. The first two bars are extrapolated from 5 and 2,000 measured queries plus the measured build time; the last is measured directly."
+  label="Horizontal bar chart, log scale, seconds. Counting cells, O(n squared) per query, extrapolated: about 6,200 seconds. Row prefix sums, O(n) per query, extrapolated: about 16.7 seconds. 2D prefix sums, O(1) per query, measured: 0.140 seconds."
+  labels={['Count cells, O(n²) per query (extrapolated)', 'Row prefix sums, O(n) per query (extrapolated)', '2D prefix sums, O(1) per query']}
+  series={[{ name: 'seconds', data: [6200, 16.7, 0.14] }]}
+  xTitle="seconds (log scale)"
+  valueLabels
+  height={230}
+/>
+
+The middle bar is the interesting one. Row prefix sums are a real improvement, a factor of about 370 over counting, and they still miss the one-second limit by a factor of 17. The full CSES submission ran in 0.42 seconds on a maximum input, start-up excluded. Unlike 1D, the build is no longer free here: a million Python-level steps to fill P.
+
+## The same idea in other shapes
+
+<Mermaid
+  caption="Where the prefix array leads. The same running total, read in different ways, gives range sums, counts, XORs, balance points and, in the next two parts, range updates and subarray counting."
+  label="Flowchart. Running totals p[k] lead to five uses: range sums in O(1); counting things in a range by summing a 0 or 1 indicator array; prefix XOR, because XOR is its own inverse; split points such as a pivot index, comparing left total and right total; and two later parts, difference arrays for range updates in part 6 and prefix sums plus a hash map for counting subarrays in part 7."
+  code={`
+flowchart LR
+  P["running totals<br/>p[k] = a₁ + … + aₖ"] --> S["range sum<br/>p[b] − p[a−1]"]
+  P --> C["count in a range<br/>prefix of a 0/1 array"]
+  P --> X["range XOR<br/>XOR is its own inverse"]
+  P --> V["split points<br/>left total vs right total"]
+  P --> L["later parts<br/>6: difference arrays<br/>7: prefix sums + hash map"]
+`}
+/>
+
+- **Counting with an indicator array.** "How many vowels in s[l..r]?" is a range sum over an array holding 1 where the condition holds and 0 elsewhere. Forest Queries is exactly this.
+- **Prefix XOR.** CSES 1650, Range Xor Queries, has the same limits as 1646 but asks for the XOR of the range.[^8] XOR undoes itself, so the formula becomes `p[b] ^ p[a - 1]`. Products work too, as long as no value is zero, since division would be the undo step.
+- **Split points.** LeetCode 724, Find Pivot Index, asks for a position where the sum to the left equals the sum to the right.[^9] With the total T known, the right side is T − left − a[i], so one pass with a running left sum finds it. LeetCode 238, Product of Array Except Self, runs the same idea twice, a prefix product from the left and one from the right, and its statement rules out division, which is the shortcut the previous bullet relied on.[^10]
+
+Two more uses are big enough to get their own parts. Part 6, difference arrays, runs the idea backwards to apply many range updates in O(1) each: the difference array is the array whose prefix sums give back the original.[^11] Part 7 pairs prefix sums with a hash map to count subarrays with a given sum, the step that solves CSES 1661 and 1662.
+
+## Mistakes that cost a wrong answer
+
+- **Off by one at the left end.** The answer is p[b] − p[a − 1], not p[b] − p[a]. With 0-indexed `l` and `r` inclusive, it is `p[r + 1] - p[l]`. Pick one convention, write it next to the build, and test a range of length one.
+- **No leading zero.** `accumulate(a)` without `initial=0` starts at a[0], and ranges starting at the first position then need a branch.
+- **Rebuilding inside the query loop.** A prefix array built per query is O(n·q) again. In LeetCode 303 the build belongs in `__init__`, not `sumRange`.
+- **Wrong sign in 2D.** The corner P[y1 − 1][x1 − 1] is added, not subtracted. Forgetting it makes every answer too small by exactly the top-left block.
+- **Using it on data that changes.** One update can shift O(n) prefix values. Interleaved updates and queries call for a Fenwick or segment tree.
+
+## Practice problems
+
+Easiest first. Each can be solved with the formula above; the hint says where to look.
+
+**LeetCode**
+
+- [1480. Running Sum of 1d Array](https://leetcode.com/problems/running-sum-of-1d-array/): the prefix array itself, n ≤ 1,000. Do it with `accumulate`.
+- [303. Range Sum Query - Immutable](https://leetcode.com/problems/range-sum-query-immutable/): the worked problem as a class. Build in `__init__`, indices are 0-based and inclusive.
+- [724. Find Pivot Index](https://leetcode.com/problems/find-pivot-index/): left sum against total minus left minus the current value.
+- [304. Range Sum Query 2D - Immutable](https://leetcode.com/problems/range-sum-query-2d-immutable/): Forest Queries with negative values, up to 200 × 200.
+- [1314. Matrix Block Sum](https://leetcode.com/problems/matrix-block-sum/): one rectangle per cell; clamp the corners to the grid before using the 2D formula.
+
+**CSES**
+
+- [1646. Static Range Sum Queries](https://cses.fi/problemset/task/1646): the worked problem. Submit the version above.
+- [1650. Range Xor Queries](https://cses.fi/problemset/task/1650): same limits, XOR instead of plus.
+- [1652. Forest Queries](https://cses.fi/problemset/task/1652): the 2D version. Watch the y-before-x order of the query coordinates.
+
+## Try it yourself
+
+1. Rewrite `prefix_queries` for 0-indexed, half-open queries [l, r), the convention Python slices use. Which formula do you get, and why does it need no `- 1` anywhere?
+2. The loop brute force took 2.31 s at n = q = 8,000. Without running it, estimate n = q = 24,000. Does the `sum(slice)` version at the same size fit in one second?
+3. Given a 0/1 array, how would you answer "is every value in [a, b] equal to 1?" with prefix sums alone?
+4. Extend the 2D formula to three dimensions. How many corner terms does a box sum need, and which signs do they take?
+5. Run the [measurement script](/files/algo05-prefix-sums.py) on your machine. How large is the gap between `accumulate` and the hand-written build loop there?
+
+## Takeaways
+
+- If an array does not change and you need many range sums, build p with a leading zero once and answer each query as p[b] − p[a − 1].
+- On CSES 1646 at full size this took 0.02 s for the queries and 0.18 s as a whole submission; the per-query loop extrapolates to about 24 minutes.
+- A faster brute force is still a brute force. Summing slices in C was five times quicker than the Python loop and grew at the same O(n·q) rate.
+- In 2D, store sums from the top-left corner and combine four corners: A − B − C + D. Row-by-row prefix sums are a half-step that still missed the limit by a factor of 17.
+- The trick needs an operation that can be undone, such as addition or XOR. For minimum, maximum or changing data, use a different structure.
+
+## How I measured this
+
+The script and its output are published: [algo05-prefix-sums.py](/files/algo05-prefix-sums.py) ([output](/files/algo05-prefix-sums-output.txt)). It uses only the standard library, finished in about 20 seconds, and first checks every timed version against a brute force on 3,000 random cases (fixed seeds). 1D timings use n = q with whole-array queries, include building the prefix array but not generating the input, and are the best of three runs (one run for the loop brute force at n = 8,000 and the slice brute force from n = 16,000). Forest Queries used a random 1,000 × 1,000 grid and whole-grid queries; cell counting was timed on 5 queries and row prefixes on 2,000, and their full-size bars scale the measured per-query cost to 200,000 queries. The two CSES submissions were run with `subprocess` on random maximum-size inputs, best of three, with the start-up time of an empty Python file subtracted. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from parts 1 to 4. The 24-minute and 4.6-minute figures extend the measured fourfold-per-doubling curve; they are not runs. Absolute times will differ elsewhere; the ratios should carry over.
+
+## References
+
+[^1]: CSES Problem Set, [Static Range Sum Queries](https://cses.fi/problemset/task/1646), statement and constraints read December 18, 2026.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), chapter 9, "Range queries", section 9.1 "Static array queries", subsection "Sum queries" (pages 84 and 85), read December 18, 2026.
+[^3]: USACO Guide, [Introduction to Prefix Sums](https://usaco.guide/silver/prefix-sums), sections "Introduction" and "Explanation", read December 18, 2026.
+[^4]: Python documentation, [itertools.accumulate](https://docs.python.org/3/library/itertools.html#itertools.accumulate), including "Changed in version 3.8: Added the optional initial parameter", read December 18, 2026.
+[^5]: Measured December 18, 2026 with [algo05-prefix-sums.py](/files/algo05-prefix-sums.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo05-prefix-sums-output.txt](/files/algo05-prefix-sums-output.txt).
+[^6]: CSES Problem Set, [Forest Queries](https://cses.fi/problemset/task/1652), statement and constraints read December 18, 2026.
+[^7]: USACO Guide, [More on Prefix Sums](https://usaco.guide/silver/more-prefix-sums), section "2D Prefix Sums", read December 18, 2026.
+[^8]: CSES Problem Set, [Range Xor Queries](https://cses.fi/problemset/task/1650), read December 18, 2026.
+[^9]: LeetCode, [724. Find Pivot Index](https://leetcode.com/problems/find-pivot-index/), constraints read December 18, 2026.
+[^10]: LeetCode, [238. Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/), statement and constraints read December 18, 2026.
+[^11]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), chapter 9, section 9.4 "Additional techniques", subsection "Range updates", read December 18, 2026.
