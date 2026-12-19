@@ -1,0 +1,106 @@
+snapshot 2026-12-19  items=956 issues=686 prs=270
+
+issues opened per year
+  2015  26
+  2016  51
+  2017  56
+  2018  65
+  2019  48
+  2020  64
+  2021  57
+  2022  47
+  2023  84
+  2024  45
+  2025  34
+  2026  109
+
+issues opened per month, 2024-01 onward
+  2024-01  6
+  2024-02  2
+  2024-03  4
+  2024-04  2
+  2024-05  8
+  2024-06  4
+  2024-07  3
+  2024-08  5
+  2024-09  4
+  2024-10  2
+  2024-11  3
+  2024-12  2
+  2025-01  3
+  2025-02  1
+  2025-03  3
+  2025-04  1
+  2025-05  5
+  2025-06  5
+  2025-07  5
+  2025-08  3
+  2025-09  3
+  2025-10  1
+  2025-11  0
+  2025-12  4
+  2026-01  8
+  2026-02  6
+  2026-03  7
+  2026-04  5
+  2026-05  8
+  2026-06  4
+  2026-07  11
+  2026-08  5
+  2026-09  9
+  2026-10  20
+  2026-11  5
+  2026-12  21
+
+issues per 30.44-day month by window
+  2020-2024 (5 years)                n= 297 days=1827 per_month=  4.95
+  2025 (full year)                   n=  34 days= 365 per_month=  2.84
+  2026-01-01..2026-09-30             n=  63 days= 273 per_month=  7.02
+  2026-10-01..2026-12-19             n=  46 days=  80 per_month= 17.50
+  last 6 months 2026-06-19..12-19    n=  71 days= 184 per_month= 11.75
+
+ratio to 2025 monthly rate
+  2020-2024 (5 years)                x  1.7
+  2025 (full year)                   x  1.0
+  2026-01-01..2026-09-30             x  2.5
+  2026-10-01..2026-12-19             x  6.2
+  last 6 months 2026-06-19..12-19    x  4.1
+
+state / state_reason
+  2025: n=34 {'completed': 20, 'not_planned': 14}
+    median hours to close=27.7 (closed n=34)
+    labels: {'enhancement': 9, 'implemented': 8, 'general support': 7, "can't reproduce": 6, 'bug': 5, 'fixed': 5, 'invalid': 3, "SEP (somebody else's problem)": 2}
+    distinct authors=24 top3 share=38%
+    mention sanitizer/fuzz/CVE/memory-error terms: 12 (35%)
+    mention an AI tool by name (AI/LLM/Claude/GPT/...): 1 (3%)
+  2026 Oct-Dec: n=46 {'open': 13, 'completed': 25, 'not_planned': 8}
+    median hours to close=27.4 (closed n=33)
+    labels: {'bug': 23, 'fixed': 22, 'enhancement': 5, 'invalid': 5, "won't implement": 3, "won't integrate": 2, 'general support': 2, 'implemented': 1}
+    distinct authors=26 top3 share=41%
+    mention sanitizer/fuzz/CVE/memory-error terms: 14 (30%)
+    mention an AI tool by name (AI/LLM/Claude/GPT/...): 30 (65%)
+
+pull requests opened per year: {2015: 18, 2016: 39, 2017: 13, 2018: 50, 2019: 29, 2020: 25, 2021: 27, 2022: 20, 2023: 15, 2024: 12, 2025: 12, 2026: 10}
+
+AI disclosure field, issues opened 2026-10-06..2026-12-19
+  n=44 {'names an AI tool': 17, 'no template field': 27}
+
+issues labelled 'bug' per year: {2015: 5, 2016: 12, 2017: 11, 2018: 14, 2019: 14, 2020: 13, 2021: 14, 2022: 9, 2023: 29, 2024: 11, 2025: 5, 2026: 42}
+  2021-2025 total=68  last 6 months (2026-06-19..12-19)=29
+  2020-2024 (5 years)                bug n= 76 per_month= 1.27
+  2025 (full year)                   bug n=  5 per_month= 0.42
+  2026-01-01..2026-09-30             bug n= 19 per_month= 2.12
+  2026-10-01..2026-12-19             bug n= 23 per_month= 8.75
+  last 6 months 2026-06-19..12-19    bug n= 29 per_month= 4.80
+
+no-template issues since 2026-10-06: n=27, naming an AI tool/model in title or body: 3
+  bug-labelled among them: 7
+  authors since 2026-10-06: 25 most issues by one author: 9
+
+outcome by AI disclosure, issues opened 2026-10-06..2026-12-19
+  AI named     n=20 {'closed: fixed bug': 16, 'closed: invalid/not a bug': 1, 'closed: other (feature, support, ...)': 2, 'open': 1}
+  no AI named  n=24 {'closed: fixed bug': 5, 'closed: invalid/not a bug': 3, 'closed: other (feature, support, ...)': 4, 'open': 12}
+
+monthly 2025-01..2026-12 (December 2026 is partial, through the 19th)
+  all issues: [3, 1, 3, 1, 5, 5, 5, 3, 3, 1, 0, 4, 8, 6, 7, 5, 8, 4, 11, 5, 9, 20, 5, 21]
+  'bug'     : [0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1, 2, 4, 4, 0, 2, 3, 1, 2, 14, 2, 7]

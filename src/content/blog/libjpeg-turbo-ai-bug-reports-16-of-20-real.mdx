@@ -1,0 +1,175 @@
+---
+title: "libjpeg-turbo's AI bug flood: 16 of 20 AI-credited reports were real bugs"
+seoTitle: "libjpeg-turbo AI bug reports: 16 of 20 real"
+description: "Recounting libjpeg-turbo's public issue tracker after its maintainer said AI raised bug reports 10x: issues rose about 6x since October, and most AI-credited ones were fixed bugs."
+takeaway: "From October 1 to December 19, 2026, libjpeg-turbo got 17.5 issues a month against 2.8 in 2025, about 6x. Of 20 issues since October 6 that credit an AI tool, 16 were closed as fixed bugs."
+pubDate: 2026-12-19
+tags: ['security', 'ai', 'data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+On December 17, the maintainer of libjpeg-turbo posted a note titled "The Future of libjpeg-turbo" on the project's GitHub discussions page.[^1] The numbers in it are blunt. AI has raised the pace of bug reports "at least 10x." He has fielded "5 years' worth of bug reports in a matter of months." He counts about 300 hours of unfunded work in six months, against a General Fund that refills at about 25 hours a month, and he has declared the project feature-frozen until at least 2028. The post reached the Hacker News front page the next day.[^2]
+
+The usual reading of a post like this is "AI slop": machines filing junk reports that waste a volunteer's time. The project's own security policy says something close to that, describing "a flood of false positive or incredibly pedantic reports."[^3] But libjpeg-turbo files its non-security bugs in a public tracker, and since October 6 its bug template has asked reporters to name any AI tool they used.[^4] That makes part of the claim checkable. I pulled every issue the repository has ever had and counted.
+
+The short version: the public tracker shows a real jump, closer to 6x than 10x, and it depends heavily on which year you compare against. The less expected result is about quality. Of the 20 recent issues that credit an AI tool, 16 were closed as fixed bugs.
+
+## A few terms first
+
+**libjpeg-turbo** is a library that compresses and decompresses JPEG images, using **SIMD** instructions (CPU instructions that process several pixels at once) to run 2 to 6 times faster than the original libjpeg.[^5] Its README notes it is an ISO/IEC and ITU-T reference implementation of the JPEG standard.
+
+An **issue tracker** is the public list of bug reports and feature requests on GitHub. Maintainers attach **labels** such as `bug`, `fixed` or `invalid` as they triage, and close each issue either as "completed" or "not planned."
+
+**Fuzzing** means feeding a program huge numbers of random or mutated inputs to make it crash. A **sanitizer** such as AddressSanitizer is a compiler option that makes memory errors (reading past the end of a buffer, using freed memory) stop the program with a report instead of failing silently. Both existed long before AI tools, and many of the reports below combine them with an AI assistant.
+
+## How I counted
+
+The script calls the GitHub REST API once for every issue and pull request in `libjpeg-turbo/libjpeg-turbo` (956 items, 686 of them issues), drops pull requests, and counts issues by creation month, label, close reason and author.[^6] For issues opened since October 6 it reads the text under the template's AI heading rather than searching the whole body. That matters: the heading itself contains the word "AI," so a naive keyword search counts every issue that used the template.
+
+Not every report reaches the tracker. libjpeg-turbo's security policy sends real vulnerabilities to the project admin by email, and only bugs that fall outside its definition of a vulnerability go to GitHub.[^3]
+
+<Mermaid
+  caption="Where a libjpeg-turbo report goes under the project's SECURITY.md. Only the GitHub branch can be counted from outside."
+  label="Flowchart: a reporter finds a problem. If it meets the project's definition of a security vulnerability in a supported stable release, it is emailed to the project admin, which is private and not counted here. Otherwise, including suspected false positives, it is filed as a GitHub bug report, which is public. Public issues then get labels and a close reason, and since October 6 2026 the template asks which AI tools were used."
+  code={`
+flowchart TD
+  A["Reporter finds a problem"] --> B{"Security vulnerability in a<br/>supported stable release?"}
+  B -- yes --> C["Email to project admin<br/>(private, not counted)"]
+  B -- "no, or a suspected false positive" --> D["GitHub bug report<br/>(public)"]
+  D --> E["Labels: bug, fixed, invalid, ...<br/>Close reason: completed / not planned"]
+  D --> F["Since Oct 6, 2026:<br/>'AI tools used' field"]
+`}
+/>
+
+So everything below is a floor. The maintainer's numbers can include email reports this count cannot see.
+
+## "10x" depends on the year you pick
+
+Here are issues opened per year since the GitHub repository was created in 2015, with the subset that ended up labelled `bug`.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="libjpeg-turbo issues opened per year, all issues and those labelled bug. 2026 runs to December 19. 2025 was the quietest year since 2015."
+  label="Grouped bar chart. All issues per year: 2015 26, 2016 51, 2017 56, 2018 65, 2019 48, 2020 64, 2021 57, 2022 47, 2023 84, 2024 45, 2025 34, 2026 109. Labelled bug: 2015 5, 2016 12, 2017 11, 2018 14, 2019 14, 2020 13, 2021 14, 2022 9, 2023 29, 2024 11, 2025 5, 2026 42."
+  labels={['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']}
+  series={[
+    { name: 'All issues', data: [26, 51, 56, 65, 48, 64, 57, 47, 84, 45, 34, 109] },
+    { name: "Labelled 'bug'", data: [5, 12, 11, 14, 14, 13, 14, 9, 29, 11, 5, 42] },
+  ]}
+  yTitle="Issues opened"
+/>
+
+2026 is the busiest year on record at 109 issues, and its 42 `bug` issues are more than any earlier year (2023 had 29). The trouble with any multiplier is the baseline. 2025 had only 34 issues and 5 bugs, the lowest counts in the project's GitHub history, so anything compared with 2025 looks huge.
+
+<Chart
+  type="bar"
+  format="plain"
+  valueLabels
+  caption="Issues opened per month (30.44 days) in four windows. October 1 to December 19, 2026 runs 6.2x the 2025 rate for all issues, but 3.5x the 2020 to 2024 average."
+  label="Grouped bar chart of issues per month. All issues: 2020 to 2024 average 4.95, 2025 2.84, January to September 2026 7.02, October 1 to December 19 2026 17.50. Labelled bug: 1.27, 0.42, 2.12, 8.75."
+  labels={['2020-2024', '2025', 'Jan-Sep 2026', 'Oct 1-Dec 19, 2026']}
+  series={[
+    { name: 'All issues', data: [4.95, 2.84, 7.02, 17.5] },
+    { name: "Labelled 'bug'", data: [1.27, 0.42, 2.12, 8.75] },
+  ]}
+  yTitle="Issues per month"
+/>
+
+From October 1 to December 19, the tracker got 17.5 issues a month. That is 6.2 times the 2025 rate, 3.5 times the 2020 to 2024 average, and 2.5 times the first nine months of 2026. Count only issues that ended up labelled `bug` and the ratios grow: 21 times 2025, 6.9 times the 2020 to 2024 average. So "at least 10x" holds for confirmed bugs against 2025, and fails for all issues against any baseline. Over the full six months the maintainer refers to (June 19 to December 19), the rate is 4.1 times 2025.
+
+The "5 years' worth" line is harder to reproduce from public data. From 2021 through 2025 the tracker averaged 53 issues and 14 `bug` issues a year. The last six months brought 71 issues and 29 bugs, which is about 1.3 years of issues or 2.1 years of bugs. If the rest of the five years exists, it is in the email channel.
+
+## The October step, and who filed it
+
+The monthly view shows where the change happened.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Issues opened per month, January 2025 to December 2026 (December runs to the 19th). The jump comes in October 2026, and two single-day batches make up much of October and December."
+  label="Grouped bar chart. All issues per month, 2025: 3, 1, 3, 1, 5, 5, 5, 3, 3, 1, 0, 4. 2026: 8, 6, 7, 5, 8, 4, 11, 5, 9, 20, 5, 21. Labelled bug, 2025: 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1. 2026: 1, 2, 4, 4, 0, 2, 3, 1, 2, 14, 2, 7."
+  labels={['Jan 25', 'Feb 25', 'Mar 25', 'Apr 25', 'May 25', 'Jun 25', 'Jul 25', 'Aug 25', 'Sep 25', 'Oct 25', 'Nov 25', 'Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26', 'Jun 26', 'Jul 26', 'Aug 26', 'Sep 26', 'Oct 26', 'Nov 26', 'Dec 26']}
+  series={[
+    { name: 'All issues', data: [3, 1, 3, 1, 5, 5, 5, 3, 3, 1, 0, 4, 8, 6, 7, 5, 8, 4, 11, 5, 9, 20, 5, 21] },
+    { name: "Labelled 'bug'", data: [0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1, 2, 4, 4, 0, 2, 3, 1, 2, 14, 2, 7] },
+  ]}
+  yTitle="Issues opened"
+/>
+
+2026 ran at 4 to 11 issues a month until September, already above 2025, and then October brought 20. November dropped back to 5 and December reached 21 in 19 days. The arrivals are lumpy, though. On October 31 one account filed seven issues (#936 to #942), all about the TurboJPEG Java bindings and test tools, every one crediting Claude Code, every one closed as fixed. On December 18, the day after the funding post, another account filed nine (#961 to #969), none with an AI disclosure, all still open when I counted. Those two accounts produced 16 of the 46 issues since October 1. Take them out and the rate is 11.4 a month, four times 2025.
+
+Pull requests went the other way: 10 in 2026, the fewest in any year. That fits the project's rules. CONTRIBUTING.md refuses any AI-generated contribution to the source tree over copyright concerns, and the bug template tells reporters not to include or link AI-generated patches.[^4][^7] Reporters can bring a reproducer. The fix is still the maintainer's job.
+
+## The AI-credited reports were mostly real
+
+Since October 6, 44 issues were opened. Seventeen used the template and filled in the AI field, and all 17 name a tool: Claude Code in ten of them, then OpenAI Codex, GitHub Copilot, Meta's Muse, or "AI-assisted fuzzing." The other 27 skipped the template; three of those name an AI tool in the body. That gives 20 AI-credited issues and 24 without any AI named. Here is how they ended.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Outcome of the 44 issues opened October 6 to December 19, 2026, split by whether the report names an AI tool. 16 of 20 AI-credited issues were closed as fixed bugs."
+  label="Grouped bar chart. AI tool named, 20 issues: closed as fixed bug 16, closed as invalid or not a bug 1, closed for other reasons such as feature or support 2, still open 1. No AI named, 24 issues: fixed bug 5, invalid 3, other 4, open 12."
+  labels={['Closed: fixed bug', 'Closed: invalid / not a bug', 'Closed: other', 'Still open']}
+  series={[
+    { name: 'AI tool named (20)', data: [16, 1, 2, 1] },
+    { name: 'No AI named (24)', data: [5, 3, 4, 12] },
+  ]}
+  yTitle="Issues"
+/>
+
+Sixteen of the 20 AI-credited issues were closed as fixed bugs. Among them: a heap buffer overrun in `tjbench` (#938), an out-of-bounds stack write in lossless multi-scan compression (#927), and an uninitialized read in the merged upsampler found with Muse and Valgrind (#951). The group has rejects too, such as a possible out-of-bounds read in the SSE2 Huffman encoder flagged by a static analysis tool (#954), closed as invalid. There is just one of those.
+
+The 24 without an AI credit look worse, but the comparison is unfair to them. Twelve are still open, nine of those from the December 18 batch, so their outcome is unknown. Missing disclosure doesn't mean no AI was used, either; the field is self-reported and the template is optional. What the chart supports is narrow: in the public tracker, reporters who said they used AI mostly sent bugs the maintainer then fixed.
+
+That doesn't contradict the maintainer. A real bug costs more hours than a junk one, because it needs a fix, a test and often a backport. A tracker full of valid reports may be exactly what exhausts an unpaid maintainer.
+
+## Checking the hours
+
+The post gives three figures that can be checked against each other: a 200-hour deficit at the 3.2.1 release in late October, 300 hours now, and a refill of about 25 hours a month.[^1] GitHub dates the 3.2.1 release to October 27 and 3.2.2 to December 17, 51 days apart.[^8]
+
+<Chart
+  type="bar"
+  format="plain"
+  valueLabels
+  horizontal
+  caption="Arithmetic on the maintainer's own figures for October 27 to December 17, 2026, assuming the deficit is unfunded work minus the fund's refill. About 142 hours of work went in over 51 days."
+  label="Horizontal bar chart in hours. Fund refill over 51 days at 25 hours a month: 42. Growth of the deficit from 200 to 300: 100. Implied unfunded work in the period: 142."
+  labels={['Fund refill (25 h/month x 51 days)', 'Deficit growth (200 to 300 h)', 'Implied unfunded work']}
+  series={[{ name: 'Hours', data: [42, 100, 142] }]}
+  xTitle="Hours"
+/>
+
+If the deficit is unfunded work minus refill, then about 142 hours of unfunded work went into those 51 days: roughly 85 hours a month, or 20 a week, on top of whatever paid work exists. The figures fit with each other, but they are the maintainer's own accounting and I can't check them independently. They also fit the release history. The normal cycle is three months, he says, yet 3.2.2 shipped seven weeks after 3.2.1.
+
+## What this count can and can't tell you
+
+- **The tracker sees only half the flow.** Vulnerabilities go by email under SECURITY.md, and that file's complaint about false positives most likely refers to those. A public count can't confirm or refute the "flood."
+- **Labels arrive late.** Twelve recent issues are untriaged, so the December `bug` counts will likely rise. A rerun next month will give different numbers, and the script is there for that.
+- **AI disclosure is self-reported.** The field only started on October 6, and the template can be skipped, so "no AI named" is not "no AI used."
+- **Small numbers, big ratios.** 2025 had five `bug` issues. A 21x ratio built on five is fragile, which is why the 2020 to 2024 average is shown next to it.
+- **Two people can move a month.** Sixteen of the 46 issues since October came from two accounts in two single-day batches.
+
+## Takeaways
+
+- From October 1 to December 19, 2026, libjpeg-turbo's public tracker got 17.5 issues a month: 6.2 times 2025, but 3.5 times the 2020 to 2024 average. The "10x" holds only for `bug` issues against 2025.
+- Of 20 issues since October 6 that credit an AI tool, 16 were closed as fixed bugs. In this tracker, AI-assisted reports were mostly real.
+- The last six months hold about 1.3 years of issues at the 2021 to 2025 pace. The rest of "5 years' worth" would be in private email reports.
+- The maintainer's hour figures fit together: about 142 hours of unfunded work in 51 days, roughly 20 hours a week.
+- Valid reports still cost maintainer time. Being accurate doesn't make AI-assisted reports cheap for the person who has to fix them.
+
+The script and its full output are in `/files/`; rerun it to see how the labels settle.[^6]
+
+## References
+
+[^1]: libjpeg-turbo, "The Future of libjpeg-turbo," GitHub Discussions #959, December 17, 2026. [github.com/libjpeg-turbo/libjpeg-turbo/discussions/959](https://github.com/libjpeg-turbo/libjpeg-turbo/discussions/959)
+[^2]: Hacker News discussion, item 50951802. [news.ycombinator.com/item?id=50951802](https://news.ycombinator.com/item?id=50951802)
+[^3]: libjpeg-turbo, `.github/SECURITY.md` ("What Is a Security Vulnerability?", "Reporting a Security Vulnerability", "AI and False Positives"), last changed December 15, 2026. [github.com/libjpeg-turbo/libjpeg-turbo/blob/main/.github/SECURITY.md](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/.github/SECURITY.md)
+[^4]: libjpeg-turbo, `.github/ISSUE_TEMPLATE/bug-report.md`, AI disclosure field added in the commit "bug-report.md: Require disclosure of AI tool usage," October 6, 2026. [github.com/libjpeg-turbo/libjpeg-turbo/blob/main/.github/ISSUE_TEMPLATE/bug-report.md](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/.github/ISSUE_TEMPLATE/bug-report.md)
+[^5]: libjpeg-turbo, README.md, "Background." [github.com/libjpeg-turbo/libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo)
+[^6]: Recount script and output, run on December 19, 2026 against the GitHub REST API (`/repos/libjpeg-turbo/libjpeg-turbo/issues?state=all`): [ljt-issue-rate.py](/files/ljt-issue-rate.py), [ljt-issue-rate-output.txt](/files/ljt-issue-rate-output.txt)
+[^7]: libjpeg-turbo, `.github/CONTRIBUTING.md`, "Use of AI." [github.com/libjpeg-turbo/libjpeg-turbo/blob/main/.github/CONTRIBUTING.md](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/.github/CONTRIBUTING.md)
+[^8]: libjpeg-turbo releases (3.2.1 published October 27, 2026; 3.2.2 published December 17, 2026). [github.com/libjpeg-turbo/libjpeg-turbo/releases](https://github.com/libjpeg-turbo/libjpeg-turbo/releases)
