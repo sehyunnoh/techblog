@@ -1,0 +1,34 @@
+sd05-cdn-edge.mjs  node v26.13.1  2026-12-20T14:14:07.500Z
+
+Experiment 1: 100,000 objects, Zipf alpha 0.8, 2,000 req/s, TTL 300 s,
+every cache (each edge PoP and the shield) holds 20,000 objects, 20 min (first 5 min ignored)
+pops  shield  edge_hit%  origin_req/s  offload%
+   1  no           59.0         817.8      59.1
+   1  yes          59.1         767.1      61.6
+   8  no           56.5         870.5      56.5
+   8  yes          56.4         658.1      67.1
+  32  no           43.5        1129.1      43.5
+  32  yes          42.8         746.2      62.7
+ 128  no           28.6        1427.9      28.6
+ 128  yes          26.2         799.4      60.0
+
+Experiment 2: one object, 20,000 req/s over 64 PoPs, TTL 2 s, origin fetch 200 ms, 120 s
+collapse  shield  origin_total  per_expiry_mean  per_expiry_max
+no        no            234031           3836.6            4243
+yes       no              3712             62.9              64
+no        yes            38017            633.6             714
+yes       yes               57              1.0               1
+
+Experiment 3: as experiment 1 with 32 PoPs and a shield, plus a query parameter
+with k equally likely values that the cache key includes (k = 1 means ignored)
+k   edge_hit%  origin_req/s  offload%
+ 1       42.8         746.2      62.7
+ 3       31.1        1115.8      44.2
+10       20.8        1411.6      29.4
+30       13.6        1607.2      19.6
+
+Arithmetic: time to first byte on a new connection (arithmetic, not simulated)
+client-origin and edge-origin RTT 217 ms (part 1's measured round trip to Seoul), client-edge RTT 10 ms (assumed); the edge keeps a warm connection to the origin
+direct to origin:      651 ms
+edge, cache hit:       30 ms
+edge, cache miss:      247 ms

@@ -1,0 +1,221 @@
+---
+title: 'CDN Edge vs Origin Shield: Why 128 PoPs Hit the Origin 1.7x Harder'
+seoTitle: 'CDN Edge vs Origin Shield: 1.7x Origin Load'
+description: 'A CDN edge keeps copies near users; an origin shield sits between the edges and your server. I simulated 1 to 128 edge locations to see when more edges mean more origin load.'
+pubDate: 2026-12-20
+updatedDate: 2026-12-20
+tags: ['architecture', 'web', 'backend', 'tutorial']
+track: 'system-design'
+part: 5
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+In [part 1](/system-design/01-back-of-the-envelope-estimation/) I timed a TCP connect from my laptop in North America to an AWS region in Seoul: 217 ms for one round trip. No amount of server tuning removes that. If your only server is in Virginia, a reader in Seoul waits for the Pacific several times before seeing the first byte of your page.
+
+A content delivery network (CDN) fixes that by keeping copies of your responses in many cities. It also changes what your own server sees, and not always in the direction people expect. Add more cache locations and each one has to fetch its own copy, so past a point a bigger CDN sends *more* traffic to your server, not less.
+
+This part of the [System Design series](/system-design/) builds the CDN up in three steps, then measures the two mechanisms that keep its origin traffic down: an **origin shield** and **request collapsing**. It reuses the vocabulary of [part 4 on caching](/system-design/04-caching-cache-aside-vs-write-through/), because a CDN is a cache-aside cache spread across the planet.
+
+## The words you need first
+
+The **origin** is your own server, the one that actually generates responses. The CDN never invents content; on a miss it asks the origin.
+
+A **PoP** (point of presence) is one CDN location, a group of servers in one city. The **edge** is the set of PoPs closest to users, the first machine a request reaches. A PoP terminates TLS the way the L7 proxies in [part 3](/system-design/03-load-balancing-l4-vs-l7/) did, so the user's handshake only travels as far as the nearest city.
+
+A **shared cache** stores responses for more than one user, which is what a CDN is. HTTP's caching standard, RFC 9111, puts it this way: a shared cache "stores responses for reuse by more than one user," while a private cache (your browser) "is dedicated to a single user."[^1]
+
+The **cache key** is what the CDN uses to decide whether two requests want the same thing. RFC 9111 says it is "composed from, at a minimum," the request method and the target URI, and notes that many caches "only use the URI as the cache key."[^1] Cloudflare's default key includes the scheme, the host and the "URI with query string," plus a few headers.[^2] Two URLs that differ only in `?utm_source=x` are two different objects.
+
+An **origin shield** (Fastly calls it a shield POP, Cloudflare an upper tier) is one PoP that the other PoPs ask before they ask the origin. **Request collapsing** is what [part 4](/system-design/04-caching-cache-aside-vs-write-through/) called coalescing: when many requests miss on the same object at once, only one goes upstream and the rest wait for its answer.
+
+**Hit ratio** and **TTL** mean what they meant in part 4. **Offload** is the share of all requests the origin never sees.
+
+## Three versions of the CDN
+
+### v1: one origin, no CDN
+
+<Mermaid
+  caption="Version 1: every user, wherever they are, opens a connection to the one origin and pays the full round trip for each handshake."
+  label="Flowchart. Users in Seoul, London and Toronto each connect directly to a single origin server in Virginia."
+  code={`
+flowchart LR
+  S["User in Seoul"] -- "about 217 ms per round trip" --> O[("Origin in Virginia,<br/>the only server")]
+  L["User in London"] -- "3 handshake round trips" --> O
+  T["User in Toronto"] -- "3 handshake round trips" --> O
+`}
+/>
+
+The cost is round trips, not bytes. A new HTTPS connection needs one round trip for the TCP handshake, then the TLS handshake. TLS 1.3 says "Application Data MUST NOT be sent prior to sending the Finished message," and the client can only send its Finished after the server's first reply, so the request itself goes out after one more round trip.[^3] That makes three round trips before the first byte of a response: TCP, TLS, and the request.
+
+| Path | Round trips the user waits for | Time to first byte |
+|---|---|---|
+| Seoul user to Virginia origin | 3 × 217 ms | 651 ms |
+| Seoul user to a Seoul PoP, cache hit | 3 × 10 ms | 30 ms |
+| Seoul user to a Seoul PoP, cache miss | 3 × 10 ms + 1 × 217 ms | 247 ms |
+
+The 217 ms is the round trip I measured in part 1 between North America and Seoul, standing in here for Seoul to Virginia; the 10 ms to a PoP in the same city is an assumption, not a measurement. The miss row is the interesting one. Even when the edge has nothing cached, the user saves 400 ms, because the PoP keeps a warm connection to the origin and pays the ocean once instead of three times.
+
+### v2: edge PoPs, each fetching from the origin
+
+<Mermaid
+  caption="Version 2: users reach the nearest PoP; each PoP caches independently and fetches its own copy from the origin on a miss."
+  label="Flowchart. Users in three cities connect to three edge PoPs. Each PoP has its own cache and its own arrow to the origin, so the origin receives one fetch per PoP for the same object."
+  code={`
+flowchart LR
+  S["Users, Seoul"] --> P1["PoP Seoul<br/>cache"]
+  L["Users, London"] --> P2["PoP London<br/>cache"]
+  T["Users, Toronto"] --> P3["PoP Toronto<br/>cache"]
+  P1 -- "miss" --> O[("Origin")]
+  P2 -- "miss" --> O
+  P3 -- "miss" --> O
+`}
+/>
+
+Latency is solved. Origin load is not, because the PoPs don't share. An object requested once an hour in each of 100 cities, with a 5 minute TTL, is a miss in every one of them.
+
+### v3: a shield tier, with request collapsing
+
+<Mermaid
+  caption="Version 3: edge PoPs ask a shield PoP on a miss, and only the shield may ask the origin; every tier lets one request per object go upstream while the rest wait."
+  label="Flowchart. Users connect to three edge PoPs. On a miss, each edge asks one shield PoP. Only the shield fetches from the origin. A note says each cache collapses concurrent misses for the same key into one upstream request."
+  code={`
+flowchart LR
+  S["Users, Seoul"] --> P1["Edge PoP"]
+  L["Users, London"] --> P2["Edge PoP"]
+  T["Users, Toronto"] --> P3["Edge PoP"]
+  P1 -- "miss" --> SH["Shield PoP<br/>upper tier"]
+  P2 -- "miss" --> SH
+  P3 -- "miss" --> SH
+  SH -- "miss, one request per key" --> O[("Origin")]
+`}
+/>
+
+Cloudflare's documentation describes exactly this: data centers are divided "into a hierarchy of lower-tiers and upper-tiers," a lower tier "must ask an upper-tier to see if it has the content," and "only the upper-tier can ask the origin for content."[^4] Fastly's version: "visitor requests from across the global network funnel through a single, designated shield POP," which "reduces origin load" and "improves cache hit ratio."[^5] Both CDNs collapse requests inside each PoP too. Cloudflare's docs say "Only the first request is forwarded to the origin to fetch the asset" while the rest wait,[^6] and Fastly's say that on a typical miss "requests will collapse" and "all queued requests will get copies of the same response."[^7]
+
+## The numbers: more PoPs, more origin traffic
+
+I simulated a site with 100,000 objects whose popularity follows a Zipf curve (a few very hot objects, a long tail of rare ones), 2,000 requests a second spread evenly over the PoPs, a 300 second TTL, and room for 20,000 objects in every cache, edge and shield alike. Each run lasts 20 simulated minutes and the first 5 are ignored so the caches can warm up.[^8]
+
+Before running it, the arithmetic. With one PoP, each object needs at most one origin fetch per 5 minutes. With 128 PoPs, each PoP sees only 15.6 requests a second, so a mid-popularity object that one big PoP would have served from cache dozens of times is now a first request in many PoPs. The total traffic is unchanged; the number of independent caches that must each warm up has grown 128 times.
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Origin requests per second as the same 2,000 req/s is spread over more edge PoPs, with and without a shield tier. Simulated, see How I measured this."
+  label="Line chart. Without a shield, origin requests per second rise from 818 at 1 PoP to 871 at 8, 1,129 at 32 and 1,428 at 128. With a shield they stay between 658 and 799: 767 at 1 PoP, 658 at 8, 746 at 32 and 799 at 128."
+  labels={['1 PoP', '8 PoPs', '32 PoPs', '128 PoPs']}
+  series={[
+    { name: 'Edges only', data: [818, 871, 1129, 1428] },
+    { name: 'Edges + shield', data: [767, 658, 746, 799] },
+  ]}
+  xTitle="edge PoPs sharing the traffic"
+  yTitle="origin requests per second"
+/>
+
+| PoPs | Edge hit ratio | Origin req/s, no shield | Origin req/s, shield | Offload, shield |
+|---|---|---|---|---|
+| 1 | 59.0% | 818 | 767 | 61.6% |
+| 8 | 56.5% | 871 | 658 | 67.1% |
+| 32 | 43.5% | 1,129 | 746 | 62.7% |
+| 128 | 28.6% | 1,428 | 799 | 60.0% |
+
+Without a shield, going from one PoP to 128 cut the edge hit ratio from 59% to 29% and raised origin traffic from 818 to 1,428 requests a second, 1.75 times as much. Offload fell from 59% to 29%. Nothing about the content or the users changed; the traffic was just divided more finely.
+
+With a shield, origin traffic stayed between 658 and 799 requests a second at every size, because the origin now faces one cache, not 128. Note what the shield did *not* fix: the edge hit ratio still fell (to 26% at 128 PoPs; the edge rows with a shield are in the output file). The shield protects your server, not the user's latency. An edge miss that hits in the shield is cheaper than one that goes to the origin, but it is still an extra hop.
+
+The 8-PoP shield beating the 1-PoP shield (658 against 767) surprised me. My reading is that with one PoP, the shield mostly holds copies of what the edge already has, while behind eight PoPs it holds the misses of all eight, which overlap more. I didn't test that explanation further.
+
+## One hot object: why collapsing matters as much as the shield
+
+The first experiment had no bursts. A live video stream does: every viewer fetches the same playlist file every couple of seconds, and the file changes as often as it is fetched. Fastly's request-collapsing page gives the arithmetic for one object: requested "50 times per second, with a 500ms fetch latency," the origin "would be processing 25 concurrent requests for the same object before Fastly had the opportunity to store it in cache."[^7] Rate times fetch time, the same formula as part 4's stampede.
+
+I simulated one object at 20,000 requests a second across 64 PoPs, a 2 second TTL, and a 200 ms origin fetch, with collapsing and the shield each switched on and off.[^8]
+
+<Chart
+  type="bar"
+  logY
+  format="plain"
+  caption="Origin requests each time one hot object expires (20,000 req/s, 64 PoPs, 2 s TTL, 200 ms fetch), log scale. Simulated."
+  label="Bar chart on a log scale. Neither collapsing nor shield: 3,837 origin requests per expiry. Shield only: 634. Collapsing only: 63. Both: 1."
+  labels={['Neither', 'Shield only', 'Collapsing only', 'Shield + collapsing']}
+  series={[{ name: 'Origin requests per expiry', data: [3837, 634, 63, 1] }]}
+  yTitle="origin requests per expiry (log)"
+  valueLabels
+/>
+
+With neither, each expiry sent 3,837 requests to the origin on average (4,243 at worst), close to the 20,000 × 0.2 = 4,000 the formula predicts. Collapsing alone brought it to 63, almost exactly one per PoP. A shield without collapsing only moved the stampede up a tier: the edges' misses piled onto the shield, which forwarded 634 of them. Both together gave one origin request per expiry, every time, for 57 in the whole two minutes.
+
+So the shield and collapsing solve different halves. Collapsing removes duplicates within a PoP; the shield removes duplicates across PoPs. Either alone leaves a multiplier.
+
+## Cache keys: the setting that quietly undoes all of it
+
+The cheapest way to wreck a CDN's hit ratio is a URL parameter the origin ignores but the cache key includes: a tracking tag, a cache-busting timestamp, a session id. Each distinct value is a separate object in every cache.
+
+I reran the 32-PoP, shielded setup with one extra query parameter that takes *k* equally likely values, all of which the origin treats identically.[^8]
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Origin requests per second when an ignored query parameter with k values is part of the cache key (32 PoPs with a shield). Simulated."
+  label="Bar chart. k equals 1, parameter ignored: 746 origin requests per second. k equals 3: 1,116. k equals 10: 1,412. k equals 30: 1,607."
+  labels={['k = 1 (ignored)', 'k = 3', 'k = 10', 'k = 30']}
+  series={[{ name: 'Origin requests per second', data: [746, 1116, 1412, 1607] }]}
+  yTitle="origin requests per second"
+  valueLabels
+/>
+
+Three values took origin traffic from 746 to 1,116 requests a second; thirty took it to 1,607, more than the unshielded 128-PoP case, and the edge hit ratio fell from 42.8% to 13.6%. Cloudflare's cache key settings exist for this: "Ignore Query String" builds a key with "all the elements in the default cache key, except for the query string,"[^2] and you can also include or exclude named parameters. The `Vary` response header does the same damage from the other direction: it adds request headers to the key, so `Vary: User-Agent` can split one object into thousands.[^1]
+
+## Trade-offs and failure modes
+
+- **What the CDN caches is decided by headers, and the defaults are conservative.** `Cache-Control: private` means a shared cache "MUST NOT store the response," and `s-maxage` overrides `max-age` for shared caches only.[^1] RFC 9213 adds `CDN-Cache-Control`, which CDNs that support it obey while ignoring `Cache-Control`, so you can give the CDN 10 minutes and browsers 1.[^9] Cloudflare by default "does not cache HTML or JSON," caches by file extension rather than by type, and skips responses that set a cookie.[^6]
+- **Caching personal data is the worst bug a CDN can have.** If a page with someone's account details is cacheable and keyed only by URL, the next user gets it. Mark anything personal `private` or `no-store`, and remember RFC 9111's warning that `private` "only controls where the response can be stored."[^1]
+- **Purging is the other half of a long TTL.** A long TTL raises offload and delays fixes. Fastly offers soft purges, which mark an object stale, and surrogate keys, tags like `product-42` that let one call invalidate every object carrying the tag.[^10] Pair a long TTL with tag-based purging, and with `stale-while-revalidate` so the first request after expiry doesn't wait (Cloudflare serves it "stale content with an UPDATING status instead of blocking").[^11]
+- **A shield is a single point to plan around.** If the shield PoP is slow or far from the origin, every miss pays for it, and if it fails, all edges fall back to the origin at once. That is part 4's "database sized for the hit rate" problem, at CDN scale.
+- **The CDN is now in your data path.** Every request passes through someone else's software. The next section is what that looks like on a bad day.
+
+## A real failure: Fastly, June 8, 2021
+
+On June 8, 2021, sites served through Fastly returned errors for most of an hour. Fastly's summary, posted the same day by Nick Rockwell, traces it to a deployment weeks earlier: "On May 12, we began a software deployment that introduced a bug" that "could be triggered by a specific customer configuration under specific circumstances."[^12]
+
+Early on June 8, "a customer pushed a valid configuration change" that met those circumstances, "which caused 85% of our network to return errors." The timeline in the post starts at "09:47 Initial onset of global disruption," detected by monitoring at 09:48. At 10:27 Fastly "identified the customer configuration," services began to recover at 10:36, and "Within 49 minutes, 95% of our network was operating as normal." The permanent fix began deploying at 17:25.[^12]
+
+Two lessons carry over to any design that puts a CDN in front of an origin. First, the failure was in the shared layer, not in any customer's origin, so every site's origin was healthy and unreachable at the same time. A plan for a CDN outage (a second CDN, or DNS that can point straight at an origin sized to survive it) is part of the design, not an afterthought. Second, the trigger was a valid configuration from one tenant. Fastly's stated follow-up included finding out "why we didn't detect the bug" in testing and improving "remediation time."[^12] [Part 24](/system-design/) on circuit breakers and load shedding comes back to limiting how far one bad input can spread.
+
+## Try it yourself
+
+1. Your origin is in Frankfurt and a user in Sydney measures 280 ms round trips to it and 8 ms to a local PoP. What is the time to first byte on a new connection for a cache hit, a cache miss, and no CDN?
+2. A playlist is fetched 100,000 times a second across 200 PoPs, with a 1 second TTL and a 300 ms origin fetch. Estimate origin requests per expiry with neither collapsing nor a shield, with collapsing only, and with both.
+3. Your marketing team adds `?utm_campaign=` links with 50 different values. Which cache-key setting do you change, and what goes wrong if the origin *does* use that parameter?
+4. Write the `Cache-Control` and `CDN-Cache-Control` headers for a product page that may be cached at the edge for 10 minutes but in browsers for only 30 seconds.
+5. Change `pops` and `edgeCapacity` in the [script](/files/sd05-cdn-edge.mjs). At what edge capacity does adding PoPs stop raising origin traffic without a shield, and why?
+
+## Takeaways
+
+- A CDN cuts time to first byte mostly by moving handshakes close to the user: 651 ms becomes 30 ms on a hit and 247 ms on a miss in the arithmetic above, because a miss crosses the ocean once on a warm connection.
+- Each PoP is an independent cache. Spreading the same traffic over 128 PoPs instead of one cut the edge hit ratio from 59% to 29% and raised origin traffic 1.75 times in my simulation.
+- An origin shield keeps the origin facing one cache: 658 to 799 origin requests a second at every PoP count tested. It does not raise the edge hit ratio.
+- Request collapsing and a shield fix different duplicates. For one hot object, neither gave 3,837 origin requests per expiry, collapsing alone 63, the shield alone 634, and both together 1.
+- Keep the cache key minimal. One ignored query parameter with 30 values more than doubled origin traffic, from 746 to 1,607 requests a second.
+
+## How I measured this
+
+One script, [sd05-cdn-edge.mjs](/files/sd05-cdn-edge.mjs), with its [full output](/files/sd05-cdn-edge-output.txt). It needs only Node, makes no network calls, and takes about four minutes on my laptop (the same machine as part 1).
+
+These are simulations of a CDN, not measurements of one. Every cache is an LRU holding a fixed number of objects, all objects are the same size, and requests are spread evenly over the PoPs, while real traffic is concentrated in a few big cities, which would make the many-PoP numbers look better than mine. Popularity is a Zipf curve with exponent 0.8 over 100,000 objects; a different curve or catalog changes the hit ratios but not the direction of the results. When an edge copies an object from the shield it inherits the shield's remaining freshness, the way the `Age` header makes real caches do it. Fetch times are fixed (20 ms edge to shield, 80 ms shield to origin in experiments 1 and 3; 30 ms and 200 ms in experiment 2). The time-to-first-byte table is arithmetic: it ignores DNS, server time, TCP slow start and TLS session resumption, and the 10 ms edge round trip is assumed. I did not test Cloudflare, Fastly or any other real CDN.
+
+[^1]: R. Fielding, M. Nottingham, J. Reschke, [RFC 9111: HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111), June 2022, sections 1, 2, 4.1, 5.2.2.7 (private) and 5.2.2.10 (s-maxage), read December 20, 2026.
+[^2]: Cloudflare, [Cache Keys](https://developers.cloudflare.com/cache/how-to/cache-keys/), default cache key and query string settings, read December 20, 2026.
+[^3]: E. Rescorla, [RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3](https://www.rfc-editor.org/rfc/rfc8446), August 2018, section 2, "Protocol Overview," read December 20, 2026.
+[^4]: Cloudflare, [Tiered Cache](https://developers.cloudflare.com/cache/how-to/tiered-cache/), read December 20, 2026.
+[^5]: Fastly, [Shielding](https://www.fastly.com/documentation/guides/concepts/shielding/), read December 20, 2026.
+[^6]: Cloudflare, [Default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/), sections on cached content and "Request collapsing," read December 20, 2026.
+[^7]: Fastly, [Request collapsing](https://www.fastly.com/documentation/guides/concepts/edge-state/cache/request-collapsing/), read December 20, 2026.
+[^8]: Simulated December 20, 2026 with [sd05-cdn-edge.mjs](/files/sd05-cdn-edge.mjs) on Node 26.13.1. Experiments 1 and 3: seed 1, 2,000 req/s for 1,200 s, first 300 s excluded. Experiment 2: seed 2, Poisson arrivals at 20,000 req/s for 120 s. Output in [sd05-cdn-edge-output.txt](/files/sd05-cdn-edge-output.txt).
+[^9]: [RFC 9213: Targeted HTTP Cache Control](https://www.rfc-editor.org/rfc/rfc9213), June 2022, sections 2.2 and 3, read December 20, 2026.
+[^10]: Fastly, [Purging](https://www.fastly.com/documentation/guides/concepts/edge-state/cache/purging/) and [Purging with surrogate keys](https://www.fastly.com/documentation/guides/full-site-delivery/purging/purging-with-surrogate-keys/), read December 20, 2026.
+[^11]: Cloudflare, [Revalidation](https://developers.cloudflare.com/cache/concepts/revalidation/), read December 20, 2026.
+[^12]: Nick Rockwell, [Summary of June 8 outage](https://www.fastly.com/blog/summary-of-june-8-outage), Fastly, June 8, 2021, read December 20, 2026.
