@@ -1,0 +1,20 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 3,000 random 1D cases and 2,000 random 2D cases agree
+
+== 1D (LeetCode 1109): n = number of bookings, every booking covers [1, n] (worst case) ==
+       n    loop brute     map brute     diff loop    accumulate
+    1000     0.049779s     0.034704s     0.000124s     0.000105s
+    2000     0.204688s     0.137505s     0.000250s     0.000208s
+    4000     0.836189s     0.531792s     0.000499s     0.000413s
+    8000     3.420506s     2.175440s     0.001007s     0.000824s
+   16000             -     8.566653s     0.002057s     0.001681s
+   20000             -    13.587575s     0.002537s     0.002078s
+
+== 2D (LeetCode 2536): 500 x 500 grid, every query is the whole grid ==
+    cell-by-cell brute: q =     20, 0.2150s total
+ row difference arrays: q =  10000, 0.5308s total
+   2D difference array: q =  10000, 0.0185s total
+       2D rebuild only: 0.0131s
+      row rebuild only: 0.0052s

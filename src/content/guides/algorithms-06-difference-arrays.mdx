@@ -1,0 +1,312 @@
+---
+title: 'Difference Arrays vs Brute Force: 20,000 Range Updates in 2 ms of Python'
+seoTitle: 'Difference Arrays vs Brute Force, in Python'
+description: 'Two writes per update and one prefix pass apply 20,000 range updates on LeetCode 1109 in 2 ms of Python, where the brute force took 14 seconds. Then the 2D version.'
+pubDate: 2026-12-21
+updatedDate: 2026-12-21
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 6
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+[Part 5](/algorithms/05-prefix-sums/) solved the problem where the array stays still and the questions are about ranges. This part flips it. The questions are trivial now, "what is the value at each position at the end?", and the work is in the updates: add x to every position from a to b, many times over.
+
+LeetCode 1109, **Corporate Flight Bookings**, is the plain version. There are n flights labelled 1 to n, and each booking `[first, last, seats]` reserves `seats` seats on every flight from `first` to `last`. Return the total for each flight. Both n and the number of bookings go up to 2·10<sup>4</sup>.[^1]
+
+Applying every booking seat by seat is n·m additions in the worst case, 4·10<sup>8</sup> of them. I timed that loop on bookings that each cover all n flights: 3.4 seconds at n = 8,000, which puts the full size at about 21 seconds. LeetCode does not publish a per-problem time limit, but no judge waits that long. The technique in this part did the same job in 2.1 milliseconds.
+
+It is the **difference array**, and it builds on part 5 in the most direct way possible: it is the array whose prefix sums are the answer.
+
+## Terms used here
+
+- **Range update**: one operation that changes every position in a range [a, b], here by adding the same value x to each.
+- **Point query**: asking for the value at one position. In this part every point query comes after all the updates.
+- **Difference array**: d[i] = a[i] − a[i − 1], the step from one value to the next, with d[0] = a[0].
+- **Offline**: all operations are known before any answer is needed, so you can collect them first and compute once at the end. Online problems interleave updates and questions, and need more (see the variants below).
+
+## The idea: record where a change starts and where it stops
+
+Take any array, say 3, 3, 1, 1, 1, 5, 2, 2. Its difference array keeps only the steps between neighbours: 3, 0, −2, 0, 0, 4, −3, 0. Run a prefix sum over the steps and you walk back up to the original values. That is the example Laaksonen's handbook uses, and its one-sentence summary is the whole relationship: the original array is the prefix sum array of the difference array.[^2]
+
+Now add 5 to positions 1 through 4 of the original. Inside the range, every value goes up by 5, so the step between two neighbours that are both inside does not change. Only two steps change: the one going into the range (position 1) gets 5 taller, and the one coming out of it (position 5) gets 5 shorter. Everything else in d stays put.
+
+So a range update on the array is two point updates on d:
+
+**add x to [a, b]  ⇔  d[a] += x, d[b + 1] −= x**
+
+The handbook states exactly this rule, and the USACO Guide uses the same two writes for Codeforces 295A, Greg and Array, noting that looping over each interval instead "would be O(MK) and too slow".[^2][^3]
+
+Why it is correct comes down to one invariant. At any time, the prefix sum of d at position i equals the true value at position i. Adding x at d[a] raises every prefix sum from a onwards by x. Subtracting x at d[b + 1] cancels that from b + 1 onwards. The net effect is +x on exactly [a, b], which is what the update asked for. Since each update keeps the invariant, it still holds after all of them, and one prefix pass at the end reads off every value.
+
+<Figure
+  caption="LeetCode 1109, Example 1. Each booking writes +seats where it starts and −seats one past where it ends. The prefix sum of the difference row is the answer row: 10, 55, 45, 25, 25."
+  label="Three booking rows over flights 1 to 5: booking 1 adds 10 to flights 1 and 2, booking 2 adds 20 to flights 2 and 3, booking 3 adds 25 to flights 2 to 5. Below them, the difference array has six slots with values 10, 45, minus 10, minus 20, 0 and minus 25; the sixth slot is a spare after flight 5. Its running sum gives the answer 10, 55, 45, 25, 25."
+>
+  <svg viewBox="0 0 640 300" width="100%" role="img" aria-labelledby="da1-title">
+    <title id="da1-title">Bookings turned into a difference array and back</title>
+    {['flight', '1', '2', '3', '4', '5', 'spare'].map((t, i) => (
+      <text x={i === 0 ? 0 : 150 + (i - 1) * 76} y="20" text-anchor={i === 0 ? 'start' : 'middle'} fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">{t}</text>
+    ))}
+    {[
+      { name: '[1, 2, 10]', from: 0, to: 1, v: 10, color: 'var(--series-1)' },
+      { name: '[2, 3, 20]', from: 1, to: 2, v: 20, color: 'var(--series-2)' },
+      { name: '[2, 5, 25]', from: 1, to: 4, v: 25, color: 'var(--series-3)' },
+    ].map((b, k) => (
+      <g>
+        <text x="0" y={52 + k * 34} fill="var(--fg)" font-size="12" font-family="var(--font-mono)">{b.name}</text>
+        <rect x={116 + b.from * 76} y={36 + k * 34} width={(b.to - b.from + 1) * 76 - 8} height="24" rx="4" fill={b.color} fill-opacity="0.22" stroke={b.color} stroke-width="1.2" />
+        <text x={150 + b.from * 76} y={52 + k * 34} text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">+{b.v}</text>
+        <text x={150 + (b.to + 1) * 76} y={52 + k * 34} text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">−{b.v}</text>
+      </g>
+    ))}
+    <line x1="0" y1="148" x2="640" y2="148" stroke="var(--line)" stroke-width="1" />
+    <text x="0" y="186" fill="var(--fg-muted)" font-size="13" font-family="var(--font-mono)">d</text>
+    {[10, 45, -10, -20, 0, -25].map((v, i) => (
+      <g>
+        <rect x={116 + i * 76} y="164" width="68" height="34" rx="4" fill="var(--bg-subtle)" stroke="var(--line)" stroke-width="1.3" />
+        <text x={150 + i * 76} y="186" text-anchor="middle" fill="var(--fg)" font-size="14" font-family="var(--font-mono)">{v < 0 ? `−${-v}` : v}</text>
+      </g>
+    ))}
+    <text x="0" y="246" fill="var(--fg-muted)" font-size="13" font-family="var(--font-mono)">answer</text>
+    {[10, 55, 45, 25, 25].map((v, i) => (
+      <g>
+        <rect x={116 + i * 76} y="224" width="68" height="34" rx="4" fill="var(--series-1)" fill-opacity="0.18" stroke="var(--series-1)" stroke-width="1.3" />
+        <text x={150 + i * 76} y="246" text-anchor="middle" fill="var(--fg)" font-size="14" font-family="var(--font-mono)">{v}</text>
+      </g>
+    ))}
+    <text x="0" y="288" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">answer[i] = d[0] + d[1] + … + d[i]    e.g. 10 + 45 − 10 = 45</text>
+  </svg>
+</Figure>
+
+Two details are easy to miss. The spare slot after flight 5 exists only so a booking ending at the last flight has somewhere to put its −seats. And the cost is split oddly: each update is O(1), but the values are not available until the O(n) prefix pass. That is the trade, and it is the reason this works only when the updates come before the questions.
+
+## Worked problem: Corporate Flight Bookings
+
+The brute force applies each booking to each flight in its range. Bookings arrive 1-indexed and inclusive; the answer list is 0-indexed, so flight f lives at `ans[f - 1]`:
+
+```python
+def brute(n, bookings):
+    ans = [0] * n
+    for first, last, seats in bookings:
+        for i in range(first - 1, last):      # flights first..last
+            ans[i] += seats
+    return ans
+```
+
+That is O(n) per booking and O(n·m) in total, and the worst case is every booking covering every flight.
+
+The difference version makes the two writes per booking, then runs the prefix sum once. In 0-indexed terms the range is `first - 1` to `last - 1`, so "one past the end" is index `last`, and `d` needs n + 1 slots for it:
+
+```python
+def with_difference(n, bookings):
+    d = [0] * (n + 1)                 # slot n is the spare
+    for first, last, seats in bookings:
+        d[first - 1] += seats         # start adding at flight first
+        d[last] -= seats              # stop after flight last
+    ans = [0] * n
+    run = 0
+    for i in range(n):
+        run += d[i]                   # prefix sum = value at i
+        ans[i] = run
+    return ans
+```
+
+Each booking is now two operations whatever its length, so the total is O(n + m): 4·10<sup>4</sup> steps at full size instead of 4·10<sup>8</sup>.
+
+The final loop is the same running total part 5 built, so `itertools.accumulate` can do it in C.[^4] Here it runs over the first n slots and leaves the spare out. As a LeetCode submission:
+
+```python
+from itertools import accumulate
+
+class Solution:
+    def corpFlightBookings(self, bookings: list[list[int]], n: int) -> list[int]:
+        d = [0] * (n + 1)
+        for first, last, seats in bookings:
+            d[first - 1] += seats
+            d[last] -= seats
+        return list(accumulate(d[:n]))
+```
+
+I checked all three against each other on 3,000 random cases with n up to 40 and up to 30 bookings each, including bookings that end on the last flight.
+
+## Measured: two writes against a whole range
+
+I timed each version with n flights and n bookings, every booking covering flights 1 to n.[^5] Besides the plain loop, I added the fastest brute force I could write with the standard library: replace the slice in one assignment, `ans[lo:hi] = map(add, ans[lo:hi], repeat(seats, hi - lo))`, so the per-element additions happen in C. It is still O(n) per booking.
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="Time to apply n bookings to n flights, each booking covering every flight, in microseconds on a log scale. Both brute forces grow about fourfold per doubling of n; the difference array roughly doubles. The full-size runs at n = 20,000 are in the text. Measured with Python 3.12 on a Ryzen 5 7430U laptop."
+  label="Line chart, log scale, microseconds against n equal to 1,000, 2,000, 4,000 and 8,000. Loop brute force: 49,779, 204,688, 836,189 and 3,420,506 microseconds. map brute force: 34,704, 137,505, 531,792 and 2,175,440 microseconds. Difference array with accumulate: 105, 208, 413 and 824 microseconds."
+  labels={['1,000', '2,000', '4,000', '8,000']}
+  series={[
+    { name: 'loop brute force', data: [49779, 204688, 836189, 3420506] },
+    { name: 'map brute force', data: [34704, 137505, 531792, 2175440] },
+    { name: 'difference array', data: [105, 208, 413, 824] },
+  ]}
+  xTitle="n flights = n bookings"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+The brute-force curves rise by about four per doubling: 0.84 s, then 3.42 s for the loop between n = 4,000 and 8,000. That is O(n·m) with m = n. The map version is faster by a factor of 1.4 to 1.6, much less than the factor of five that summing slices gained in part 5, because here every update has to build a new list and write it back. It is the only brute force I ran at the full 2·10<sup>4</sup>: 13.6 seconds. The plain loop at that size extrapolates to about 21 seconds.
+
+The difference array took 2.1 milliseconds at full size, about 6,500 times faster than the map version. Its curve doubles with n, as O(n + m) should. The hand-written prefix loop was about 20% slower than `accumulate` (2.5 ms at full size).
+
+## The 2D version: Increment Submatrices by One
+
+LeetCode 2536 puts the same question on a grid. Start with an n × n matrix of zeros, and for each query `[row1, col1, row2, col2]` add 1 to every cell of that rectangle. Here n is at most 500 and there are up to 10<sup>4</sup> queries, with 0-indexed, inclusive corners.[^6]
+
+Cell by cell, a full-grid query is 250,000 additions, and 10<sup>4</sup> of them is 2.5·10<sup>9</sup>. A first fix keeps a 1D difference array per row: each query writes two values in each of its rows, O(n) per query, 10<sup>7</sup> writes at full size. Then a prefix pass per row.
+
+The real fix mirrors part 5's four-corner formula. In 2D, a single +1 at d[r][c] raises every cell below and to the right of (r, c) once the 2D prefix sums are taken. To confine it to the rectangle, cancel it to the right of the rectangle, cancel it below, and add it back in the bottom-right region that was cancelled twice:
+
+<Figure
+  caption="Four writes per rectangle. The +1 at the top-left corner spreads down and right; the two −1 writes cut it off past the right edge and past the bottom edge; the final +1 restores the bottom-right region, which the two cuts both removed."
+  label="A grid with a shaded query rectangle from (r1, c1) to (r2, c2). Four marked cells: plus 1 at (r1, c1), the top-left corner of the rectangle; minus 1 at (r1, c2 plus 1), just right of the top-right corner; minus 1 at (r2 plus 1, c1), just below the bottom-left corner; plus 1 at (r2 plus 1, c2 plus 1), diagonally beyond the bottom-right corner."
+>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-labelledby="da2-title">
+    <title id="da2-title">Four difference writes confine an update to a rectangle</title>
+    <rect x="20" y="20" width="300" height="210" fill="var(--bg-subtle)" stroke="var(--line)" stroke-width="1.3" />
+    <rect x="80" y="60" width="160" height="110" fill="var(--series-1)" fill-opacity="0.3" stroke="var(--series-1)" stroke-width="1.8" />
+    <text x="160" y="120" text-anchor="middle" fill="var(--fg)" font-size="13" font-family="var(--font-sans)" font-weight="600">+1 here</text>
+    <rect x="80" y="60" width="20" height="20" fill="var(--series-2)" fill-opacity="0.5" stroke="var(--series-2)" />
+    <text x="90" y="75" text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">+</text>
+    <rect x="240" y="60" width="20" height="20" fill="var(--series-3)" fill-opacity="0.5" stroke="var(--series-3)" />
+    <text x="250" y="75" text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">−</text>
+    <rect x="80" y="170" width="20" height="20" fill="var(--series-3)" fill-opacity="0.5" stroke="var(--series-3)" />
+    <text x="90" y="185" text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">−</text>
+    <rect x="240" y="170" width="20" height="20" fill="var(--series-2)" fill-opacity="0.5" stroke="var(--series-2)" />
+    <text x="250" y="185" text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">+</text>
+    <text x="350" y="46" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">d[r1][c1]       += 1</text>
+    <text x="350" y="76" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">d[r1][c2+1]     -= 1</text>
+    <text x="350" y="106" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">d[r2+1][c1]     -= 1</text>
+    <text x="350" y="136" fill="var(--fg)" font-size="13" font-family="var(--font-mono)">d[r2+1][c2+1]   += 1</text>
+    <text x="350" y="180" fill="var(--fg-muted)" font-size="12" font-family="var(--font-sans)">then take 2D prefix sums of d</text>
+    <text x="350" y="200" fill="var(--fg-muted)" font-size="12" font-family="var(--font-sans)">(part 5) to get the grid</text>
+  </svg>
+</Figure>
+
+The signs are the same pattern as A − B − C + D in part 5, which is not a coincidence: one is the inverse of the other. To rebuild, I take a running sum along each row and add the finished row above it, the same one-lookup-cheaper build the Forest Queries submission used:
+
+```python
+class Solution:
+    def rangeAddQueries(self, n: int, queries: list[list[int]]) -> list[list[int]]:
+        d = [[0] * (n + 1) for _ in range(n + 1)]   # spare row and column
+        for r1, c1, r2, c2 in queries:
+            d[r1][c1] += 1
+            d[r1][c2 + 1] -= 1
+            d[r2 + 1][c1] -= 1
+            d[r2 + 1][c2 + 1] += 1
+        grid, above = [], [0] * n
+        for r in range(n):
+            run, cur, dr = 0, [0] * n, d[r]
+            for c in range(n):
+                run += dr[c]                  # prefix along this row
+                cur[c] = above[c] + run       # plus everything above
+            grid.append(cur)
+            above = cur
+        return grid
+```
+
+Four writes per query, then one O(n²) pass. It agreed with cell-by-cell updating on 2,000 random grids up to 15 × 15, and so did the row-by-row version.
+
+<Chart
+  type="bar"
+  horizontal
+  logY
+  format="plain"
+  caption="Increment Submatrices by One at full size (n = 500, 10,000 queries, every query the whole grid), seconds on a log scale. The first bar is extrapolated from 20 measured queries; the other two are measured directly."
+  label="Horizontal bar chart, log scale, seconds. Cell by cell, O(n squared) per query, extrapolated: about 108 seconds. Row difference arrays, O(n) per query, measured: 0.53 seconds. 2D difference array, O(1) per query, measured: 0.019 seconds."
+  labels={['Cell by cell, O(n²) per query (extrapolated)', 'Row difference arrays, O(n) per query', '2D difference array, O(1) per query']}
+  series={[{ name: 'seconds', data: [108, 0.53, 0.019] }]}
+  xTitle="seconds (log scale)"
+  valueLabels
+  height={230}
+/>
+
+Cell-by-cell updating took 215 ms for 20 full-grid queries, which scales to about 108 seconds for all 10<sup>4</sup>. Row difference arrays brought that down to 0.53 seconds, a 200-fold gain that would probably pass, but only just. The 2D array took 0.019 seconds, and 0.013 of that was the rebuild pass; the 40,000 corner writes cost about 5 ms.
+
+## The same idea in other shapes
+
+<Mermaid
+  caption="Where the difference array leads. Two writes per update and one prefix pass, read in different settings: events on a timeline, updates applied in two layers, grids, trees, and the online version that needs a Fenwick tree."
+  label="Flowchart. Difference array, two writes and one prefix pass, leads to five uses: events on a number line such as Car Pooling and Restaurant Customers; difference of a difference, as in Greg and Array; a 2D grid with four writes per rectangle; paths on a tree, CSES Counting Paths, which needs lowest common ancestors in part 55; and online point queries, CSES Range Update Queries, which need a Fenwick tree in part 48."
+  code={`
+flowchart LR
+  D["difference array<br/>d[a] += x, d[b+1] −= x<br/>one prefix pass"] --> E["events on a line<br/>+k on board, −k off"]
+  D --> G["two layers<br/>updates of updates"]
+  D --> R["2D grid<br/>four corner writes"]
+  D --> T["paths on a tree<br/>part 55 (LCA)"]
+  D --> F["online point queries<br/>part 48 (Fenwick)"]
+`}
+/>
+
+- **Events on a number line.** In LeetCode 1094, Car Pooling, each trip puts some passengers in the car at kilometre `from` and drops them at `to`, and passengers get off before new ones get on at the same point.[^7] That is +k at `from` and −k at `to`, not `to + 1`, because the interval is half-open. One prefix pass over kilometres 0 to 1,000 gives the load everywhere; the answer is whether it ever exceeds capacity. When the positions are too large to index, as in CSES 1619 Restaurant Customers with times up to 10<sup>9</sup>, you keep the same +1 and −1 events but sort them instead of storing them in an array.[^8] That sorted form is the sweep line of part 14.
+- **Updates of updates.** In Greg and Array, the input lists m range-update operations and then k queries, each saying "apply operations x through y once". The USACO Guide solves it with two difference arrays: one over the operations to count how many times each is applied, and one over the array to apply them, each with a single prefix pass.[^3]
+- **Online point queries.** CSES 1651, Range Update Queries, mixes "add u to [a, b]" with "what is the value at k?" in any order.[^9] The difference array still turns each update into two point writes, and a query is still a prefix sum of d, but now you need that prefix sum between updates. Laaksonen's handbook suggests keeping d in a binary indexed tree or a segment tree for exactly this, which makes both operations O(log n).[^2] That is part 48.
+
+## Mistakes that cost a wrong answer
+
+- **Forgetting the spare slot.** An update that ends at the last index writes to d[n]. With a list of length n, Python raises `IndexError` there, and only on inputs that touch the end, which random tests can miss. Size d at n + 1.
+- **Closed versus half-open ranges.** For an inclusive range [a, b] the stop goes at b + 1. For a half-open one, such as Car Pooling's trips or the [birth, death − 1] range of LeetCode 1854, it goes at the end itself.[^10] Write down which convention the problem uses before writing the second line.
+- **Mixing 1-indexed input with 0-indexed lists.** In LeetCode 1109 the start index is `first - 1` and the stop index is `last`, which looks asymmetric and is correct. Check it on a booking of length one.
+- **Including the spare slot in the answer.** `accumulate(d)` without slicing returns n + 1 values; the last is always zero, and LeetCode marks the extra element wrong.
+- **Querying before the pass.** Reading d[i] directly gives a step, not a value. If questions arrive between updates, you need the Fenwick tree version, not a rebuild per question, which would be O(n) again.
+
+## Practice problems
+
+Easiest first. Each one is two writes per update and a prefix pass, once you have found what the "array" is.
+
+**LeetCode**
+
+- [1854. Maximum Population Year](https://leetcode.com/problems/maximum-population-year/): +1 at birth, −1 at death, one pass over the years 1950 to 2050.
+- [1094. Car Pooling](https://leetcode.com/problems/car-pooling/): half-open trips; check the running load against capacity.
+- [1109. Corporate Flight Bookings](https://leetcode.com/problems/corporate-flight-bookings/): the worked problem. Watch the 1-indexed flights.
+- [2381. Shifting Letters II](https://leetcode.com/problems/shifting-letters-ii/): forward is +1 and backward is −1; take the prefix sums modulo 26 at the end.
+- [2536. Increment Submatrices by One](https://leetcode.com/problems/increment-submatrices-by-one/): the 2D version above, four writes per query.
+
+**CSES**
+
+- [1619. Restaurant Customers](https://cses.fi/problemset/task/1619): +1 and −1 events, but times reach 10<sup>9</sup>, so sort the events instead of indexing them.
+- [1651. Range Update Queries](https://cses.fi/problemset/task/1651): the online version. Try it after part 48, or first with a Fenwick tree from the handbook.
+- [1136. Counting Paths](https://cses.fi/problemset/task/1136): a difference array on a tree. Come back after part 55.
+
+## Try it yourself
+
+1. LeetCode 1109 starts from zeros. Write a version that starts from an arbitrary list `a`. Is it simpler to build d from `a` first, or to apply the updates to zeros and add `a` at the end?
+2. The map brute force took 2.18 s at n = 8,000 and 13.6 s at 20,000. From those two numbers alone, what does it predict at n = 12,000? Run the [measurement script](/files/algo06-difference-arrays.py) with that size added and compare.
+3. Shifting Letters II asks for the result modulo 26. Is it safe to take the modulo only at the end, or do you need it inside the prefix pass? What changes in a language with 32-bit integers?
+4. In the 2D version, what goes wrong if you take prefix sums along rows only, and skip the column direction?
+5. Suppose each update adds 1 to position a, 2 to a + 1, 3 to a + 2, and so on up to b. How many difference arrays, stacked, does it take to turn that into O(1) writes per update?
+
+## Takeaways
+
+- When many range updates come before the questions, write +x at the start and −x one past the end, then take one prefix sum: O(1) per update and O(n) once.
+- On LeetCode 1109 at full size that was 2.1 ms, against 13.6 s for the fastest brute force I could write and about 21 s for the plain loop.
+- The difference array is the inverse of the prefix sum. Part 5's formulas, including the four-corner one in 2D, turn into update rules when you read them backwards.
+- The off-by-one lives at the stop position: b + 1 for inclusive ranges, b for half-open ones, and a spare slot so the last index has somewhere to go.
+- If updates and questions interleave, keep the two-write update and move d into a Fenwick tree.
+
+## How I measured this
+
+The script and its output are published: [algo06-difference-arrays.py](/files/algo06-difference-arrays.py) ([output](/files/algo06-difference-arrays-output.txt)). It uses only the standard library, finishes in about 35 seconds, and first checks every timed version against the brute force on 3,000 random 1D cases and 2,000 random 2D cases (fixed seeds). The 1D timings use n flights and n bookings, every booking covering flights 1 to n with 10,000 seats, and count the whole function, allocation included; they are the best of five runs, except one run for the loop brute force from n = 4,000 and the map brute force from n = 8,000. The 2D timings use a 500 × 500 grid with full-grid queries, best of three; cell-by-cell updating was timed on 20 queries and its bar scales that to 10,000. The "about 21 seconds" for the loop brute force at n = 20,000 extends its measured fourfold-per-doubling curve; it is not a run. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from the earlier parts. The code blocks in this page are the same functions as the script's, renamed, and were checked with the same random tests. Absolute times will differ on other machines and on LeetCode's judge; the ratios should carry over.
+
+## References
+
+[^1]: LeetCode, [1109. Corporate Flight Bookings](https://leetcode.com/problems/corporate-flight-bookings/), statement, Example 1 and constraints read December 21, 2026.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), chapter 9, "Range queries", section 9.4 "Additional techniques", subsection "Range updates" (pages 93 and 94), read December 21, 2026.
+[^3]: USACO Guide, [More on Prefix Sums](https://usaco.guide/silver/more-prefix-sums), section "Difference Arrays", "Explanation - Greg and Array", read December 21, 2026.
+[^4]: Python documentation, [itertools.accumulate](https://docs.python.org/3/library/itertools.html#itertools.accumulate), read December 21, 2026.
+[^5]: Measured December 21, 2026 with [algo06-difference-arrays.py](/files/algo06-difference-arrays.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo06-difference-arrays-output.txt](/files/algo06-difference-arrays-output.txt).
+[^6]: LeetCode, [2536. Increment Submatrices by One](https://leetcode.com/problems/increment-submatrices-by-one/), constraints read December 21, 2026.
+[^7]: LeetCode, [1094. Car Pooling](https://leetcode.com/problems/car-pooling/), statement and constraints read December 21, 2026.
+[^8]: CSES Problem Set, [Restaurant Customers](https://cses.fi/problemset/task/1619), constraints read December 21, 2026.
+[^9]: CSES Problem Set, [Range Update Queries](https://cses.fi/problemset/task/1651), constraints read December 21, 2026.
+[^10]: LeetCode, [1854. Maximum Population Year](https://leetcode.com/problems/maximum-population-year/), statement read December 21, 2026.
