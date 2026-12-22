@@ -1,0 +1,216 @@
+---
+title: "Git 2.98's push check: 7.7x faster on big trees, slower past 1,000 commits"
+seoTitle: "Git 2.98 push check: 7.7x faster, then slower"
+description: "I timed Git 2.98's new incremental connectivity check against the old one: 7.7x faster on an 800,000-file tree, but slower once a push carries about 1,000 commits."
+takeaway: "On an 800,000-file tree, Git 2.98's incremental check took 42 ms against 323 ms for the full one. With 200,000 files the two tie at 1,000 incoming commits, and at 10,000 commits incremental is 1.46x slower. Separately, Git 2.50 to 2.56 expired every reflog entry after 30 days."
+pubDate: 2026-12-22
+tags: ['devops', 'systems', 'benchmark', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+import Figure from '../../components/Figure.astro';
+
+Git 2.98 came out on December 21, and the version number alone got people talking: the project jumped straight from 2.56.1 to 2.98 to signal that Git 3.0 is close.[^1] The headline feature in GitHub's release write-up is less flashy and more useful. Pushes into large repositories get faster because the server can now check incoming data with a new "incremental" algorithm. GitHub reports that the CPU spent on that check fell 68% to 98% across eleven large monorepos, and gives a small example of its own: a one-file push into a 200,000-file repository took 68 to 72 ms with the old check and 19 to 20 ms with the new one.[^2]
+
+Git's own documentation adds a warning the blog post also mentions: the new check "can be slower than `full` when there are many incoming commits."[^3] That sentence is the interesting one. How many is many? And where does the win come from, the size of the repository or the size of the push?
+
+I downloaded the Windows build of Git 2.98, rebuilt the synthetic repositories from Git's own performance test, and timed both modes. The new check is a big win on large trees and small pushes, as advertised. It also loses, and on my machine it starts losing right around the point where Git's automatic mode switches it off. Along the way I checked a second item from the same release, a reflog bug that quietly shortened how long Git keeps your undo history.
+
+## What the connectivity check is
+
+A Git repository stores three kinds of objects. A **blob** is the contents of one file. A **tree** is one directory listing, naming blobs and other trees. A **commit** points to one root tree plus its parent commits. A branch is just a name pointing at a commit.
+
+When you push, the server receives a **packfile** (a bundle of objects) and has to make sure nothing is missing before it moves your branch. If the pack claims a commit whose tree points at a blob the server never got, accepting it would leave a branch pointing at broken history. So the server runs a **connectivity check**: starting from the new commits, it walks every object they reach and stops only at objects it already trusts because existing branches reach them.[^4] Your own `git fetch` does the same check on the client side.
+
+<Mermaid
+  caption="Where the connectivity check sits in a push. The new objects wait in a quarantine directory until the check and any pre-receive hook accept them."
+  label="Sequence: the client sends a packfile to git receive-pack on the server. Receive-pack unpacks it into a quarantine directory, then runs git rev-list with --connectivity-check set to full or incremental. If every reachable object is present, the objects move into the repository and the branch is updated. If not, the push is rejected and the quarantine is deleted."
+  code={`
+sequenceDiagram
+  participant C as git push (client)
+  participant R as receive-pack (server)
+  participant Q as quarantine dir
+  participant L as rev-list check
+  C->>R: packfile with new commits
+  R->>Q: unpack new objects
+  R->>L: new tips, stop at existing refs
+  alt every object present
+    L-->>R: ok
+    R->>R: move objects in, update branch
+  else something missing
+    L-->>R: missing object
+    R-->>C: push rejected
+  end
+`}
+/>
+
+The old check, now called `full`, has a cost that surprises people. To know where to stop, it first marks everything in the existing commit at the edge of your push as "already present." That means reading every directory of that commit. Push a one-line fix into a repository with hundreds of thousands of files and the server still reads the whole directory structure of the previous commit.[^2]
+
+The new `incremental` mode, contributed by Kristofer Karlsson, compares each incoming commit's trees with its parent's trees and descends only into entries whose IDs changed. An unchanged directory, however large, costs one comparison. The catch is in that "each incoming commit": the work now grows with the number of commits in the push, not with the size of the repository.[^4]
+
+## How I measured
+
+The Git project ships a performance test for exactly this, `t/perf/p5413-connectivity-check.sh`, with a Perl generator that builds a flat tree of directories holding 100 files each, then adds commits that each change one file.[^5] I reused the generator unchanged and wrote a Python driver that follows the test's setup steps: build the repository with `git fast-import`, rewind `main` by the number of new commits, repack, then time
+
+```bash
+git rev-list --connectivity-check=full --objects --stdin \
+    --not --all --quiet --exclude-promisor-objects
+```
+
+against the same command with `incremental`. That is the check a server runs during a push, minus the network.
+
+- **Git:** MinGit 2.98.0-rc1 for Windows (64-bit), the newest Windows build published as of December 22.[^6] GitHub's own timing also used rc1.
+- **Machine:** Windows 11, AMD Ryzen 5 7430U (6 cores), 15 GB RAM, NVMe SSD.
+- **Runs:** each point is the median of 7 runs, wall clock, including process start-up. Just starting `git --version` takes a median 40.5 ms on this machine, so nothing below can go under about 40 ms.
+
+The driver script and the raw output with every run are in [`git298-conncheck.py`](/files/git298-conncheck.py) and [`git298-conncheck-results.json`](/files/git298-conncheck-results.json). The whole thing takes about five minutes, most of it building the repositories.
+
+## Bigger repository, bigger win
+
+The first experiment holds the push constant (one commit changing one file) and grows the repository from 2,000 files to 800,000.
+
+<Chart
+  type="bar"
+  format="plain"
+  valueLabels
+  caption="Connectivity check for a one-commit, one-file push, by repository size (median of 7 runs, Git 2.98.0-rc1 on Windows). Full grows with the tree; incremental stays near the 40 ms cost of starting Git."
+  label="Grouped bar chart. Full check: 2,000 files 42.1 ms, 20,000 files 45.1 ms, 200,000 files 93.7 ms, 800,000 files 323.4 ms. Incremental check: 38.8, 43.3, 38.4, 42.0 ms."
+  labels={['2,000 files', '20,000 files', '200,000 files', '800,000 files']}
+  series={[
+    { name: 'full', data: [42.1, 45.1, 93.7, 323.4] },
+    { name: 'incremental', data: [38.8, 43.3, 38.4, 42.0] },
+  ]}
+  yTitle="Milliseconds"
+/>
+
+Below 20,000 files there's nothing to see: both modes finish in roughly the time it takes Windows to start a Git process. At 200,000 files the full check takes 93.7 ms and the incremental one 38.4 ms, 2.4 times faster. At 800,000 files it's 323.4 ms against 42.0 ms, 7.7 times faster.
+
+The incremental number barely moved while the repository grew 400-fold, from 38.8 ms to 42.0 ms. Take away the 40.5 ms start-up cost and the check itself goes from about 283 ms to a couple of milliseconds. That's the mechanism doing what the documentation says: the push touched one directory, so the check read one directory.
+
+## More commits, smaller win, then a loss
+
+The second experiment flips it. The repository stays at 200,000 files (2,000 directories), and the push carries more and more commits, each changing one file in a different directory.
+
+<Chart
+  type="line"
+  format="plain"
+  logY
+  caption="Connectivity check time by number of incoming commits, 200,000-file repository, one file changed per commit (log scale). The lines cross between 300 and 1,000 commits; 1,000 is where Git's auto mode stops using incremental."
+  label="Line chart on a log scale. Full check: 1 commit 112.3 ms, 10 commits 101.9, 100 commits 110.1, 300 commits 166.3, 1,000 commits 244.9, 3,000 commits 388.6, 10,000 commits 1,219.5. Incremental: 38.5, 41.3, 76.0, 107.1, 251.1, 557.1, 1,785.5."
+  labels={['1', '10', '100', '300', '1,000', '3,000', '10,000']}
+  series={[
+    { name: 'full', data: [112.3, 101.9, 110.1, 166.3, 244.9, 388.6, 1219.5] },
+    { name: 'incremental', data: [38.5, 41.3, 76.0, 107.1, 251.1, 557.1, 1785.5] },
+  ]}
+  xTitle="Commits in the push"
+  yTitle="Milliseconds"
+/>
+
+Up to 10 commits, incremental is about 2.5 to 2.9 times faster. By 100 commits the lead shrinks to 1.45x, because every commit now adds its own tree comparison. At 1,000 commits the two are level (244.9 ms full, 251.1 ms incremental), and from there incremental is plainly worse: 1.43 times slower at 3,000 commits and 1.46 times slower at 10,000.
+
+This is where the `auto` setting matters. Git's documentation says `auto` uses incremental "when there are at most `<cutoff>` incoming commits (1000 by default), and `full` otherwise."[^3] On this tree shape, on this machine, the default cutoff lands almost exactly on the break-even point. I ran the whole sweep twice; in the first run the 1,000-commit point was 299 ms full against 317 ms incremental, so the tie is not a fluke of one run. You can set your own cutoff with `auto=<n>`, and if your pushes look like this test (many commits spread across many directories), something in the low hundreds would be the safer choice.
+
+Most pushes are a handful of commits, so for everyday work the cutoff rarely comes into play. It comes into play when a long-lived branch gets mirrored, or when imported history is pushed into a repository that already has other branches.
+
+## What a whole push saves on Windows
+
+GitHub's example is end to end: a one-file push into a local bare copy of a 200,000-file repository spread across 200 directories, 68 to 72 ms with `full` and 19 to 20 ms with `incremental`.[^2] I built the same shape and pushed one commit into a fresh copy of the bare repository seven times per mode, with `transfer.connectivityCheck` set on the receiving side. Running it with `GIT_TRACE=1` confirmed that the server-side `rev-list` received `--connectivity-check=incremental`.
+
+<Chart
+  type="bar"
+  format="plain"
+  valueLabels
+  caption="One-file push into a 200,000-file, 200-directory bare repository on Windows: the check alone and the whole push (median of 7 runs each). The time saved is the same, about 44 ms; only the share changes."
+  label="Grouped bar chart. Check only: full 81.3 ms, incremental 37.8 ms. Whole git push: full 280.7 ms, incremental 236.3 ms."
+  labels={['Check only (rev-list)', 'Whole git push']}
+  series={[
+    { name: 'full', data: [81.3, 280.7] },
+    { name: 'incremental', data: [37.8, 236.3] },
+  ]}
+  yTitle="Milliseconds"
+/>
+
+The check by itself got 43.5 ms faster, and the whole push got 44.4 ms faster, so the saving carries through exactly. But the push as a whole only went from 280.7 ms to 236.3 ms, a 16% cut rather than GitHub's 3.5x. The trace shows why. A local push on Windows starts `receive-pack`, `pack-objects`, `unpack-objects`, `rev-list` and a `maintenance` process, and each Git process costs about 40 ms to start here. GitHub's whole push took 19 to 20 ms on its test machine, so start-up costs there were a small fraction of mine, and the same kind of saving was most of the push instead of a sixth of it.
+
+For a developer pushing from Windows to a hosted service this hardly matters anyway, since the check runs on the server. The big wins GitHub reports come from its own servers handling large monorepos, where the check really was the slow part.
+
+## The other fix: reflog entries lived 30 days, not 90
+
+The release notes have a one-line entry under fixes: "The default expiry periods for both reachable and unreachable reflog entries have been corrected from a past regression that swapped them."[^7]
+
+The **reflog** is Git's local record of where each branch and `HEAD` used to point. It's what lets you recover from a bad `git reset --hard` with `git reflog` and a checkout. Old entries are removed by `git reflog expire`, which `git gc` runs for you. The documented defaults are 90 days for entries whose commit is still on the branch (`gc.reflogExpire`) and 30 days for entries pointing at commits that are no longer reachable (`gc.reflogExpireUnreachable`).[^8]
+
+The fix commit says the two defaults were swapped by a 2025 refactor (commit `85658275702b`).[^9] GitHub's post says the swap started in Git 2.50 and that it "could expire entries for reachable commits after only 30 days."[^2] I checked the commit's ancestry with the GitHub compare API: it is contained in v2.50.0 and not in v2.49.0, and the fix is in v2.98.0 but not in v2.56.1.
+
+So I tested three versions. For each one, a script makes repositories with a single reflog entry backdated 10, 45, 75 or 100 days (using `GIT_COMMITTER_DATE`, which Git stamps on reflog entries), either still on the branch or reset away from it, then runs `git reflog expire --all` with no user configuration and records whether the entry survived.[^10]
+
+<Figure
+  caption="Which backdated reflog entries survived git reflog expire --all with default settings. Bars show the effective keep window; dots are the measured entries (filled kept, hollow removed)."
+  label="Chart with three Git versions. Git 2.49.0 and Git 2.98.0-rc1: entries on the branch were kept at 10, 45 and 75 days and removed at 100; entries off the branch were kept at 10 days and removed at 45, 75 and 100. Git 2.56.1: both kinds were kept at 10 days and removed at 45, 75 and 100 days."
+>
+  <svg viewBox="0 0 700 300" width="100%" role="img" aria-labelledby="reflog-title">
+    <title id="reflog-title">Reflog entries kept by default: 90 and 30 days in Git 2.49 and 2.98, 30 days for everything in Git 2.56.1</title>
+    {[0, 30, 60, 90].map((d) => (
+      <g>
+        <line x1={190 + d * 4.8} y1="20" x2={190 + d * 4.8} y2="262" stroke="var(--line)" stroke-width="1" />
+        <text x={190 + d * 4.8} y="280" fill="var(--fg-muted)" font-size="11" font-family="var(--font-sans)" text-anchor="middle">{d} days</text>
+      </g>
+    ))}
+    {[
+      { y: 30, v: 'Git 2.49.0', r: 90, u: 30, rk: [true, true, true, false], uk: [true, false, false, false] },
+      { y: 112, v: 'Git 2.56.1', r: 30, u: 30, rk: [true, false, false, false], uk: [true, false, false, false] },
+      { y: 194, v: 'Git 2.98.0-rc1', r: 90, u: 30, rk: [true, true, true, false], uk: [true, false, false, false] },
+    ].map((row) => (
+      <g>
+        <text x="0" y={row.y + 14} fill="var(--fg)" font-size="12.5" font-family="var(--font-sans)" font-weight="600">{row.v}</text>
+        <text x="100" y={row.y + 14} fill="var(--fg-muted)" font-size="11" font-family="var(--font-sans)">on branch</text>
+        <text x="100" y={row.y + 44} fill="var(--fg-muted)" font-size="11" font-family="var(--font-sans)">off branch</text>
+        <rect x="190" y={row.y + 2} width={row.r * 4.8} height="16" rx="4" fill="var(--series-1)" opacity="0.22" />
+        <rect x="190" y={row.y + 32} width={row.u * 4.8} height="16" rx="4" fill="var(--series-2)" opacity="0.22" />
+        {[10, 45, 75, 100].map((d, i) => (
+          <g>
+            <circle cx={190 + d * 4.8} cy={row.y + 10} r="5" fill={row.rk[i] ? 'var(--series-1)' : 'var(--bg)'} stroke="var(--series-1)" stroke-width="1.8" />
+            <circle cx={190 + d * 4.8} cy={row.y + 40} r="5" fill={row.uk[i] ? 'var(--series-2)' : 'var(--bg)'} stroke="var(--series-2)" stroke-width="1.8" />
+          </g>
+        ))}
+      </g>
+    ))}
+  </svg>
+</Figure>
+
+Git 2.49 and Git 2.98 behave as documented. Git 2.56.1 removed the 45-day-old entry whether or not its commit was still on the branch, and the same for 75 days.
+
+That is a slightly worse result than "swapped." If the bug had simply exchanged the two numbers, entries for commits that were no longer reachable would have lived 90 days instead of 30, and some recoveries would have gotten easier. They didn't. The reason is in `reflog.c`: an entry older than the main expiry date is removed before reachability is even looked at.[^11] With the main date set to 30 days, the 90-day setting for unreachable entries never gets a chance to apply. So Git 2.56.1 keeps **every** reflog entry for at most 30 days, unless you set `gc.reflogExpire` yourself. I only ran 2.56.1, but the swapped defaults are in every release from 2.50.0 on (by the commit ancestry above), so the same should hold for all of them.
+
+If you lean on the reflog as a safety net, check what your machines run with `git --version`. Entries already removed are gone, and upgrading won't bring them back.
+
+## Trade-offs and limits of this test
+
+- **rc1, not the final release.** Git for Windows had not published 2.98.0 when I ran this. Between rc1 and the final tag there are 85 commits, a few of them in `tree-walk.c` and `tree.c`, which the incremental check uses. I would not expect the shape to change, but these numbers are for rc1.
+- **One tree shape.** The generator builds a flat layout (directories of 100 files, one changed file per commit). Repositories with deep nesting, or commits that touch many directories at once, will move the crossover point. Git's test can sweep files per commit too; I didn't.
+- **Windows process costs.** Every timing includes about 40 ms of process start-up. That flatters neither mode, but it compresses the ratios at the small end.
+- **The default is still `full`.** Nothing changes until you set `transfer.connectivityCheck` on the side doing the checking: the server for pushes, your client for fetches. Clones, pushes into empty repositories and deepening fetches always use the full check.[^3]
+- **The reflog test covers defaults only.** It says nothing about repositories with explicit `gc.reflogExpire` settings, which were never affected.
+
+## Takeaways
+
+- On a single small push, `transfer.connectivityCheck=incremental` made the check 2.4x faster at 200,000 files and 7.7x faster at 800,000, and its cost stayed flat as the repository grew.
+- The win shrinks with every commit in the push. On a 200,000-file tree the two modes tied at 1,000 commits, the default `auto` cutoff, and incremental was 1.46x slower at 10,000. `auto=<n>` with a lower number is worth testing on your own history.
+- An end-to-end push on Windows saved the same 44 ms as the check itself. Because starting each Git process costs about 40 ms here, that was 16% of the push, not the 3.5x GitHub measured on its own machine.
+- Git 2.50 through 2.56 kept all reflog entries for only 30 days by default, not just the reachable ones. Git 2.98 restores 90 and 30.
+
+## References
+
+[^1]: Git project, [Git v2.98 Release Notes](https://github.com/git/git/blob/v2.98.0/Documentation/RelNotes/2.98.0.adoc), tag `v2.98.0` dated 2026-12-21.
+[^2]: Elijah Newren, [Highlights from Git 2.98](https://blog.github.com/open-source/git/highlights-from-git-2-98/), The GitHub Blog, December 21, 2026. Discussed on [Hacker News](https://news.ycombinator.com/item?id=50994523).
+[^3]: Git documentation, [`transfer.connectivityCheck`](https://github.com/git/git/blob/v2.98.0/Documentation/config/transfer.adoc) in `Documentation/config/transfer.adoc`, v2.98.0.
+[^4]: Git documentation, [Connectivity checking](https://github.com/git/git/blob/v2.98.0/Documentation/technical/connectivity-check.adoc), `Documentation/technical/connectivity-check.adoc`, v2.98.0.
+[^5]: Git source, [`t/perf/p5413-connectivity-check.sh`](https://github.com/git/git/blob/v2.98.0/t/perf/p5413-connectivity-check.sh) and [`t/perf/generate-repo-p5413-connectivity-check.perl`](https://github.com/git/git/blob/v2.98.0/t/perf/generate-repo-p5413-connectivity-check.perl), v2.98.0.
+[^6]: Git for Windows, [v2.98.0-rc1.windows.1 release](https://github.com/git-for-windows/git/releases/tag/v2.98.0-rc1.windows.1) (asset `MinGit-2.98.0-rc1-64-bit.zip`, 52.7 MB).
+[^7]: Git v2.98 Release Notes (reference 1), fixes section: merge `60cf500551` (`ps/reflog-expiry-fix`).
+[^8]: Git documentation, [`gc.reflogExpire` and `gc.reflogExpireUnreachable`](https://github.com/git/git/blob/v2.98.0/Documentation/config/gc.adoc) in `Documentation/config/gc.adoc`, v2.98.0.
+[^9]: Git commit [60cf500551, "reflog: fix default expiry periods"](https://github.com/git/git/commit/60cf500551), which names commit [85658275702b](https://github.com/git/git/commit/85658275702b) as the cause.
+[^10]: My measurement scripts and output: [`git298-conncheck.py`](/files/git298-conncheck.py), [`git298-conncheck-results.json`](/files/git298-conncheck-results.json), [`git298-reflog-expiry.py`](/files/git298-reflog-expiry.py), [`git298-reflog-expiry-results.json`](/files/git298-reflog-expiry-results.json). Run on December 22, 2026 with MinGit 2.49.0, Git for Windows 2.56.1 and MinGit 2.98.0-rc1.
+[^11]: Git source, [`should_expire_reflog_ent()` in `reflog.c`](https://github.com/git/git/blob/v2.56.1/reflog.c#L378), v2.56.1.

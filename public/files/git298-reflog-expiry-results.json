@@ -1,0 +1,194 @@
+[
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "reachable",
+  "age_days": 10
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "reachable",
+  "age_days": 45
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "reachable",
+  "age_days": 75
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 0,
+  "target_entry_kept": false,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "reachable",
+  "age_days": 100
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 3,
+  "target_entry_kept": true,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "unreachable",
+  "age_days": 10
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 2,
+  "target_entry_kept": false,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "unreachable",
+  "age_days": 45
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 2,
+  "target_entry_kept": false,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "unreachable",
+  "age_days": 75
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 1,
+  "target_entry_kept": false,
+  "git": "git version 2.49.0.windows.1",
+  "kind": "unreachable",
+  "age_days": 100
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "reachable",
+  "age_days": 10
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 0,
+  "target_entry_kept": false,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "reachable",
+  "age_days": 45
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 0,
+  "target_entry_kept": false,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "reachable",
+  "age_days": 75
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 0,
+  "target_entry_kept": false,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "reachable",
+  "age_days": 100
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 3,
+  "target_entry_kept": true,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "unreachable",
+  "age_days": 10
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 1,
+  "target_entry_kept": false,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "unreachable",
+  "age_days": 45
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 1,
+  "target_entry_kept": false,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "unreachable",
+  "age_days": 75
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 1,
+  "target_entry_kept": false,
+  "git": "git version 2.56.1.windows.1",
+  "kind": "unreachable",
+  "age_days": 100
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "reachable",
+  "age_days": 10
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "reachable",
+  "age_days": 45
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 2,
+  "target_entry_kept": true,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "reachable",
+  "age_days": 75
+ },
+ {
+  "entries_before": 2,
+  "entries_after": 0,
+  "target_entry_kept": false,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "reachable",
+  "age_days": 100
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 3,
+  "target_entry_kept": true,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "unreachable",
+  "age_days": 10
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 2,
+  "target_entry_kept": false,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "unreachable",
+  "age_days": 45
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 2,
+  "target_entry_kept": false,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "unreachable",
+  "age_days": 75
+ },
+ {
+  "entries_before": 3,
+  "entries_after": 1,
+  "target_entry_kept": false,
+  "git": "git version 2.98.0.rc1.windows.1",
+  "kind": "unreachable",
+  "age_days": 100
+ }
+]

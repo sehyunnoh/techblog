@@ -1,0 +1,365 @@
+{
+ "git": "git version 2.98.0.rc1.windows.1",
+ "repeats": 7,
+ "spawn_ms": 40.5,
+ "tree": [
+  {
+   "label": "tree",
+   "files": 2000,
+   "commits": 1,
+   "full_ms": 42.1,
+   "incremental_ms": 38.8,
+   "ratio": 1.09,
+   "full_runs": [
+    45.4,
+    36.3,
+    44.3,
+    42.1,
+    41.2,
+    43.7,
+    42.0
+   ],
+   "incremental_runs": [
+    46.1,
+    36.1,
+    44.8,
+    38.3,
+    41.9,
+    38.7,
+    38.8
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "tree",
+   "files": 20000,
+   "commits": 1,
+   "full_ms": 45.1,
+   "incremental_ms": 43.3,
+   "ratio": 1.04,
+   "full_runs": [
+    46.8,
+    45.3,
+    43.5,
+    45.1,
+    43.5,
+    44.5,
+    47.4
+   ],
+   "incremental_runs": [
+    46.5,
+    44.1,
+    40.6,
+    43.3,
+    43.1,
+    37.8,
+    46.3
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "tree",
+   "files": 200000,
+   "commits": 1,
+   "full_ms": 93.7,
+   "incremental_ms": 38.4,
+   "ratio": 2.44,
+   "full_runs": [
+    108.4,
+    93.7,
+    94.8,
+    94.0,
+    89.7,
+    91.4,
+    93.3
+   ],
+   "incremental_runs": [
+    47.1,
+    45.5,
+    38.4,
+    43.9,
+    37.5,
+    37.6,
+    36.0
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "tree",
+   "files": 800000,
+   "commits": 1,
+   "full_ms": 323.4,
+   "incremental_ms": 42.0,
+   "ratio": 7.7,
+   "full_runs": [
+    298.8,
+    299.2,
+    381.6,
+    345.7,
+    328.9,
+    323.4,
+    301.3
+   ],
+   "incremental_runs": [
+    53.2,
+    46.5,
+    46.5,
+    41.2,
+    41.0,
+    42.0,
+    40.9
+   ],
+   "setup_s": 0.0
+  }
+ ],
+ "commits": [
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 1,
+   "full_ms": 112.3,
+   "incremental_ms": 38.5,
+   "ratio": 2.92,
+   "full_runs": [
+    93.6,
+    112.3,
+    136.9,
+    134.4,
+    113.3,
+    91.9,
+    90.1
+   ],
+   "incremental_runs": [
+    36.5,
+    43.8,
+    37.4,
+    37.1,
+    38.5,
+    40.2,
+    38.8
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 10,
+   "full_ms": 101.9,
+   "incremental_ms": 41.3,
+   "ratio": 2.47,
+   "full_runs": [
+    94.7,
+    95.0,
+    101.9,
+    125.8,
+    166.6,
+    141.4,
+    93.1
+   ],
+   "incremental_runs": [
+    47.3,
+    46.6,
+    46.7,
+    40.9,
+    41.3,
+    40.1,
+    40.1
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 100,
+   "full_ms": 110.1,
+   "incremental_ms": 76.0,
+   "ratio": 1.45,
+   "full_runs": [
+    101.2,
+    102.1,
+    104.3,
+    111.8,
+    134.8,
+    117.8,
+    110.1
+   ],
+   "incremental_runs": [
+    80.2,
+    76.0,
+    81.8,
+    80.1,
+    64.0,
+    67.0,
+    57.8
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 300,
+   "full_ms": 166.3,
+   "incremental_ms": 107.1,
+   "ratio": 1.55,
+   "full_runs": [
+    166.3,
+    173.1,
+    153.2,
+    164.6,
+    183.6,
+    230.1,
+    138.7
+   ],
+   "incremental_runs": [
+    107.1,
+    104.0,
+    132.9,
+    111.3,
+    98.9,
+    103.7,
+    129.2
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 1000,
+   "full_ms": 244.9,
+   "incremental_ms": 251.1,
+   "ratio": 0.98,
+   "full_runs": [
+    221.7,
+    258.0,
+    339.7,
+    234.1,
+    223.4,
+    248.0,
+    244.9
+   ],
+   "incremental_runs": [
+    272.0,
+    304.7,
+    242.8,
+    248.3,
+    283.0,
+    251.1,
+    219.1
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 3000,
+   "full_ms": 388.6,
+   "incremental_ms": 557.1,
+   "ratio": 0.7,
+   "full_runs": [
+    567.3,
+    388.6,
+    385.6,
+    384.8,
+    399.2,
+    383.4,
+    390.4
+   ],
+   "incremental_runs": [
+    555.9,
+    557.1,
+    554.5,
+    558.6,
+    556.4,
+    567.2,
+    748.9
+   ],
+   "setup_s": 0.0
+  },
+  {
+   "label": "commits",
+   "files": 200000,
+   "commits": 10000,
+   "full_ms": 1219.5,
+   "incremental_ms": 1785.5,
+   "ratio": 0.68,
+   "full_runs": [
+    1181.7,
+    1265.4,
+    1299.3,
+    1219.5,
+    1410.4,
+    1138.2,
+    1126.2
+   ],
+   "incremental_runs": [
+    1755.2,
+    1786.4,
+    1893.7,
+    1760.0,
+    1830.7,
+    1785.5,
+    1731.9
+   ],
+   "setup_s": 0.0
+  }
+ ],
+ "blogshape": [
+  {
+   "label": "blogshape",
+   "files": 200000,
+   "commits": 1,
+   "full_ms": 81.3,
+   "incremental_ms": 37.8,
+   "ratio": 2.15,
+   "full_runs": [
+    82.6,
+    81.3,
+    85.4,
+    74.4,
+    75.1,
+    74.7,
+    81.4
+   ],
+   "incremental_runs": [
+    38.7,
+    42.8,
+    35.4,
+    42.4,
+    36.9,
+    37.8,
+    36.8
+   ],
+   "setup_s": 3.8
+  }
+ ],
+ "push": [
+  {
+   "label": "push",
+   "mode": "full",
+   "median_ms": 280.7,
+   "runs": [
+    312.1,
+    277.0,
+    273.4,
+    275.2,
+    282.6,
+    295.3,
+    280.7
+   ]
+  },
+  {
+   "label": "push",
+   "mode": "incremental",
+   "median_ms": 236.3,
+   "runs": [
+    232.7,
+    236.3,
+    233.3,
+    238.3,
+    245.3,
+    236.2,
+    249.4
+   ]
+  }
+ ]
+}
