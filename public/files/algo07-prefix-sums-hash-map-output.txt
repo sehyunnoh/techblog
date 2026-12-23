@@ -1,0 +1,31 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 3,000 random cases, all three hash-map versions agree with the brute force
+
+== CSES 1661, random a_i in [-1e9, 1e9], seconds (best of 5; brute force best of 3, then 1 from n = 8000) ==
+       n        brute     dict.get  defaultdict      Counter
+    1000    0.028253s    0.000151s    0.000293s    0.000372s
+    2000    0.118399s    0.000296s    0.000550s    0.000707s
+    4000    0.706208s    0.001048s    0.002385s    0.002812s
+    8000    2.603429s    0.002573s    0.005128s    0.005917s
+   16000   10.741976s    0.002796s    0.005425s    0.006311s
+   50000            -    0.009713s    0.019012s    0.039552s
+  100000            -    0.036967s    0.077446s    0.084228s
+  200000            -    0.047938s    0.092924s    0.094064s
+
+== Input shape and the dict, n = 200,000, dict.get version ==
+  random values in [-1e9, 1e9]                         0.0788s  distinct prefixes = 200,000
+  all values 1 (prefixes 1..n)                         0.0535s  distinct prefixes = 200,001
+  all values 2^29 (prefixes share 29 low zero bits)    0.0947s  distinct prefixes = 200,001
+  all values 0 (one distinct prefix)                   0.0205s  distinct prefixes = 1
+
+== Keys left in the table after one run, random values, n = 200,000 ==
+  dict.get     200,001 keys
+  defaultdict  400,000 keys
+  Counter      200,001 keys
+
+== Full CSES submission on maximum-size inputs (fresh interpreter, best of 5) ==
+  interpreter start-up (empty file): 0.031s
+  random values, x = sum of middle third   total 0.118s, minus start-up 0.087s, answer 1
+  all values 2^29                          total 0.192s, minus start-up 0.161s, answer 199,994

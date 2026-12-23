@@ -1,0 +1,315 @@
+---
+title: 'Prefix Sum + Hash Map vs Brute Force: Subarray Sum K in 0.09 s of Python'
+seoTitle: 'Count Subarrays With Sum K: Hash Map vs O(n²)'
+description: 'A dictionary of prefix-sum counts solves CSES 1661 at n = 200,000 in 0.09 s of Python, where checking every subarray takes about 28 minutes. Then the mod, longest and 2D variants.'
+pubDate: 2026-12-23
+updatedDate: 2026-12-23
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 7
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+CSES 1661, **Subarray Sums II**, gives you an array of n integers and a target x, and asks how many subarrays add up to exactly x. n goes up to 2·10<sup>5</sup>, the values and x can be anywhere from −10<sup>9</sup> to 10<sup>9</sup>, and the time limit is one second.[^1] LeetCode 560, **Subarray Sum Equals K**, is the same question with n ≤ 2·10<sup>4</sup> and values between −1,000 and 1,000.[^2]
+
+There are about 2·10<sup>10</sup> subarrays at full size, so checking them one by one is out. The negative values close the other obvious door: with only positive numbers, a longer window always has a bigger sum, which is what lets two pointers solve the sibling problem CSES 1660 (part 8). Here adding an element can lower the sum, so neither end of a window knows which way to move.
+
+The way through builds on [part 5](/algorithms/05-prefix-sums/). Every subarray sum is a difference of two prefix sums, so "how many subarrays sum to x" turns into "how many pairs of prefix sums differ by x", and a dictionary counts those pairs in one pass. The brute force took 10.7 seconds at n = 16,000, which extends to about 28 minutes at full size. The dictionary version finished a maximum-size CSES input in 0.09 seconds, reading the input included.
+
+## Terms used here
+
+- **Subarray**: a run of consecutive positions, at least one element long. [3, 5] is a subarray of [2, −1, 3, 5, −2]; [2, 3] is not.
+- **Prefix sum**: p[k], the total of the first k elements, with p[0] = 0 for the empty prefix. Part 5 built these as a list; here they are produced one at a time while scanning.
+- **Hash map**: a table that finds a key in O(1) time on average by turning it into a slot number with a hash function. Python's `dict` is one; the "on average" gets its own section below.
+- **Frequency map**: a hash map whose values are counts, "how many times have I seen this key so far?".
+
+## The idea: count earlier prefixes, not subarrays
+
+Number the positions from 1 to n. From part 5, the sum of the subarray from position i + 1 to position j is
+
+**sum(i + 1, j) = p[j] − p[i]**, for 0 ≤ i < j ≤ n.
+
+That subarray sums to x exactly when p[i] = p[j] − x. So for each end position j, the number of subarrays ending at j with sum x is the number of earlier prefix sums (p[0] through p[j − 1]) equal to p[j] − x. Add that up over every j and you have the answer.
+
+The work is in "how many earlier prefixes equal some value". Scanning back over them is O(n) per end, O(n²) in total, no better than the brute force. A frequency map answers it in one lookup. Walk j from left to right and keep a dictionary `seen` that maps each prefix value to how many times it has appeared among p[0], …, p[j − 1]. That is the loop invariant, and the order of the two steps inside the loop exists to protect it:
+
+<Mermaid
+  caption="One step of the scan. The lookup has to come before the insert: at the moment of the lookup, seen must hold p[0] through p[j − 1] and nothing else."
+  label="Flowchart of one loop step. Start with seen holding counts of p[0] to p[j minus 1]. Add a[j] to the running prefix p. Look up p minus x in seen and add that count to the answer; these are the subarrays ending at j. Then increment seen[p], so seen now holds p[0] to p[j], ready for the next j. Initially seen holds only the empty prefix, 0 with count 1."
+  code={`
+flowchart LR
+  S["seen = {0: 1}<br/>(empty prefix)"] --> A["p += a[j]<br/>p is now p[j]"]
+  A --> L["count += seen[p − x]<br/>subarrays ending at j"]
+  L --> I["seen[p] += 1<br/>now holds p[0..j]"]
+  I -->|next j| A
+`}
+/>
+
+This is the same move as Sum of Two Values in [part 1](/algorithms/01-big-o-and-reading-constraints/), where a dictionary of values seen so far found a partner for each element in O(1). The difference is what gets stored: prefix sums instead of the values themselves, and a count instead of a position, because the question is "how many" rather than "which one". The USACO Guide's solution to CSES 1661 describes exactly this map of prefix sums.[^3]
+
+Here is the scan on the CSES sample, a = [2, −1, 3, 5, −2] and x = 7:
+
+| j | a[j] | p[j] | look up p[j] − 7 | found | `seen` after the step |
+|---|---|---|---|---|---|
+| start | | 0 | | | `{0: 1}` |
+| 1 | 2 | 2 | −5 | 0 | `{0: 1, 2: 1}` |
+| 2 | −1 | 1 | −6 | 0 | `{0: 1, 2: 1, 1: 1}` |
+| 3 | 3 | 4 | −3 | 0 | `{…, 4: 1}` |
+| 4 | 5 | 9 | 2 | 1 | `{…, 9: 1}` |
+| 5 | −2 | 7 | 0 | 1 | `{…, 7: 1}` |
+
+Two hits, and the answer is 2. The hit at j = 4 found p[1] = 2, so the subarray is positions 2 to 4: −1 + 3 + 5 = 7. The hit at j = 5 found p[0] = 0, the empty prefix, which means the whole array: 2 − 1 + 3 + 5 − 2 = 7. That second hit is why `seen` starts as `{0: 1}` and not empty. Without the empty prefix, every subarray that starts at position 1 is missed.
+
+## Worked problem: Subarray Sums II
+
+The brute force fixes a start and extends the end with a running sum, which is already better than summing each subarray from scratch:
+
+```python
+def brute(a, x):
+    count = 0
+    n = len(a)
+    for i in range(n):
+        s = 0
+        for j in range(i, n):
+            s += a[j]
+            if s == x:
+                count += 1
+    return count
+```
+
+That is n(n + 1)/2 inner steps whatever the input looks like, O(n²). For n = 2·10<sup>5</sup> it is 2·10<sup>10</sup> steps, the row of the part 1 table that Python cannot reach in one second.
+
+The prefix version never builds the prefix array. It only needs the current prefix, and the dictionary remembers the rest:
+
+```python
+def count_subarrays(a, x):
+    seen = {0: 1}          # the empty prefix, p[0] = 0
+    p = 0
+    count = 0
+    for v in a:
+        p += v                          # p is now p[j]
+        count += seen.get(p - x, 0)     # earlier prefixes equal to p[j] - x
+        seen[p] = seen.get(p, 0) + 1    # record p[j] only after the lookup
+    return count
+```
+
+One pass, two dictionary operations per element: O(n) time on average and O(n) memory for up to n + 1 distinct prefix sums. Python's documentation lists `dict` lookups and stores as O(1) average case.[^4] Overflow is again not an issue in Python; prefix sums reach 2·10<sup>14</sup> in absolute value, and in C++ or Java both the prefix and the answer (up to about 2·10<sup>10</sup> when every value is 0 and x is 0) need 64-bit integers.
+
+The full CSES submission reads everything at once, as in the earlier parts. Binding `seen.get` to a local name saves an attribute lookup per call:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n, x = int(data[0]), int(data[1])
+    seen = {0: 1}
+    get = seen.get
+    p = 0
+    count = 0
+    for tok in data[2:2 + n]:
+        p += int(tok)
+        count += get(p - x, 0)
+        seen[p] = get(p, 0) + 1
+    print(count)
+
+main()
+```
+
+I checked `count_subarrays` against the brute force on 5,000 random arrays (lengths 1 to 30, value ranges from ±1 to ±10<sup>9</sup>, targets of 0, random values and sums of real prefixes), and the submission against the sample and 300 more random inputs run as a separate process.
+
+## Measured: n² pairs against one pass
+
+I timed the brute force and three ways of keeping the counts on random arrays with values in [−10<sup>9</sup>, 10<sup>9</sup>].[^5] Besides `dict.get`, the script tries `defaultdict(int)` and `Counter`, the usual ways to get "missing key means zero".
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="Time to count subarrays with sum x on random arrays of n values, in microseconds on a log scale. The brute force grows about fourfold per doubling of n; the dictionary versions grow roughly linearly, with run-to-run noise. Measured with Python 3.12 on a Ryzen 5 7430U laptop."
+  label="Line chart, log scale, microseconds against n equal to 1,000, 2,000, 4,000, 8,000 and 16,000. Brute force: 28,253, 118,399, 706,208, 2,603,429 and 10,741,976 microseconds. dict.get: 151, 296, 1,048, 2,573 and 2,796 microseconds. defaultdict: 293, 550, 2,385, 5,128 and 5,425 microseconds."
+  labels={['1,000', '2,000', '4,000', '8,000', '16,000']}
+  series={[
+    { name: 'brute O(n²)', data: [28253, 118399, 706208, 2603429, 10741976] },
+    { name: 'dict.get', data: [151, 296, 1048, 2573, 2796] },
+    { name: 'defaultdict', data: [293, 550, 2385, 5128, 5425] },
+  ]}
+  xTitle="n"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+At n = 16,000 the brute force took 10.7 seconds and the `dict.get` version 2.8 milliseconds, a factor of about 3,800. The brute force's curve, four times slower per doubling, puts n = 2·10<sup>5</sup> at about 28 minutes. The dictionary version handled n = 2·10<sup>5</sup> in 0.048 seconds in the published run, and the complete submission, reading a maximum-size input in a fresh interpreter, took 0.087 seconds after subtracting the interpreter's start-up. The dictionary curve is not a clean doubling (8,000 and 16,000 came out nearly the same); repeated runs on this laptop varied by up to a factor of two, so read the small values as "a few milliseconds".
+
+The helper types were not free: through n = 10<sup>5</sup>, both took about twice as long as `dict.get`. The key counts at the end explain `defaultdict`: 400,000 keys against 200,001 for the other two. Its lookup `seen[p - x]` on a missing key does not just return 0, it **inserts** the key with value 0, as the documentation for `__missing__` says.[^6] Every failed lookup grows the table. `Counter` returns 0 without inserting, but through a `__missing__` method written in Python (`return 0` in `Lib/collections/__init__.py`), which costs more per miss than `get`'s C path.[^15]
+
+## When the hash map is not O(1)
+
+Python's complexity table calls dictionary times "average-case" and says that when every key hashes to the same value, each operation takes O(n).[^4] That would put the scan back at O(n²).
+
+CPython hashes an integer by reducing it modulo P = 2<sup>61</sup> − 1 on 64-bit machines,[^7] so a small integer's hash is the integer itself. Prefix sums here stay below 2<sup>48</sup> in absolute value, so no two share a full hash, but they can share the low bits that pick the starting slot. I built an input where every value is 2<sup>29</sup>, so every prefix sum is a multiple of 2<sup>29</sup> and all of them have 29 zero bits at the bottom.
+
+<Chart
+  type="bar"
+  horizontal
+  format="plain"
+  caption="The dict.get scan at n = 200,000 on four input shapes, in milliseconds: every value 0 (one distinct prefix), every value 1 (prefixes 1 to n), random values, and every value 2²⁹ (prefixes ending in 29 zero bits). The last was the slowest, but by a small constant factor, not the quadratic blow-up a full collision would cause. One run of best-of-five timings; repeated runs moved each bar by up to a factor of two."
+  label="Horizontal bar chart, milliseconds. All values 0, one distinct prefix: 20.5. All values 1, prefixes 1 to n: 53.5. Random values: 78.8. All values 2 to the 29th, prefixes share 29 low zero bits: 94.7."
+  labels={['all 0s', 'all 1s', 'random', 'all 2²⁹']}
+  series={[{ name: 'milliseconds', data: [20.5, 53.5, 78.8, 94.7] }]}
+  xTitle="milliseconds"
+  valueLabels
+  height={230}
+/>
+
+It was the slowest shape: 95 ms against 54 ms for the prefixes 1, 2, …, n, and 0.161 s against 0.087 s as a full submission. Across earlier runs the ratio against random input ranged from about 1.2 to 3.6. Nowhere near quadratic. The comments in CPython's `dictobject.c` explain why: after a collision, the next slot is computed from a "perturb" value that starts as the full hash and is shifted right on every probe, so "the other bits of the hash code" decide where colliding keys go next.[^13] Both submissions stayed well under the one-second limit.
+
+That is one hostile pattern, not proof that no worse input exists. The USACO Guide describes deliberately built "anti-hash" tests against C++'s `unordered_map` on Codeforces, where contestants can add tests to hack others, and notes none has appeared in USACO.[^8] If you suspect a judge has them, sort the prefix sums once, replace each by its rank (coordinate compression, part 15), and find the rank of p[j] − x by binary search. A plain list then stands in for the dictionary, for a guaranteed O(n log n) at the cost of more code.
+
+## The same idea in other shapes
+
+Each variant keeps a running quantity and asks a dictionary about its earlier values. Only the quantity, the key or the stored value changes.
+
+<Mermaid
+  caption="Four ways to change one thing in this part's recipe: the key is reduced mod n, the stored value is the first index, the 0s become −1, or a 2D grid is squashed into 1D first."
+  label="Flowchart. From prefix sums plus a frequency map, four branches. Store prefix mod n as the key: CSES 1662 Subarray Divisibility. Store the first index instead of a count: longest subarray, LeetCode 525. Map values to plus or minus 1 first: equal zeros and ones, LeetCode 525. Fix a pair of rows and run the 1D count on column sums: LeetCode 1074, submatrices with sum target."
+  code={`
+flowchart LR
+  B["prefix sums<br/>+ frequency map"] --> M["key = p mod n<br/>CSES 1662"]
+  B --> F["value = first index<br/>longest subarray"]
+  B --> T["transform values first<br/>0 → −1: LeetCode 525"]
+  B --> G["fix two rows,<br/>count on column sums<br/>LeetCode 1074"]
+`}
+/>
+
+**Divisibility: CSES 1662.** Count subarrays whose sum is divisible by n, with the same limits as 1661.[^9] A subarray sum p[j] − p[i] is divisible by n exactly when p[i] and p[j] leave the same remainder, so store remainders and count equal pairs. The keys are now 0 to n − 1, so a plain list replaces the dictionary:
+
+```python
+def count_divisible(a):
+    n = len(a)
+    seen = [0] * n
+    seen[0] = 1
+    p = 0
+    count = 0
+    for v in a:
+        p = (p + v) % n        # Python's % is never negative for n > 0
+        count += seen[p]
+        seen[p] += 1
+    return count
+```
+
+The comment is the Python-specific part. With negative values, C++ and Java give `-3 % 5 == -3`, and a solution in those languages needs `((p % n) + n) % n`; the USACO Guide's solution for 1662 does exactly that adjustment.[^10] Python's `%` always takes the sign of its second operand,[^14] so `-3 % 5 == 2` and the remainder is already a valid index. LeetCode 974 is the same problem with a given k instead of n.
+
+**Longest instead of how many: LeetCode 525.** Given a binary array, find the longest subarray with equally many 0s and 1s.[^11] Replace every 0 with −1 and the question becomes "longest subarray with sum 0". For the longest one ending at i, you want the **earliest** earlier position with the same running sum, so the dictionary stores the first index where each sum appeared and never overwrites it:
+
+```python
+def find_max_length(nums):
+    first = {0: -1}        # balance 0 is reached "before index 0"
+    bal = 0
+    best = 0
+    for i, v in enumerate(nums):
+        bal += 1 if v == 1 else -1
+        if bal in first:
+            best = max(best, i - first[bal])
+        else:
+            first[bal] = i     # keep the earliest index only
+    return best
+```
+
+The `{0: -1}` plays the role `{0: 1}` played before: it lets a balanced prefix that starts at index 0 count, with length i − (−1) = i + 1.
+
+**Two dimensions: LeetCode 1074.** Count submatrices of an up to 100 × 100 grid that sum to a target.[^12] Fix a top row and a bottom row, add up each column between them, and you have a 1D array whose subarrays are exactly the submatrices spanning those rows. Run the 1D count on it:
+
+```python
+def num_submatrix_sum_target(matrix, target):
+    rows, cols = len(matrix), len(matrix[0])
+    total = 0
+    for top in range(rows):
+        col = [0] * cols                   # column sums of rows top..bottom
+        for bottom in range(top, rows):
+            row = matrix[bottom]
+            for c in range(cols):
+                col[c] += row[c]
+            seen = {0: 1}
+            p = 0
+            for v in col:
+                p += v
+                total += seen.get(p - target, 0)
+                seen[p] = seen.get(p, 0) + 1
+    return total
+```
+
+That is O(R² · C), about 5,000 row pairs times 100 columns, against O(R² · C²) for also trying every pair of columns. Extending the column sums one row at a time, instead of recomputing them, keeps out another factor of R.
+
+The three functions above agreed with brute force on 5,000 random arrays (divisibility), 3,000 binary arrays (525) and 1,500 random grids up to 5 × 5 (1074).
+
+Other properties fit once you turn them into a sum. LeetCode 1248, subarrays with exactly k odd numbers, is this problem on the array "1 if odd, else 0" with x = k.
+
+## Mistakes that cost a wrong answer
+
+- **Starting with an empty dictionary.** Without `{0: 1}`, subarrays that begin at the first element are never counted. On the CSES sample the answer drops from 2 to 1.
+- **Inserting before looking up.** Swap the two lines in the loop and, when x = 0, each prefix finds itself: the empty subarray gets counted once per position. On [1, −1] with x = 0 the swapped version returns 3; the right answer is 1.
+- **Reaching for two pointers.** They need sums that only grow as the window grows. Negative values break that; the hash map does not care.
+- **Overwriting the first index in the "longest" variant.** Storing the latest index finds the shortest match, not the longest. Assign only when the key is new.
+- **Looking up with `defaultdict`.** `seen[p - x]` adds a key on every miss. The answer stays right, but the table doubles and the scan slows down. Use `.get`.
+- **Negative remainders in other languages.** If you port the divisibility version to C++ or Java, normalize with `((p % n) + n) % n`, or negative prefixes index outside the array.
+
+## Practice problems
+
+Easiest first. Each one is a prefix sum plus a dictionary or list; the hint says what to store.
+
+**LeetCode**
+
+- [930. Binary Subarrays With Sum](https://leetcode.com/problems/binary-subarrays-with-sum/): 0/1 values, n ≤ 3·10<sup>4</sup>. The worked problem with small values; a list of size n + 1 can replace the dictionary.
+- [560. Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/): the worked problem with smaller limits. Negative values, so two pointers fail.
+- [525. Contiguous Array](https://leetcode.com/problems/contiguous-array/): 0 becomes −1, store the first index of each running sum, start with `{0: -1}`.
+- [974. Subarray Sums Divisible by K](https://leetcode.com/problems/subarray-sums-divisible-by-k/): remainders mod k, with negative values; in Python `%` already handles them.
+- [1074. Number of Submatrices That Sum to Target](https://leetcode.com/problems/number-of-submatrices-that-sum-to-target/): fix two rows, then run the 1D count on column sums.
+
+**CSES**
+
+- [1660. Subarray Sums I](https://cses.fi/problemset/task/1660): all values positive. The dictionary works; part 8 solves it with two pointers and no extra memory.
+- [1661. Subarray Sums II](https://cses.fi/problemset/task/1661): the worked problem. Submit the version above.
+- [1662. Subarray Divisibility](https://cses.fi/problemset/task/1662): remainders mod n in a list of size n.
+
+## Try it yourself
+
+1. In `count_subarrays`, the answer for an all-zero array of length n with x = 0 is n(n + 1)/2. Trace the first four steps and see how the counts in `seen` produce 1, 2, 3, 4.
+2. The brute force took 10.7 s at n = 16,000. Using only that number, estimate n = 2·10<sup>4</sup>, LeetCode 560's limit. Would a quadratic solution pass there if LeetCode allowed two seconds?
+3. Change `count_subarrays` to return the length of the shortest subarray with sum x instead of the count. Which index do you store now, first or last?
+4. LeetCode 523 asks whether some subarray of length at least 2 has a sum divisible by k. Why does storing the first index of each remainder handle the length condition?
+5. Run the [measurement script](/files/algo07-prefix-sums-hash-map.py) and compare `defaultdict` with `dict.get` on your machine. Then change the `defaultdict` lookup to `seen.get(p - x, 0)` and see whether the gap closes.
+
+## Takeaways
+
+- A subarray sums to x when two prefix sums differ by x, so count pairs of prefixes instead of subarrays: for each p[j], look up how many earlier prefixes equal p[j] − x.
+- Start the dictionary with the empty prefix, `{0: 1}`, and look up before you insert. Each of those lines guards one off-by-one.
+- On CSES 1661 at full size, the dictionary scan took 0.048 s in-process and 0.087 s as a full submission; the O(n²) brute force extends to about 28 minutes.
+- `dict.get` beat `defaultdict` and `Counter` by about two times. A `defaultdict` lookup inserts on every miss and ended with twice the keys.
+- O(1) dictionary operations are an average. A prefix pattern built to collide on the low bits slowed CPython by a small constant factor in my runs, not to O(n²), but hostile judges can do worse.
+
+## How I measured this
+
+The script and its output are published: [algo07-prefix-sums-hash-map.py](/files/algo07-prefix-sums-hash-map.py) ([output](/files/algo07-prefix-sums-hash-map-output.txt)). It uses only the standard library, finishes in under a minute, and first checks the three dictionary versions against the brute force on 3,000 random cases (fixed seed). Timings are in-process, use random values in [−10<sup>9</sup>, 10<sup>9</sup>] with x set to the sum of the middle third (so at least one subarray matches), exclude input generation, and are the best of five runs; the brute force is the best of three below n = 8,000 and a single run from there. The input-shape comparison runs the `dict.get` version on four arrays of length 2·10<sup>5</sup>. The submission was run with `subprocess` on maximum-size inputs, best of five, minus the start-up time of an empty Python file. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from the earlier parts. Repeated runs of the millisecond-scale timings varied by up to a factor of two, so the text quotes ratios, and the 1.2 to 3.6 range for the hostile input comes from several runs, not only the published one. The 28-minute figure extends the measured fourfold-per-doubling curve from n = 16,000; it is not a run.
+
+## References
+
+[^1]: CSES Problem Set, [Subarray Sums II](https://cses.fi/problemset/task/1661), statement, constraints and sample read December 23, 2026.
+[^2]: LeetCode, [560. Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/), statement and constraints read December 23, 2026.
+[^3]: USACO Guide, [Solution: Subarray Sums II (CSES)](https://usaco.guide/problems/cses-1661-subarray-sums-ii/solution), section "Explanation", read December 23, 2026.
+[^4]: Python documentation, [Time complexity of operations on built-in types](https://docs.python.org/3/builtins/time-complexity.html), section "dict, frozendict", read December 23, 2026. The page describes CPython.
+[^5]: Measured December 23, 2026 with [algo07-prefix-sums-hash-map.py](/files/algo07-prefix-sums-hash-map.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo07-prefix-sums-hash-map-output.txt](/files/algo07-prefix-sums-hash-map-output.txt).
+[^6]: Python documentation, [collections: Container datatypes](https://docs.python.org/3/library/collections.html), entries for `defaultdict.__missing__` ("this value is inserted in the dictionary for the key") and `Counter` ("return a zero count for missing items"), read December 23, 2026.
+[^7]: Python documentation, [Built-in Types](https://docs.python.org/3/library/stdtypes.html), section "Hashing of numeric types", read December 23, 2026.
+[^8]: USACO Guide, [(Optional) Hashmaps](https://usaco.guide/gold/hashmaps), section "Anti-Hash Tests", read December 23, 2026.
+[^9]: CSES Problem Set, [Subarray Divisibility](https://cses.fi/problemset/task/1662), statement and constraints read December 23, 2026.
+[^10]: USACO Guide, [Solution: Subarray Divisibility (CSES)](https://usaco.guide/problems/cses-1662-subarray-divisibility/solution), read December 23, 2026.
+[^11]: LeetCode, [525. Contiguous Array](https://leetcode.com/problems/contiguous-array/), statement and constraints read December 23, 2026.
+[^12]: LeetCode, [1074. Number of Submatrices That Sum to Target](https://leetcode.com/problems/number-of-submatrices-that-sum-to-target/), statement and constraints read December 23, 2026.
+[^13]: CPython source, [Objects/dictobject.c](https://github.com/python/cpython/blob/3.12/Objects/dictobject.c), comment on the probe sequence ("perturb"), branch 3.12, read December 23, 2026.
+[^14]: Python documentation, [Expressions](https://docs.python.org/3/reference/expressions.html), section "Binary arithmetic operations": "The modulo operator always yields a result with the same sign as its second operand (or zero)", read December 23, 2026.
+[^15]: CPython source, [Lib/collections/\_\_init\_\_.py](https://github.com/python/cpython/blob/3.12/Lib/collections/__init__.py), `Counter.__missing__`, branch 3.12, read December 23, 2026.
