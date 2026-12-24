@@ -1,0 +1,41 @@
+Python 3.12.10, SQLite 3.49.1, page 4096 B, row 116 B (16 B key + 100 B value)
+
+== A. SQLite B-tree write amplification ==
+Base table: 200,000 rows loaded in random key order, then 20,000 more rows inserted per run.
+WA(WAL) = WAL bytes / inserted row bytes. WA(+ckpt) also counts the distinct pages the checkpoint writes back.
+order        batch  commits  frames/commit  distinct pages  WA(WAL)  WA(+ckpt)  seconds
+random           1   20,000           1.72           7,403    60.95      74.02     0.83
+random          10    2,000          17.09           7,394    60.68      73.74     0.56
+random         100      200         167.88           7,428    59.62      72.74     0.42
+random       1,000       20        1450.90           7,461    51.53      64.70     0.44
+random      20,000        1        7414.00           7,414    13.17      26.26     0.18
+sequential       1   20,000           1.48             702    52.65      53.89     0.55
+sequential      10    2,000           3.82             702    13.57      14.81     0.13
+sequential     100      200           9.69             702     3.44       4.68     0.05
+sequential   1,000       20          43.00             702     1.53       2.77     0.04
+sequential  20,000        1         702.00             702     1.25       2.49     0.04
+
+== B. SQLite B-tree shape after loading 200,000 rows ==
+random  depth 4, leaf pages 6,612, interior pages 230 (920 KiB), leaf fill 88.0%, file 28.0 MB for 23.2 MB of rows (space amp 1.21)
+sorted  depth 4, leaf pages 6,667, interior pages 239 (956 KiB), leaf fill 87.3%, file 28.3 MB for 23.2 MB of rows (space amp 1.22)
+
+== C. LSM-tree model (counts bytes, does not touch disk) ==
+Memtable 1 MiB, L0 trigger 4 files, L1 4 MiB, multiplier 10, 1 MiB files; tiered merges 4 runs of a size class.
+WA = (log + flush + compaction bytes) / user bytes.
+style        entries  data MB   log  flush  compact  WA total  runs  shape
+leveled      220,000     25.5  1.00   0.99     3.33      5.31     2  L0=0 L1=4.2MB L2=21.0MB   (0s)
+tiered       220,000     25.5  1.00   0.99     1.64      3.63     3  16.8MB 4.2MB 4.2MB   (0s)
+leveled    1,000,000    116.0  1.00   0.99     6.58      8.57     5  L0=2 L1=4.2MB L2=41.9MB L3=67.1MB   (3s)
+tiered     1,000,000    116.0  1.00   0.99     2.42      4.42     8  67.1MB 16.8MB 16.8MB 4.2MB 4.2MB 4.2MB 1.0MB 1.0MB   (1s)
+leveled    3,000,000    348.0  1.00   1.00     9.40     11.40     6  L0=3 L1=4.2MB L2=41.9MB L3=297.8MB   (12s)
+tiered     3,000,000    348.0  1.00   1.00     3.69      5.69     7  268.4MB 67.1MB 4.2MB 4.2MB 1.0MB 1.0MB 1.0MB   (8s)
+
+== C2. Point lookups on the 1,000,000-entry LSM (data blocks read per lookup) ==
+leveled  bloom=off          existing key  4.02   missing key  4.43   (runs: 5)
+leveled  bloom=10 bits/key  existing key  1.02   missing key  0.04   (runs: 5)
+tiered   bloom=off          existing key  7.02   missing key  8.00   (runs: 8)
+tiered   bloom=10 bits/key  existing key  1.04   missing key  0.06   (runs: 8)
+
+== C3. Space: 1,000,000 puts over 200,000 distinct keys (each key overwritten ~5 times) ==
+leveled  live keys 198,617, stored entries 227,258, space amp 1.14, WA 5.78, runs 2
+tiered   live keys 198,617, stored entries 630,028, space amp 3.17, WA 3.75, runs 9

@@ -1,0 +1,251 @@
+---
+title: 'B-Tree vs LSM-Tree Write Amplification: 61x vs 5x, and What Reads Pay'
+seoTitle: 'B-Tree vs LSM-Tree: 61x vs 5x Bytes Written'
+description: 'A B-tree rewrites pages in place; an LSM-tree appends sorted runs and merges them later. I measured SQLite writing 61x the bytes it stored, then modeled the LSM side.'
+pubDate: 2026-12-24
+updatedDate: 2026-12-24
+tags: ['architecture', 'data', 'backend', 'tutorial']
+track: 'system-design'
+part: 6
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+I inserted 20,000 rows of 116 bytes each into a SQLite table, one row per transaction. That is 2.3 MB of data. SQLite wrote 141 MB to its log to store it, 61 bytes for every byte I gave it. Sent as one transaction, the same rows cost 13 bytes per byte. Ordered keys in one transaction cost 1.25.
+
+Nothing was broken. That is how a B-tree works: the smallest thing it can write is a page, so changing one row means writing a whole 4 KiB page. A log-structured merge-tree (LSM-tree) makes the opposite bet. It writes everything sequentially and pays later, by rewriting the same data several times as it merges files, and by checking several files on every read.
+
+This part of the [System Design series](/system-design/) is about that bet. Nearly every database you will pick sits on one of these two structures, and the choice decides which workloads are cheap. [Part 1](/system-design/01-back-of-the-envelope-estimation/) timed a 4 KiB write with fsync at about 2 ms; here the question is how many of those one row turns into.
+
+## The words you need first
+
+A **storage engine** is the part of a database that puts rows on disk and finds them again. PostgreSQL, MySQL's InnoDB and SQLite use B-trees. RocksDB, LevelDB, Cassandra and ScyllaDB use LSM-trees.
+
+A **page** is the fixed-size block a B-tree reads and writes as a unit. SQLite's file format says "the main database file consists of one or more pages," each a power of two "between 512 and 65536" bytes.[^1] I used 4,096.
+
+A **B-tree** is a sorted tree of pages. In SQLite's words, "an interior page contains K keys together with K+1 pointers to child b-tree pages," and a leaf page holds the keys and their data.[^1] To find a key you start at the root and follow one pointer per level.
+
+A **write-ahead log (WAL)** is a file where changes are appended before they are applied, so a crash can be repaired. In SQLite's WAL mode, "the changes are appended into a separate WAL file," and "a checkpoint operation takes content from the WAL file and transfers it back into the original database file."[^2]
+
+A **memtable** is an in-memory sorted buffer of recent writes, and an **SSTable** (sorted string table) is a file of sorted keys that is never modified once written. Google's Bigtable paper describes both: recent updates "are stored in memory in a sorted buffer called a memtable," and an SSTable "provides a persistent, ordered immutable map from keys to values."[^3] **Compaction** is merging SSTables into fewer, larger ones.
+
+RocksDB's tuning guide defines the three costs this part measures:[^4]
+
+- **Write amplification** "is the ratio of bytes written to storage versus bytes written to the database."
+- **Read amplification** "is the number of disk reads per query."
+- **Space amplification** "is the ratio of the size of database files on disk to data size."
+
+## Three versions of a storage engine
+
+### v1: an append-only log
+
+<Mermaid
+  caption="Version 1: every write is appended to one file, which is as cheap as writing gets, but a read has to scan the whole file to find the newest value."
+  label="Flowchart. A write of k1 is appended to the end of a single log file. A read for k1 scans the file from start to end and returns the last value it saw, c."
+  code={`
+flowchart LR
+  W["put(k1, c)"] -- "append to the end,<br/>never edit in place" --> L[("data.log<br/>k1=a, k7=b, k1=c, ...")]
+  L -- "read every record from the start,<br/>keep the last match for k1" --> R["get(k1) returns c"]
+`}
+/>
+
+Each byte is written once. Reads are hopeless past a few megabytes, because nothing is sorted, and old values are never removed. Both real designs keep the append for durability (the WAL) and add a sorted structure for reads; they differ in what that structure is.
+
+### v2: a B-tree, updated in place
+
+<Mermaid
+  caption="Version 2: the WAL records each change, then the changed page is rewritten where it lives; reads follow one path from root to leaf."
+  label="Flowchart. A write appends the changed page to the WAL, then a checkpoint writes the page back into the tree file. The tree has a root page, interior pages and leaf pages. A read goes root, interior, leaf."
+  code={`
+flowchart LR
+  W["insert one row"] --> WAL[("WAL<br/>whole changed pages")]
+  WAL -- "checkpoint" --> T
+  subgraph T["database file"]
+    direction TB
+    RT["root page"] --> I1["interior"] & I2["interior"]
+    I1 --> L1["leaf"] & L2["leaf"]
+    I2 --> L3["leaf"] & L4["leaf"]
+  end
+  R["get(k)"] -- "root to leaf,<br/>one page per level" --> T
+`}
+/>
+
+Reads are excellent: one path, a handful of pages, and the upper levels are small enough to stay in memory. Writes pay twice. The unit of change is a page, and the page is written twice: once to the log, and once more to its home in the file. PostgreSQL even writes "the entire content of each disk page to WAL during the first modification of that page after a checkpoint," because a page write cut short by a crash could leave "a mix of old and new data."[^5] InnoDB solves the same problem with a doublewrite buffer, an area where it "writes pages flushed from the buffer pool before writing the pages to their proper positions."[^6]
+
+### v3: an LSM-tree, merged later
+
+<Mermaid
+  caption="Version 3: writes go to the log and the memtable; full memtables become immutable sorted files, and background compaction merges them level by level."
+  label="Flowchart. A write appends to the WAL and inserts into the memtable in memory. A full memtable is flushed to a level 0 SSTable. Compaction merges level 0 into level 1, level 1 into level 2, each level about ten times larger. A read checks the memtable, then each level, skipping files whose Bloom filter says the key is absent."
+  code={`
+flowchart LR
+  W["put(k, v)"] --> LOG[("WAL")]
+  W --> M["memtable<br/>(memory, sorted)"]
+  M -- "flush when full" --> L0["L0: a few<br/>overlapping SSTables"]
+  L0 -- "compaction" --> L1["L1: one sorted run"]
+  L1 -- "compaction" --> L2["L2: 10x larger"]
+  R["get(k)"] -.-> M
+  R -.-> L0
+  R -. "Bloom filter first" .-> L1
+  R -.-> L2
+`}
+/>
+
+The 1996 paper that named the LSM-tree argued that a B-tree index "will effectively double the I/O cost of the transaction" for an insert-heavy table, and proposed an algorithm that "defers and batches index changes, cascading the changes from a memory-based component through one or more disk components in an efficient manner reminiscent of merge sort."[^7] RocksDB's leveled compaction is the modern form: level 0 "contains files just flushed from in-memory write buffer (memtable)," and "each level (except level 0) is one data sorted run."[^8]
+
+The same paper states the price in its abstract: "indexed finds requiring immediate response will lose I/O efficiency in some cases."[^7] A key might be in the memtable, in any of the level 0 files, or in any level below. Bigtable's answer was Bloom filters, small per-file bitmaps that answer "is this key possibly here?" so that "most lookups for non-existent rows or columns do not need to touch disk."[^3]
+
+## The numbers: what one row costs
+
+Before measuring, the arithmetic. A B-tree that commits one 116-byte row writes at least one 4,096-byte page to the WAL, so its write amplification is at least 4,096 / 116 ≈ 35, before the checkpoint writes the page again. An LSM-tree with a 10x size ratio between levels rewrites each byte roughly once per level it passes through, plus once for the log and once for the flush. With three levels, that suggests single digits.
+
+For the B-tree I used real SQLite: a table of 200,000 random 16-byte keys with 100-byte values, then 20,000 more rows inserted per run, with automatic checkpoints turned off so every page SQLite wrote stayed in the WAL file where I could count it. For the LSM-tree I wrote a model that counts bytes written by the log, flushes and compactions, shaped like RocksDB's leveled and tiered designs but scaled down (1 MiB memtable, 4 MiB first level, 10x per level). At this data size the model ends with two levels. Details and limits are in [How I measured this](#how-i-measured-this).[^9]
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="Bytes written per byte inserted, by rows per commit. SQLite measured from its WAL; LSM lines are the model at the same data size (about 25 MB). Log scale."
+  label="Line chart on a log scale. SQLite with random keys: 61 at 1 row per commit, 61 at 10, 60 at 100, 52 at 1,000, 13 at 20,000. SQLite with sequential keys: 53, 14, 3.4, 1.5 and 1.25. LSM leveled model: 5.3 at every batch size. LSM tiered model: 3.6 at every batch size."
+  labels={['1 row', '10', '100', '1,000', '20,000']}
+  series={[
+    { name: 'SQLite, random keys', data: [60.95, 60.68, 59.62, 51.53, 13.17] },
+    { name: 'SQLite, sequential keys', data: [52.65, 13.57, 3.44, 1.53, 1.25] },
+    { name: 'LSM leveled (model)', data: [5.31, 5.31, 5.31, 5.31, 5.31] },
+    { name: 'LSM tiered (model)', data: [3.63, 3.63, 3.63, 3.63, 3.63] },
+  ]}
+  xTitle="rows per commit"
+  yTitle="bytes written / bytes inserted (log)"
+/>
+
+| Keys | Rows per commit | WAL frames per commit | WA, WAL only | WA, with checkpoint |
+|---|---|---|---|---|
+| random | 1 | 1.72 | 61.0 | 74.0 |
+| random | 1,000 | 1,451 | 51.5 | 64.7 |
+| random | 20,000 | 7,414 | 13.2 | 26.3 |
+| sequential | 1 | 1.48 | 52.7 | 53.9 |
+| sequential | 100 | 9.7 | 3.4 | 4.7 |
+| sequential | 20,000 | 702 | 1.25 | 2.5 |
+
+Three things stand out.
+
+**One row per commit is the worst case for both key orders.** Each commit wrote 1.72 pages on average: the leaf that got the row, and often a few more when a full leaf had to be split. At 61x, a disk that sustains 100 MB/s of writes stores 1.6 MB/s of your rows.
+
+**Batching helps random keys far less than you would hope.** The tree had 6,612 leaf pages. A batch of 1,000 random keys lands on about 1,000 different leaves and writes about that many pages; only the 20,000-row commit, with several rows per leaf, got down to 13x. With random keys the fix is touching fewer pages, and a B-tree can't do that by itself.
+
+**Sequential keys behave almost like a log.** Appending to the right edge of the tree fills one page at a time, so 100 rows per commit already got to 3.4x. This is why time-ordered ids are kind to B-trees and random UUIDs are not, a point [part 18](/system-design/) on ID generators will come back to.
+
+The LSM model doesn't care about either. Its log costs 1.0x, its flush 0.99x, and compaction 3.3x at this size, for 5.3x in total; the tiered variant did 3.6x. Neither number depends on key order or commit size, because the memtable absorbs both.
+
+## The bill comes later: compaction grows with the data
+
+The LSM number above is for 25 MB. Compaction rewrites data once per level, and levels are added as the data grows, so the same model at larger sizes looks like this:
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Write amplification of the LSM model as the data grows, leveled vs tiered compaction. Model, not a measured engine."
+  label="Line chart. Leveled: 5.3 at 25.5 MB, 8.6 at 116 MB, 11.4 at 348 MB. Tiered: 3.6, 4.4 and 5.7 at the same sizes."
+  labels={['25.5 MB', '116 MB', '348 MB']}
+  series={[
+    { name: 'Leveled', data: [5.31, 8.57, 11.40] },
+    { name: 'Tiered', data: [3.63, 4.42, 5.69] },
+  ]}
+  xTitle="data inserted"
+  yTitle="bytes written / bytes inserted"
+  valueLabels
+/>
+
+At 348 MB the leveled model reached 11.4x and was still climbing. Tiered compaction (RocksDB's version is called universal compaction) merges runs of similar size instead of pushing every file through every level, so it rewrites less: 5.7x. RocksDB's documentation names the price: it targets "lower write amplification, trading off read amplification and space amplification."[^10] The next two sections measure those.
+
+## What reads pay, and what Bloom filters buy back
+
+A B-tree lookup is easy to count. My 200,000-row SQLite table was 4 levels deep, with 6,612 leaf pages and 230 interior pages. Those 230 pages are 920 KiB, small enough that any page cache keeps them, so a random lookup costs one disk read for the leaf.
+
+For the LSM model I loaded 1,000,000 random keys, then looked up 20,000 keys that exist and 20,000 that don't, counting how many data blocks each lookup had to read. Each file's index is assumed to be in memory, so a file whose key range can't contain the key costs nothing.
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Data blocks read per point lookup in the LSM model with 1,000,000 keys, without and with 10-bit-per-key Bloom filters."
+  label="Bar chart. Leveled, existing key: 4.02 reads without Bloom filters, 1.02 with. Leveled, missing key: 4.43 and 0.04. Tiered, existing key: 7.02 and 1.04. Tiered, missing key: 8.00 and 0.06."
+  labels={['Leveled, key exists', 'Leveled, key missing', 'Tiered, key exists', 'Tiered, key missing']}
+  series={[
+    { name: 'No Bloom filter', data: [4.02, 4.43, 7.02, 8.0] },
+    { name: 'Bloom, 10 bits/key', data: [1.02, 0.04, 1.04, 0.06] },
+  ]}
+  yTitle="data blocks read per lookup"
+  valueLabels
+/>
+
+Without filters, the leveled tree (2 level 0 files plus 3 levels) read 4 blocks to find a key, and the tiered one (8 runs) read 7. A missing key is the worst case, because the search can only stop after checking everything. With a 10-bit Bloom filter per file, both dropped to about one read for keys that exist and almost none for keys that don't. RocksDB's default of 10 bits per key "yields ~1% false positive rate,"[^4] and my filter's 0.04 extra reads across 5 runs is in line with that.
+
+So with filters, point reads cost about the same as in a B-tree. Range scans are another matter. A filter can't answer "which keys fall between A and B," so a scan has to merge every run that overlaps the range. That is where tiered compaction's 8 runs hurt, and my model doesn't measure it.
+
+## Space: what overwrites leave behind
+
+The last cost shows up when keys are overwritten. An LSM-tree never edits a file, so an old value stays on disk until compaction happens to merge it with the newer one. I wrote 1,000,000 puts over 200,000 distinct keys, about five versions of each.
+
+| Compaction | Live keys | Entries on disk | Space amplification | Write amplification |
+|---|---|---|---|---|
+| Leveled | 198,617 | 227,258 | 1.14 | 5.8 |
+| Tiered | 198,617 | 630,028 | 3.17 | 3.8 |
+
+Leveled kept 14% extra; tiered kept more than three copies of every live key, because its biggest run only gets merged once three more runs of its size exist. Real engines bound this, but the direction holds: RocksDB's tuning guide says universal compaction "may increase read amplification and always increases space amplification."[^4] The SQLite tree, for comparison, used 28.0 MB of file for 23.2 MB of rows (1.21), with leaves 88.0% full after random inserts and 87.3% after sorted ones.
+
+## Trade-offs and failure modes
+
+- **Compaction has to keep up, or writes stop.** The LSM write path is cheap only while background merging keeps pace. RocksDB slows writes when level 0 files reach `level0_slowdown_writes_trigger` and stops them entirely at `level0_stop_writes_trigger`; the same applies to pending compaction bytes and to memtables waiting to flush.[^11] A B-tree has no equivalent cliff: its cost is paid on every write, up front.
+- **The B-tree's write cost is per page touched, not per row.** Batch writes, keep keys roughly ordered where you can, and know that random keys on a large table will rewrite a page per row whatever the batch size.
+- **Deletes are writes too.** An LSM delete writes a marker (Bigtable's "special deletion entries that suppress deleted data in older SSTables"[^3]) and the space only comes back when compaction reaches the old data.
+- **Write amplification is an SSD budget.** Flash wears out by bytes written, so the multiplier is also how fast the disk ages.
+- **LSM reads are only as good as the filters and caches.** If the per-file filters and indexes don't fit in memory, the 4 to 8 blocks per lookup above become your latency.
+
+## A real failure: Discord's message database, 2017 to 2022
+
+Discord stored its messages in Cassandra, an LSM-based database. Bo Ingram's account on the Discord engineering blog, from March 6, 2023, starts with the scale: "In 2017, we ran 12 Cassandra nodes, storing billions of messages. At the beginning of 2022, it had 177 nodes with trillions of messages."[^12]
+
+What went wrong is this part's trade-off in one paragraph. "In Cassandra, reads are more expensive than writes." Writes go "to an in memory structure called a memtable that is eventually flushed to disk," while reads "need to query the memtable and potentially multiple SSTables (on-disk files), a more expensive operation."[^12] Popular channels made some partitions hot, and "when we encountered a hot partition, it frequently affected latency across our entire database cluster." The team also reported being "prone to falling behind on compactions, where Cassandra would compact SSTables on disk for more performant reads," and called the cluster "a high-toil system," with on-call engineers "frequently paged."[^12]
+
+The fix was not a B-tree. Discord moved to ScyllaDB, which the post calls "a Cassandra-compatible database written in C++" (so no garbage-collection pauses, another problem the post lists), and put "intermediary services" between the API and the database that coalesce requests: "If multiple users are requesting the same row at the same time, we'll only query the database once," the same fix [part 4](/system-design/04-caching-cache-aside-vs-write-through/) used against cache stampedes. After the switch in May 2022 they went "from running 177 Cassandra nodes to just 72 ScyllaDB nodes," and historical message fetches went from "a p99 of between 40-125ms" to 15 ms.[^12] Those are Discord's figures from its own workload, not a controlled comparison, and the change mixes a new database, bigger nodes and request coalescing.
+
+For a design review: an LSM-tree's read cost and compaction debt grow quietly with data and skew. Ask how many SSTables a hot read touches, and whether compaction keeps up, before the pager does.
+
+## Try it yourself
+
+1. A table gets 5,000 single-row inserts a second with random 16-byte keys and 200-byte rows, on 8 KiB pages. Estimate the B-tree's WAL bytes per second, then the LSM's at 8x. Which one fits on a disk rated for 100 MB/s of sustained writes?
+2. Rerun the [script](/files/sd06-btree-vs-lsm.py) with `N_INS = 2_000` instead of 20,000, so the one big commit holds 2,000 rows and lands on fewer leaves. How does its write amplification change, and why?
+3. Your service looks up user ids that usually don't exist (a "has this email signed up?" check). Which engine, which compaction style, and what Bloom filter setting would you choose?
+4. In the LSM model, change `mult` from 10 to 4. What happens to write amplification and to the number of levels, and which reads get slower?
+
+## Takeaways
+
+- A B-tree writes whole pages. Single-row commits of 116-byte rows cost SQLite 61 bytes of WAL per byte stored (74 with the checkpoint), and batching barely helps when keys are random.
+- Sequential keys make a B-tree behave like a log: 100 rows per commit already got down to 3.4x.
+- An LSM-tree turns random writes into sequential ones and pays in compaction: 5.3x at 25 MB in my leveled model, growing to 11.4x at 348 MB. Tiered compaction cut that to 5.7x, at the price of more runs to read and 3.2x space under overwrites.
+- Bloom filters make LSM point reads almost as cheap as a B-tree's: from 4 to 8 block reads per lookup down to about 1, and to nearly 0 for missing keys. They do nothing for range scans.
+- Pick by workload: many small random writes favor an LSM-tree, read-heavy and range-heavy workloads favor a B-tree, and an LSM-tree needs its compaction watched.
+
+## How I measured this
+
+One script, [sd06-btree-vs-lsm.py](/files/sd06-btree-vs-lsm.py), with its [full output](/files/sd06-btree-vs-lsm-output.txt). It uses only the Python standard library, makes no network calls, and finished in 45 seconds on the laptop from part 1 (Ryzen 5 7430U, NVMe SSD, Windows 11), with Python 3.12.10 and its bundled SQLite 3.49.1.[^9]
+
+The B-tree numbers are measured. The table is `WITHOUT ROWID`, which SQLite stores as "a single B-Tree" keyed by the primary key,[^13] in WAL mode with `synchronous=NORMAL` and automatic checkpoints off. Write amplification is the WAL file's size over the bytes of rows inserted; the "with checkpoint" figure adds one page per distinct page number in the WAL, which is what a checkpoint copies back. These are bytes SQLite handed the file system, not what the SSD wrote internally, and `synchronous=NORMAL` means no fsync per commit (SQLite warns such transactions "might rollback following a power failure").[^2] Depth and leaf fill come from the database file's page headers.
+
+The LSM numbers come from a model, not an engine: integer keys, 116 bytes per entry, no compression, compaction files picked round robin rather than by RocksDB's rules, and one block read per file probed, with indexes in memory. The Bloom filter is my own, 10 bits and 7 hashes per key. I did not run RocksDB, LevelDB or Cassandra, so these figures show the shape of the trade-off, not what a tuned engine does on your hardware.
+
+[^1]: SQLite, [Database File Format](https://www.sqlite.org/fileformat2.html), sections 1.2 "Pages" and 1.6 "B-tree Pages," read December 24, 2026.
+[^2]: SQLite, [Write-Ahead Logging](https://www.sqlite.org/wal.html), sections 2 "How WAL Works," 2.2 "Concurrency" and 2.3 "Performance Considerations," read December 24, 2026.
+[^3]: F. Chang et al., [Bigtable: A Distributed Storage System for Structured Data](https://research.google.com/archive/bigtable-osdi06.pdf), OSDI 2006, sections 4, 5.3 "Tablet Serving," 5.4 "Compactions" and 6 "Refinements" (Bloom filters), read December 24, 2026.
+[^4]: RocksDB wiki, [RocksDB Tuning Guide](https://github.com/facebook/rocksdb/wiki/RocksDB-Tuning-Guide), "Amplification factors," "General options" (filter_policy) and "Universal Compaction," read December 24, 2026.
+[^5]: PostgreSQL documentation, [Write Ahead Log settings](https://www.postgresql.org/docs/current/runtime-config-wal.html), `full_page_writes`, read December 24, 2026.
+[^6]: MySQL 8.4 Reference Manual, [Doublewrite Buffer](https://dev.mysql.com/doc/refman/8.4/en/innodb-doublewrite-buffer.html), read December 24, 2026.
+[^7]: P. O'Neil, E. Cheng, D. Gawlick, E. O'Neil, [The Log-Structured Merge-Tree (LSM-Tree)](https://www.cs.umb.edu/~poneil/lsmtree.pdf), Acta Informatica 33, 1996, abstract, read December 24, 2026.
+[^8]: RocksDB wiki, [Leveled Compaction](https://github.com/facebook/rocksdb/wiki/Leveled-Compaction), "Structure of the files" and "Compactions," read December 24, 2026.
+[^9]: Measured December 24, 2026 with [sd06-btree-vs-lsm.py](/files/sd06-btree-vs-lsm.py), Python 3.12.10, SQLite 3.49.1. SQLite: 200,000 base rows, 20,000 inserted rows per run, 16-byte keys and 100-byte values, 4,096-byte pages. LSM model: 1 MiB memtable, level 0 trigger of 4 files, 4 MiB first level, 10x per level, 1 MiB files; tiered merges 4 runs of one size class. Output in [sd06-btree-vs-lsm-output.txt](/files/sd06-btree-vs-lsm-output.txt).
+[^10]: RocksDB wiki, [Universal Compaction](https://github.com/facebook/rocksdb/wiki/Universal-Compaction), introduction and "Conceptual Basis," read December 24, 2026.
+[^11]: RocksDB wiki, [Write Stalls](https://github.com/facebook/rocksdb/wiki/Write-Stalls), "Causes of Write Stalls," read December 24, 2026.
+[^12]: Bo Ingram, [How Discord Stores Trillions of Messages](https://discord.com/blog/how-discord-stores-trillions-of-messages), Discord, March 6, 2023, read December 24, 2026.
+[^13]: SQLite, [Clustered Indexes and the WITHOUT ROWID Optimization](https://www.sqlite.org/withoutrowid.html), sections 1 and 3, read December 24, 2026.
