@@ -1,0 +1,209 @@
+---
+title: "Anthropic's Rattle Explained: 3 Lines of Proof per Line of Code"
+seoTitle: 'Rattle Explained: 3 Proof Lines per Code Line'
+description: "Rattle is Anthropic's Rust-like research language that will not compile until a proof checks. In its zlib example, I counted 3.1 proof lines per line of code, and a reader only has to read 3.5% of it."
+pubDate: 2026-12-24
+updatedDate: 2026-12-24
+tags: ['ai', 'llm', 'rust', 'security', 'deep-dive']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+On December 17, 2026, Anthropic put a repository called `anthropics/rattle` on GitHub with a single commit titled "Initial release".[^1] Coverage since then has called Rattle "an AI programming language", which is a little misleading. You do not prompt it, and no model runs inside it. Rattle is a programming language for the case where a model writes most of the code and a human still has to decide whether to trust it.
+
+The README puts the bet in one sentence: "We believe formal verification of programs is a critical technology for enabling the correct and secure development of software when LLMs write most code."[^2] This guide explains what that means in practice, shows what Rattle code and proofs look like, and then counts lines in the released examples to see what the proofs cost and what a reviewer actually has to read.
+
+One thing up front: I did not build or run Rattle. The compiler takes four to six hours to bootstrap on 12 cores with 32 GiB of memory and runs only on x86-64 Linux,[^3] which is beyond what I allow myself for a guide like this. Everything below comes from reading the repository and from counting its files, and the counting script is linked at the end.
+
+(If you were looking for the R package called rattle, a GUI for data mining, this is something else.)
+
+## The problem Rattle is aimed at
+
+Code review does not scale with code generation. If an agent writes 5,000 lines in an afternoon, a reviewer either reads all 5,000 lines or trusts some of them. Tests help, but a test only checks the inputs someone thought to try.
+
+Formal verification makes a different promise. You write down what a function must do, as a precise statement, and a program called a proof checker confirms that the code meets that statement for every possible input. If the proof does not check, the build fails. The reviewer reads the statement, which is short, and lets the machine check the proof, which can be long.
+
+That idea is decades old (the README credits work going back to CompCert and RustBelt).[^2] The cost was always the proofs: they are tedious to write by hand. Rattle's design note says it is "intended to scale to large codebases and with increasing model intelligence, where smarter models can assist with mechanizing the proofs".[^2] Put simply, the model writes the code and the proof, and the checker decides whether either one is any good.
+
+## Terms you need
+
+- **Contract**: what a function assumes (`requires`) and what it guarantees (`ensures`). In Rattle these are written in braces after the signature.
+- **Proof obligation** (or goal): a fact the compiler needs someone to prove before it accepts the code, for example "this index is in bounds".
+- **AnTT**: the proof assistant shipped in the same repository. Contracts and proofs are written in it. The guide compares it to Agda and Lean.[^4]
+- **Dependent types**: types that can mention values, so a type can say "a list whose length is less than 256". This is what lets a contract be a type that the checker enforces.
+- **MIR**: the compiler's intermediate representation, borrowed from Rust. Rattle's proofs are about MIR, not about the source text.
+- **Trusted base**: everything that has to be correct for a "verified" result to mean anything. A smaller trusted base is the whole point.
+
+## What Rattle code looks like
+
+Rattle reads like Rust. The guide says it has ownership, `&` and `&mut` borrows, structs, enums, traits, closures and `async`.[^4] The difference is the contracts. Here is the example from the top-level README, an accessor for a vector with no bounds check:[^2]
+
+```rust
+#[total]
+pub fn at(&self, index: usize) -> &T
+    requires { index < length self.now }
+    ensures { specs.IsAt self.now index result.now }
+{
+    unsafe { &*self.buffer.as_ptr().add(index) }
+}
+```
+
+There is an `unsafe` block, and it is fine, because every caller has to prove `index < length self.now` before the call is accepted. `#[total]` says the function never panics and always terminates. Nothing in the braces runs at run time. They are statements in AnTT, and `self.now` is the mathematical value the reference points to, so in contracts a `Vec` is treated as a list.
+
+The guide's first example is smaller.[^4]
+
+```rust
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+```
+
+`specs.larger` is defined in the crate's `specs/` folder in AnTT, and the proof lives in a separate `proofs/` folder. The compiler turns the contract into a record type with one field per goal, and a proof is a value of that type. For `max`, the proof splits on the two branches of the `if` and calls a tactic named `grind_qf` on each.[^4]
+
+Two rules change how everyday code feels:
+
+- **Operators create obligations.** `a + b` needs a proof that it does not overflow, `a[i]` needs a proof that `i` is in bounds, and float arithmetic needs a proof that the result is not NaN. Nothing is checked at run time. If you want wrapping, you call `wrapping_add`.[^4]
+- **Types are linear by default.** A value must be used exactly once unless its type implements `Drop` (or `Copy`). Generic code that drops a `T` needs a `T: Drop` bound.[^4]
+
+There is also an on-ramp. A `.rs` file, or `#![dialect(Rust)]`, gives you a Rust dialect where overflows panic as they do in Rust. The guide shows a word-normalizing function in that dialect that Rattle proves memory safe with no contracts and no proofs.[^4] That only proves the absence of undefined behavior. The function can still print the wrong answer.
+
+## From source to a checked executable
+
+Most verification tools stop at the source code or the compiler's intermediate form. Rattle carries the proof down to the bytes of the x86 executable, which is the unusual part.
+
+<Mermaid
+  caption="How a Rattle build goes from source to an executable, as the README and threat model describe it. The front end is trusted. The proofs and backend are checked."
+  label="A flowchart. Rattle source and contracts go through the front end, which is trusted, to MIR. MIR and contracts become proof obligations. The borrow checker and tactics discharge routine goals and hand-written proofs discharge the rest. AnTT checks all proofs. The verified backend lowers MIR to an x86 Linux executable and proves it preserves the program's meaning, against a model of x86 and Linux that is tested, not proved."
+  code={`
+flowchart TD
+  A["Rattle source + contracts (.rt)"] --> B["Front end (trusted, not proved)"]
+  B --> C["MIR with formal semantics"]
+  C --> D["Proof obligations per function"]
+  D --> E["Borrow checker and tactics close routine goals"]
+  D --> F["Hand-written proofs in AnTT close the rest"]
+  E --> G["AnTT checks every proof"]
+  F --> G
+  C --> H["Verified backend lowers MIR to x86"]
+  H --> I["Proof that the backend preserves meaning"]
+  I --> G
+  G --> J["x86-64 Linux executable"]
+  J -.-> K["Model of x86 and Linux (tested, not proved)"]
+`}
+/>
+
+The README is specific about where the chain is trusted rather than proved. The front end, which lowers source to MIR, is trusted, "because the surface language does not currently have defined semantics".[^2] The bottom of the chain is a formal model of x86 processors and Linux processes, "whose match with the real ones is tested, not proved".[^2] The borrow checker and the proof generator are not trusted at all, because AnTT checks what they produce.[^5]
+
+The compiler is written in Rattle and bootstraps from AnTT: AnTT runs a small Rattle compiler written in AnTT, that compiles the real compiler, and the real compiler rebuilds itself until two optimized builds match byte for byte.[^3] The final `rattle` executable is not itself verified, because it statically links AnTT and musl. To avoid trusting it to check its own backend, the backend's proofs can be rechecked with AnTT alone.[^3]
+
+## The demos, and the numbers Anthropic gives
+
+The README lists three Rattle demos, with performance claims it marks as preliminary.[^2]
+
+- **A verified compiler** (`examples/exprc`) for a small expression language. Its theorem is that when Linux loads and runs the bytes it emits, they print what the interpreter returns.[^6]
+- **A verified zlib** that decompresses whole files "about 1.5x as fast as libdeflate, the fastest unverified library in our preliminary benchmark". Three implementations prove the same theorem, and one uses inline AVX-512 assembly that is also proved.[^2][^7]
+- **A verified ray tracer**, proved from physics over real numbers down to floating point, SIMD and threads.[^2]
+
+The zlib README adds the caveats that matter: the benchmark ran on one processor (AMD EPYC 9R45, Zen 5), the code was tuned on that processor, results are reported on a held-out set of 42 files, and the implementation lacks streaming and preset dictionaries.[^7] So the honest reading is "a verified implementation does not have to be slow", not "use this instead of zlib".
+
+AnTT has demos of its own: nearly all of Lean's Mathlib translated into AnTT, "over 230,000 theorems", and a translated Lean proof of the Generalized Riemann Hypothesis that the README notes "has not been peer-reviewed yet".[^2] The README also lists 10x faster debug builds than Rust as a goal, not a measured result.[^2]
+
+## What I measured: how much proof per line of code
+
+Line counts are a crude measure of effort, but they answer a question the README does not: how big are the proofs next to the code they cover? Each Rattle crate keeps code in `src/`, contract vocabulary in `specs/`, and proofs in `proofs/` and `lemmas/`,[^4] so the three can be counted separately. I counted non-blank, non-comment lines at commit `3237c14`.[^8]
+
+<Chart
+  type="bar"
+  height={320}
+  format="plain"
+  caption="Proof lines per line of code in each part of the Rattle repository at commit 3237c14. Proofs are .antt files under proofs/ and lemmas/, code is .rt and .rs files under src/, non-blank and non-comment, tests/ folders skipped. Counted by the script linked below."
+  label="Bar chart of proof lines per code line: exprc compiler 4.32, zlib 3.15, ray tracer 2.34, small test programs 2.52, standard library 2.78, compiler 2.01, lean-zip port 1.12"
+  labels={['exprc', 'zlib', 'ray_tracer', 'tests/programs', 'library', 'compiler', 'lean-zip port']}
+  series={[{ name: 'Proof lines per code line', data: [4.32, 3.15, 2.34, 2.52, 2.78, 2.01, 1.12] }]}
+  yTitle="Proof lines / code line"
+/>
+
+In most of the repository, proofs are two to four times larger than the code. The exception at the low end is the port of lean-zip's algorithm, at 1.12, and I did not dig into why. The small expression compiler, where the theorem reaches all the way to the executable's bytes, has 713 lines of code and 3,081 lines of proof. The zlib example, across its three implementations, has 4,696 lines of code, 1,511 lines of specs and 14,779 lines of proof. The compiler alone has 739,648 lines of code and about 1.49 million lines of proof. The standard library has 114,987 lines of code and 319,800 lines of proof. One small example, `rounding`, is an outlier at the other end: 24 proof lines per code line, on only 172 lines of code.
+
+If a human had to read those proofs, verification would make review worse, not better. Rattle's answer is that nobody has to. The threat model says a program can be trusted "without reading its proofs, even if their author is careless or looking for a shortcut", because proofs cannot contain holes or add their own axioms.[^5] What you do have to read is the contracts and the specifications they use.
+
+The zlib README names exactly which files those are.[^7] I counted them.
+
+<Chart
+  type="bar"
+  height={300}
+  format="plain"
+  caption="Lines under examples/zlib at commit 3237c14, next to the lines its README says a reader must read to trust it (the zip contracts, the reference decoder, both main functions, their specs and the standard library's IO spec). 730 of 20,986 is 3.5%."
+  label="Bar chart: proofs 14,779 lines, code 4,696, specs 1,511, lines a reader must read 730"
+  labels={['Proofs', 'Code', 'Specs', 'Must read to trust it']}
+  series={[{ name: 'Lines', data: [14779, 4696, 1511, 730] }]}
+  yTitle="Lines"
+/>
+
+That is the trade Rattle offers. To believe that the compressor and decompressor are correct, a reviewer reads 730 lines (138 of them are the standard library's IO spec, which sits outside the zlib folder), and about 400 are a deliberately slow reference decoder written to follow the RFCs (the README rounds it to "about 500 lines"; my count drops blanks and comments). The other 96.5% is checked by machine. The faster algorithms, the table-driven decoder and the hand-written AVX-512 kernels all sit in that unread part, and you do not need to understand them to trust the result.
+
+There is a catch the README states plainly: the reference decoder matching real-world zlib "cannot be proven", so it is tested against zlib instead.[^7] A proof can only connect code to a specification. Whether the specification says what you meant is still a human question.
+
+## Trade-offs and known limits
+
+The repository is unusually blunt about what it does not do. Some of the main points, from the README and the threat model:
+
+- **It is a research preview.** "Not maintained and not accepting contributions", not security audited, and not for "verification of untrusted or malicious code".[^2]
+- **x86-64 Linux only**, with an incomplete language and library. There is no `union`, no procedural macros, no package manager, and most of the standard library is proven safe but lacks functional contracts.[^3][^4]
+- **No claims about time, memory or side channels.** A verified program can still run out of stack or heap, and the backend's theorem allows a stack overflow at any call, which means a program that overflows its stack immediately satisfies any contract.[^5]
+- **Foreign code voids guarantees.** A call into C takes its contract as an axiom, and "one false axiom voids every guarantee, including memory safety".[^5]
+- **The front end has bugs.** The threat model says AI agents attacked and audited nearly all of the Rattle folder, found no miscompilations in the verified backend for programs without foreign code, but found "dozens of bugs in the front end, foreign code support and contracts", and some are still open.[^5]
+- **Contracts can mislead.** The threat model's example is that `Some LIMIT` in a pattern binds a new variable and matches any `Some`, so a contract can say less than it appears to with no warning.[^5]
+
+The last point is the one to remember if you use any verification tool. The proof checker guarantees that the code meets the contract. It cannot tell you that the contract is the one you wanted.
+
+## A real failure: a proof checker that accepted a false statement
+
+The threat model lists a hole that the team hit themselves. AnTT "has accepted false statements because of stale files", for example when an allowed axiom changed and files checked before the change were still in use.[^5] The team writes that they "used an earlier fault of this kind to verify a false contract by running the prover's steps by hand". The known paths are now refused or show up in the printed axioms, but the document says there may be others, and it tells you to delete every checked file and cache after moving or changing anything in a library.
+
+A second hole is worse because it works under the normal build. If AnTT infers part of a custom axiom, its meaning can depend on how libraries are built and ordered, and the team used a contrived axiom like this "to verify a false contract, including under Bazel".[^5]
+
+None of this makes Rattle pointless. It shows that "verified" always means "verified, given a correct trusted base", and that the trusted base includes boring things like build caches. The project deserves credit for writing these down instead of leaving them for someone else to find.
+
+## How it fits with AI coding agents
+
+The repository ships two skills in the Agent Skills format, one for Rattle and one for AnTT, meant to be copied into a coding agent.[^2] The Rattle skill describes the loop an agent should follow: write the spec and contracts, run the incremental checker, read each open goal, strengthen an invariant or add a lemma, and repeat. It tells the agent to "expect twenty runs or more".[^9]
+
+It also forbids the obvious cheat: "Never get a pass by weakening a contract, strengthening a `requires`, or adding `proved = False`, `unproved` or `axioms`, unless you were asked to."[^9] That line is the human's job in this workflow, written down. An agent that is stuck has every incentive to make the problem easier, and a weakened contract still builds. A reviewer who reads only the contracts will catch it, which is exactly why those are the part worth reading.
+
+## Try it yourself
+
+1. Clone the repository with `git clone --depth 1 https://github.com/anthropics/rattle.git` and run the counting script on it. Do your numbers match mine at the same commit? (On Windows, four files with names Windows refuses will not check out. None are under `rattle/`.)
+2. Read `rattle/examples/zlib/zip/src/lib.rt`. Without looking at any proof, write down in plain English what `decompress` promises when the output buffer is too small.
+3. The `rounding` example has 24 proof lines per line of code, and the lean-zip port has 1.12. Open both and compare their contracts. What makes one so much more expensive to prove?
+4. Pick a function you wrote recently. Write the `requires` and `ensures` it would need in plain English. Which part would be hardest to state precisely?
+
+## Takeaways
+
+- Rattle is not a language for running AI. It is a Rust-like language where a build fails unless a proof shows the code meets its contracts, aimed at a future where models write most code.
+- The proofs are large. In most of the released code they run two to four lines per line of code (3.15 for zlib, 4.32 for the small verified compiler, 2.01 for the compiler itself).
+- The payoff is what a reviewer reads. For the zlib example, the files its README names add up to 730 lines out of 20,986, or 3.5%.
+- The trusted base is stated, not hidden: the front end, AnTT, the build cache and a tested-but-unproved model of x86 and Linux. The team has already found ways to make the checker accept false statements.
+- It is a research preview with no maintenance, x86-64 Linux only. Read it for the ideas, not for production.
+
+## How I measured this
+
+I cloned `anthropics/rattle` at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56` (shallow clone, about 157 MB). The script [`rattle-proof-ratio.py`](/files/rattle-proof-ratio.py) walks each folder, classifies `.rt` and `.rs` files under `src/` as code, `.antt` files under `specs/` as specs, and `.antt` files under `proofs/` or `lemmas/` as proofs, and counts lines that are not blank and do not start with `//` (Rattle) or `--` (AnTT). It skips any `tests/` or `test/` folder below each starting point. It also counts contract clauses as lines starting with `requires`, `ensures` or `always`, which undercounts clauses that wrap. The zlib reading list is taken from the "What is Trusted" section of its README. The script only reads files, runs nothing from the checkout and took 8 seconds on a warm cache. Full output: [`rattle-proof-ratio-output.txt`](/files/rattle-proof-ratio-output.txt).
+
+What I did not do: build the compiler, run any proof, or reproduce the zlib and ray tracer benchmarks. Line counts also say nothing about who or what wrote the proofs, or how long they took.
+
+## References
+
+[^1]: anthropics/rattle, commit 3237c14 "Initial release", 2026-12-17. https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56
+[^2]: Rattle README (repository root). https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md
+[^3]: rattle/README.md: bootstrapping, limitations, getting started. https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md
+[^4]: A guide to Rattle, rattle/docs/GUIDE.md. https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md
+[^5]: Threat model, rattle/docs/THREAT_MODEL.md. https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md
+[^6]: A Verified Compiler in Rattle, rattle/examples/exprc/README.md. https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/exprc/README.md
+[^7]: A Verified zlib in Rattle, rattle/examples/zlib/README.md. https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/zlib/README.md
+[^8]: Measurement script and output for this guide: [rattle-proof-ratio.py](/files/rattle-proof-ratio.py), [rattle-proof-ratio-output.txt](/files/rattle-proof-ratio-output.txt).
+[^9]: Rattle agent skill, skills/rattle/SKILL.md. https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/skills/rattle/SKILL.md

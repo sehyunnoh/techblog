@@ -1,0 +1,30 @@
+group                                      code    specs    proofs contracts proof/code
+---------------------------------------------------------------------------------------
+examples/exprc (verified compiler)          713      377     3,081        45       4.32
+examples/zlib (3 implementations)         4,696    1,511    14,779       482       3.15
+examples/ray_tracer                       7,800    4,995    18,216       337       2.34
+examples/chunks                              51       21       209        12       4.10
+examples/rounding                           172       18     4,157        25      24.17
+tests/programs (small programs)           7,466    2,129    18,804       555       2.52
+third_party/lean-zip (port)               2,771      447     3,105       246       1.12
+library (core, std, ...)                114,987   54,449   319,800     8,483       2.78
+compiler                                739,648  218,503 1,490,147    54,875       2.01
+
+zlib: the files its README says a reader must read
+      67  rattle/examples/zlib/zip/src/lib.rt
+      31  rattle/examples/zlib/compress/src/main.rt
+      44  rattle/examples/zlib/decompress/src/main.rt
+      33  rattle/examples/zlib/cli/specs/Filter.antt
+     138  rattle/library/std/specs/System/Io.antt
+      11  rattle/examples/zlib/format/src/adler32.rt
+      75  rattle/examples/zlib/format/src/bits.rt
+     150  rattle/examples/zlib/format/src/deflate.rt
+     112  rattle/examples/zlib/format/src/huffman.rt
+       9  rattle/examples/zlib/format/src/lib.rt
+       7  rattle/examples/zlib/format/src/parser.rt
+      18  rattle/examples/zlib/format/src/tables.rt
+      24  rattle/examples/zlib/format/src/zlib.rt
+      11  rattle/examples/zlib/compress/specs/Lib.antt
+     730  total to read
+  20,986  all code, specs and proofs under examples/zlib
+    3.5%  share a reader has to read
