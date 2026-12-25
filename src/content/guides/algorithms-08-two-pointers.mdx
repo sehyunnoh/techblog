@@ -1,0 +1,392 @@
+---
+title: 'Two Pointers vs Brute Force: Container With Most Water, 8.9 s Down to 1.4 ms'
+seoTitle: 'Two Pointers vs O(n²): 8.9 s Down to 1.4 ms'
+description: 'Moving the shorter of two lines inward solves LeetCode 11 at n = 16,000 in 1.4 ms of Python, where checking every pair takes 8.9 s. Why that is safe, then 2SUM, 3SUM and CSES 1660.'
+pubDate: 2026-12-25
+updatedDate: 2026-12-25
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 8
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+LeetCode 11, **Container With Most Water**, hands you n heights. Line i stands at x = i with height h[i]. Pick two lines, and together with the x-axis they hold water: the width is the distance between them, and the level is capped by the shorter one. Return the largest amount any pair can hold. n goes up to 10<sup>5</sup> and heights go from 0 to 10<sup>4</sup>.[^1]
+
+The obvious answer tries every pair, about 5·10<sup>9</sup> of them at full size. In my measurements that loop took 8.9 seconds at n = 16,000, which puts n = 10<sup>5</sup> near six minutes. The two-pointer version below finished n = 16,000 in 1.4 milliseconds and n = 10<sup>5</sup> in 8.5. It is eight lines long and looks almost too simple to be right, so most of this part is about why it is right.
+
+This builds on [part 1](/algorithms/01-big-o-and-reading-constraints/), which previewed the sort-and-walk-inward trick on Sum of Two Values, and on the brute-force habit from [part 2](/algorithms/02-complete-search/). It also pays off a promise from [part 7](/algorithms/07-prefix-sums-hash-map/): CSES 1660, the all-positive cousin of the subarray-sum problem, solved without a dictionary. Part 9 takes the same-direction version further as the sliding window.
+
+## Terms used here
+
+- **Pointer**: here just a list index called `i`, `j`, `left` or `right`, not a memory address as in C.
+- **Two pointers**: a scan that keeps two indices and moves each of them in one direction only. The Competitive Programmer's Handbook puts the whole method in one sentence: "Both pointers can move to one direction only, which ensures that the algorithm works efficiently."[^2]
+- **Opposite ends**: one pointer starts at the left end and one at the right, and they walk toward each other. The USACO Guide lists this and the same-direction kind as the two common variations.[^3]
+- **Invariant**: a statement that is true before the loop starts and stays true after every step. If you can name it, you can prove the loop correct.
+- **Amortized cost**: the cost of an operation averaged over the whole run. One step of a two-pointer scan can move a pointer many places; all steps together still move it at most n places.
+
+## Why discarding the shorter line is safe
+
+Write the area of a pair as **area(i, j) = min(h[i], h[j]) · (j − i)**. Start with i = 0 and j = n − 1, the widest pair. Compute its area. Now suppose h[i] ≤ h[j], so line i is the shorter one.
+
+Look at every other pair that uses line i with a right end inside the current range: (i, k) for i < k < j. Each has a smaller width, k − i < j − i. And its level is min(h[i], h[k]), which is at most h[i] no matter how tall line k is. Smaller width, level no higher: none of those pairs can beat area(i, j), which we already have. Line i has nothing left to offer, so drop it and move i one step right. If h[j] is the shorter one, the same argument drops line j.
+
+That gives the invariant. Before each step, **every pair (a, b) not yet ruled out has i ≤ a < b ≤ j, and every pair that was ruled out has area at most `best`**. It holds at the start, because nothing is ruled out. Each step keeps it, by the argument above. When i meets j there are no pairs left inside the range, so `best` is the answer.
+
+The pair matrix makes this visible. Each cell is one pair (i, j). The scan starts in the top-right corner, and every step deletes a whole row or a whole column:
+
+<Figure
+  caption="All 36 pairs of LeetCode 11's first example, heights [1, 8, 6, 2, 5, 4, 8, 3, 7]. Highlighted cells are the 8 pairs the scan actually computes, with their area; every other cell shows the step that ruled it out without computing it. Step 1 clears row 0, steps 2 to 8 each clear a column."
+  label="Upper-triangular grid with rows i from 0 to 7 and columns j from 1 to 8, each labeled with its height. The pair (0, 8) is computed at step 1 with area 8, and the rest of row 0 is marked 1. Then the scan stays on row 1 and walks left along it: (1, 8) area 49, the maximum; (1, 7) area 18; (1, 6) area 40; (1, 5) area 16; (1, 4) area 15; (1, 3) area 4; (1, 2) area 6. Each column below row 1 is marked with the step that removed it: column 8 step 2, column 7 step 3, down to column 2 step 8."
+>
+  <svg viewBox="0 0 520 380" width="100%" role="img" aria-labelledby="tp-grid-title">
+    <title id="tp-grid-title">Pair matrix: each step of the scan rules out a row or a column</title>
+    <text x="300" y="16" text-anchor="middle" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">j (height)</text>
+    <text x="14" y="200" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)" transform="rotate(-90 14 200)" text-anchor="middle">i (height)</text>
+    {[1, 2, 3, 4, 5, 6, 7, 8].map((j) => (
+      <text x={112 + (j - 1) * 50 + 23} y="40" text-anchor="middle" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">{j} ({[1, 8, 6, 2, 5, 4, 8, 3, 7][j]})</text>
+    ))}
+    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+      <text x="98" y={52 + i * 40 + 23} text-anchor="end" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">{i} ({[1, 8, 6, 2, 5, 4, 8, 3, 7][i]})</text>
+    ))}
+    {[[0,1,1,-1],[0,2,1,-1],[0,3,1,-1],[0,4,1,-1],[0,5,1,-1],[0,6,1,-1],[0,7,1,-1],[0,8,1,8],[1,2,8,6],[1,3,7,4],[1,4,6,15],[1,5,5,16],[1,6,4,40],[1,7,3,18],[1,8,2,49],[2,3,7,-1],[2,4,6,-1],[2,5,5,-1],[2,6,4,-1],[2,7,3,-1],[2,8,2,-1],[3,4,6,-1],[3,5,5,-1],[3,6,4,-1],[3,7,3,-1],[3,8,2,-1],[4,5,5,-1],[4,6,4,-1],[4,7,3,-1],[4,8,2,-1],[5,6,4,-1],[5,7,3,-1],[5,8,2,-1],[6,7,3,-1],[6,8,2,-1],[7,8,2,-1]].map(([i, j, step, area]) => (
+      <g>
+        <rect x={112 + (j - 1) * 50} y={52 + i * 40} width="46" height="36" rx="4" fill={area === 49 ? 'var(--series-2)' : area >= 0 ? 'var(--series-1)' : 'var(--bg-subtle)'} fill-opacity={area >= 0 ? 0.28 : 1} stroke={area === 49 ? 'var(--series-2)' : area >= 0 ? 'var(--series-1)' : 'var(--line)'} stroke-width="1.3" />
+        <text x={112 + (j - 1) * 50 + 23} y={52 + i * 40 + 23} text-anchor="middle" fill={area >= 0 ? 'var(--fg)' : 'var(--fg-muted)'} font-size={area >= 0 ? 14 : 11} font-weight={area >= 0 ? 600 : 400} font-family="var(--font-mono)">{area >= 0 ? area : 's' + step}</text>
+      </g>
+    ))}
+    <text x="112" y="372" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">bold = computed area, sN = ruled out at step N</text>
+  </svg>
+</Figure>
+
+The brute force computes all 36 cells. The scan computes 8 and covers the other 28 by argument. In general there are n(n − 1)/2 cells and exactly n − 1 steps, since each step moves one pointer one place and they start n − 1 apart.
+
+On a tie, h[i] = h[j], the argument covers either line, so moving either is correct. The code below moves j, as at step 4 of the trace.
+
+## Worked problem: Container With Most Water
+
+The brute force is two loops and a `max`:
+
+```python
+def max_area_brute(height):
+    n = len(height)
+    best = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            area = min(height[i], height[j]) * (j - i)
+            if area > best:
+                best = area
+    return best
+```
+
+There is no early exit to hope for. Every pair is computed on every input, n(n − 1)/2 times, so the input shape does not matter and the worst case is every case.
+
+The two-pointer version:
+
+```python
+def max_area(height):
+    i, j = 0, len(height) - 1
+    best = 0
+    while i < j:
+        if height[i] < height[j]:
+            area = height[i] * (j - i)
+            i += 1                      # line i cannot do better: drop it
+        else:
+            area = height[j] * (j - i)
+            j -= 1                      # line j cannot do better: drop it
+        if area > best:
+            best = area
+    return best
+```
+
+The branch already knows which line is shorter, so `min` disappears. O(n) time, O(1) extra memory. The trace on LeetCode's example, whose answer is 49:
+
+| step | i | j | h[i] | h[j] | width | area | best | move |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 0 | 8 | 1 | 7 | 8 | 8 | 8 | i |
+| 2 | 1 | 8 | 8 | 7 | 7 | 49 | 49 | j |
+| 3 | 1 | 7 | 8 | 3 | 6 | 18 | 49 | j |
+| 4 | 1 | 6 | 8 | 8 | 5 | 40 | 49 | j (tie) |
+| 5 | 1 | 5 | 8 | 4 | 4 | 16 | 49 | j |
+| 6 | 1 | 4 | 8 | 5 | 3 | 15 | 49 | j |
+| 7 | 1 | 3 | 8 | 2 | 2 | 4 | 49 | j |
+| 8 | 1 | 2 | 8 | 6 | 1 | 6 | 49 | j |
+
+Line 1, height 8, is never shorter than its partner, so the left pointer stays there. The answer came at step 2, but the scan cannot know that until the pointers meet.
+
+I checked `max_area` against the brute force on 4,000 random arrays of lengths 2 to 40, with heights drawn from [0, 3], [0, 10] and [0, 10<sup>4</sup>]. The small ranges matter, because they produce lots of ties.
+
+## Measured: every pair against one pass
+
+The measurement script times both versions on random heights in [0, 10<sup>4</sup>], LeetCode's range.[^5]
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="Time for LeetCode 11 on random heights, in microseconds on a log scale. The brute force grows about fourfold per doubling of n, the two-pointer scan about twofold. Measured with Python 3.12 on a Ryzen 5 7430U laptop. The scan also ran at 50,000 (4.2 ms) and 100,000 (8.5 ms)."
+  label="Line chart, log scale, microseconds against n equal to 1,000, 2,000, 4,000, 8,000 and 16,000. Brute force: 33,289, 134,977, 566,466, 2,204,059 and 8,854,933 microseconds. Two pointers: 86, 169, 337, 690 and 1,366 microseconds."
+  labels={['1,000', '2,000', '4,000', '8,000', '16,000']}
+  series={[
+    { name: 'brute O(n²)', data: [33289, 134977, 566466, 2204059, 8854933] },
+    { name: 'two pointers O(n)', data: [86, 169, 337, 690, 1366] },
+  ]}
+  xTitle="n"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+At n = 16,000 the brute force took 8.85 seconds and the scan 1.37 milliseconds, about 6,500 times faster. The brute force is a clean quadratic (0.57, 2.20 and 8.85 seconds for 4,000, 8,000 and 16,000), which extends to roughly 350 seconds at n = 10<sup>5</sup>. The scan doubles with n and reached 8.5 milliseconds on the largest LeetCode input.
+
+[Part 1](/algorithms/01-big-o-and-reading-constraints/) put the one-second limit for an all-pairs Python loop near n = 8,250 on this laptop, with a loop body of one `count += 1`. This body does two list reads, a comparison and a multiply per pair, and 8,000 took 2.2 seconds. Real loop bodies move that limit down fast.
+
+## The same pointers, pointed the same way
+
+The other common shape starts both pointers at the left and moves them both to the right. That is how the Handbook introduces the method: find a subarray of **positive** integers with sum x, with a left pointer and a right pointer marking the window.[^2] CSES 1660, **Subarray Sums I**, asks to count such subarrays, with n ≤ 2·10<sup>5</sup> and 1 ≤ x, a<sub>i</sub> ≤ 10<sup>9</sup>.[^4]
+
+Positivity is the whole trick. With every value at least 1, growing a window raises its sum and shrinking it lowers the sum. So for a fixed right end, the left ends that give "sum ≤ x" form a suffix, and as the right end moves right, the first valid left end can only move right too. Neither pointer ever needs to go back.
+
+<Mermaid
+  caption="One step of the same-direction scan for CSES 1660. The right pointer advances once per step; the left pointer advances only while the window is too heavy."
+  label="Flowchart of one loop step. Add a[right] to the window sum. While the sum is greater than x, subtract a[left] and advance left. If the sum now equals x, count one subarray. Then the next right."
+  code={`
+flowchart LR
+  A["s += a[right]"] --> W{"s > x ?"}
+  W -->|yes| S["s −= a[left]<br/>left += 1"]
+  S --> W
+  W -->|no| C{"s == x ?"}
+  C -->|yes| K["count += 1"]
+  C -->|no| N["next right"]
+  K --> N
+  N --> A
+`}
+/>
+
+```python
+def count_positive(a, x):
+    left = 0
+    s = 0                    # sum of a[left..right]
+    count = 0
+    for v in a:              # v is a[right]
+        s += v
+        while s > x:
+            s -= a[left]
+            left += 1
+        if s == x:
+            count += 1
+    return count
+```
+
+For each right end at most one window has sum exactly x, because all the other left ends give strictly bigger or strictly smaller sums. So one check per right end counts them all. The loop never needs a guard like `left <= right`: once the window is empty, s is 0, and 0 > x is false because x ≥ 1.
+
+The inner `while` looks like it could make this O(n²). It cannot, and that is the amortized argument from the Handbook: the right pointer moves n times, the left pointer only moves right and cannot pass n, so the inner loop body runs at most n times **in total**.[^2] I built the input that makes one step as expensive as possible, n − 1 ones followed by the value n, with x = n. On n = 200,000 the last step moved `left` 199,999 places at once, and the whole run still made 399,999 moves, under the 2n bound.
+
+The CSES submission:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n, x = int(data[0]), int(data[1])
+    a = list(map(int, data[2:2 + n]))
+    left = 0
+    s = 0
+    count = 0
+    for v in a:
+        s += v
+        while s > x:
+            s -= a[left]
+            left += 1
+        if s == x:
+            count += 1
+    print(count)
+
+main()
+```
+
+On a maximum-size input it ran in 0.047 seconds after subtracting interpreter start-up. `count_positive` agreed with the brute force on 5,000 random arrays, with values in [1, 2], [1, 5] and [1, 10<sup>9</sup>].
+
+Part 7's prefix-sum dictionary also solves 1660, since it never needed positivity. So what does the restriction buy? I ran both on three inputs of length 200,000 and measured the extra memory each allocated with `tracemalloc`, which traces allocations made by Python.[^7]
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="CSES 1660 at n = 200,000, milliseconds, best of five, on random values in [1, 10⁹], values from 1 to 10 with x = 50, and all ones with x = 100,000. The two-pointer scan was about twice as fast as part 7's dictionary on every input; the bigger difference was memory, about 0.1 KiB against 21 MiB."
+  label="Grouped bar chart, milliseconds. Random values with one match: two pointers 20.4, prefix sum plus dict 38.7. Small values from 1 to 10, x equal to 50, 36,919 matches: 16.9 and 32.4. All ones, x equal to 100,000: 13.9 and 26.2."
+  labels={['random', '1 to 10', 'all 1s']}
+  series={[
+    { name: 'two pointers', data: [20.4, 16.9, 13.9] },
+    { name: 'prefix sum + dict', data: [38.7, 32.4, 26.2] },
+  ]}
+  yTitle="milliseconds"
+  valueLabels
+  height={260}
+/>
+
+| input, n = 200,000 | two pointers, extra memory | prefix sum + dict, extra memory |
+|---|---|---|
+| random a<sub>i</sub> in [1, 10<sup>9</sup>] | 0.1 KiB | 21,504 KiB |
+| a<sub>i</sub> in [1, 10], x = 50 | 0.1 KiB | 20,820 KiB |
+| all a<sub>i</sub> = 1, x = 10<sup>5</sup> | 0.2 KiB | 20,814 KiB |
+
+The dictionary remembers up to n + 1 prefix sums; the scan remembers three integers. Neither comes near CSES's 512 MB limit, but on bigger inputs or tighter limits the constant memory is what the positivity restriction buys.
+
+## Other shapes of the same idea
+
+<Mermaid
+  caption="Where the two-pointer families show up. Opposite ends need a sorted array or an argument like the one for LeetCode 11; same direction needs a window property that only changes one way."
+  label="Flowchart. Two pointers splits into opposite ends and same direction. Opposite ends: pair sums on a sorted array, CSES 1640 and LeetCode 167; fix one value and run it inside a loop, 3SUM, LeetCode 15 and CSES 1641; greedy pairing, CSES 1090 Ferris Wheel and LeetCode 881; discard the shorter line, LeetCode 11. Same direction: positive window sums, CSES 1660, covered further as the sliding window in part 9; merging two sorted lists, LeetCode 977 and CSES 1084."
+  code={`
+flowchart LR
+  T["two pointers"] --> O["opposite ends"]
+  T --> D["same direction"]
+  O --> P["pair sum, sorted<br/>CSES 1640, LC 167"]
+  O --> Q["fix one + pair sum<br/>3SUM: LC 15, CSES 1641"]
+  O --> G["greedy pairing<br/>CSES 1090, LC 881"]
+  O --> H["drop the shorter line<br/>LC 11"]
+  D --> W["positive window sums<br/>CSES 1660 (part 9)"]
+  D --> M["merge two sorted lists<br/>LC 977, CSES 1084"]
+`}
+/>
+
+**Pair sums on a sorted array.** Part 1 used this on CSES 1640. LeetCode 167 hands you the array already sorted and asks for 1-based indices, which removes the sort and the index bookkeeping:[^6]
+
+```python
+def two_sum_sorted(numbers, target):
+    i, j = 0, len(numbers) - 1
+    while i < j:
+        s = numbers[i] + numbers[j]
+        if s == target:
+            return [i + 1, j + 1]
+        if s < target:
+            i += 1          # numbers[i] is too small even with the largest partner
+        else:
+            j -= 1          # numbers[j] is too large even with the smallest partner
+    return None
+```
+
+The comments are the same elimination argument as LeetCode 11. If the sum is too small, numbers[i] paired with anything at or left of j is too small as well, so row i is done.
+
+**3SUM.** Fix the smallest value of the triple, then run the pair-sum scan on everything to its right. That is O(n²): n scans of O(n) each, which is why CSES 1641 caps n at 5,000 while 1640 allows 2·10<sup>5</sup>. The Handbook poses this as an exercise and notes that 3SUM, long thought to need O(n²), was shown in 2014 to have an algorithm faster than O(n²).[^2] LeetCode 15 wants the distinct value triples that sum to 0, so the version below skips repeated values:
+
+```python
+def three_sum(nums):
+    nums = sorted(nums)
+    n = len(nums)
+    out = []
+    for k in range(n - 2):
+        if k > 0 and nums[k] == nums[k - 1]:
+            continue                        # same first value, same triples
+        i, j = k + 1, n - 1
+        while i < j:
+            s = nums[k] + nums[i] + nums[j]
+            if s < 0:
+                i += 1
+            elif s > 0:
+                j -= 1
+            else:
+                out.append([nums[k], nums[i], nums[j]])
+                i += 1
+                while i < j and nums[i] == nums[i - 1]:
+                    i += 1                  # skip repeats of the middle value
+                j -= 1
+    return out
+```
+
+**Greedy pairing: CSES 1090, Ferris Wheel.** Each gondola holds one or two children with total weight at most x; find the fewest gondolas.[^8] Sort the weights. The heaviest child has to ride with someone or alone. If the lightest child fits with them, pairing those two is never worse. Take any plan and swap partners: the heaviest rides with the lightest, and the heaviest's old partner rides with the lightest's old partner, who weighs no more than the heaviest did, so that gondola still fits. If the lightest does not fit, nobody does, and the heaviest rides alone. Either way the heaviest is done:
+
+```python
+def gondolas(p, x):
+    p = sorted(p)
+    i, j = 0, len(p) - 1
+    count = 0
+    while i <= j:
+        if i < j and p[i] + p[j] <= x:
+            i += 1          # the lightest rides with the heaviest
+        j -= 1              # the heaviest is placed either way
+        count += 1
+    return count
+```
+
+LeetCode 881, Boats to Save People, is the same problem. Testing greedy code needs a real brute force, so this one I checked against an exhaustive search over every way to pair up the children, on 2,000 random cases of up to 12 children.
+
+**Merging from the ends: LeetCode 977.** Square a sorted array and return it sorted. The largest square is at one of the two ends, because the most negative and the most positive values sit there. So fill the output from the back, each time taking the larger of the two end squares:
+
+```python
+def sorted_squares(nums):
+    n = len(nums)
+    out = [0] * n
+    i, j = 0, n - 1
+    for k in range(n - 1, -1, -1):
+        if abs(nums[i]) > abs(nums[j]):
+            out[k] = nums[i] * nums[i]
+            i += 1
+        else:
+            out[k] = nums[j] * nums[j]
+            j -= 1
+    return out
+```
+
+The same merging walk over two separate sorted lists solves CSES 1084, Apartments, where one pointer moves through applicants and one through apartment sizes.[^9] All four functions agreed with brute force on at least 2,000 random inputs each.
+
+## Mistakes that cost a wrong answer
+
+- **Using opposite ends on an unsorted array.** The pair-sum argument "too small, so move left" only works because everything right of i is at least numbers[i]. On CSES 1640 you have to sort, and because the output wants original positions, sort (value, position) pairs instead of the bare values.
+- **Using the same-direction scan with negative values.** Without positivity, shrinking the window can raise its sum, and the left pointer moves past windows it should have checked. That is what part 7's dictionary is for.
+- **Writing `while i <= j` for pairs.** With `<=`, the pair (i, i) uses one element twice. The Ferris Wheel loop is the exception: there i = j means one child left, who still needs a gondola, so the condition is `<=` and the pairing check carries its own `i < j`.
+- **Moving the taller line in LeetCode 11.** It feels natural to keep the tall one and look for a taller partner, but the elimination argument only covers the shorter line. Move the taller one and you can skip the best pair.
+- **Duplicate triples in 3SUM.** Skipping repeats only for the fixed value still leaves duplicates from the middle value. Skip both, and only after recording a match.
+
+## Practice problems
+
+Easiest first. The hint names the direction the pointers move.
+
+**LeetCode**
+
+- [977. Squares of a Sorted Array](https://leetcode.com/problems/squares-of-a-sorted-array/): opposite ends, fill the output from the back. Easy, n ≤ 10<sup>4</sup>.
+- [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/): opposite ends on an already sorted array; answers are 1-based.
+- [881. Boats to Save People](https://leetcode.com/problems/boats-to-save-people/): sort, then pair the lightest with the heaviest when they fit.
+- [11. Container With Most Water](https://leetcode.com/problems/container-with-most-water/): the worked problem. Move the shorter line.
+- [15. 3Sum](https://leetcode.com/problems/3sum/): fix one value, opposite ends on the rest, skip repeated values. n ≤ 3,000, so O(n²) is intended.
+
+**CSES**
+
+- [1660. Subarray Sums I](https://cses.fi/problemset/task/1660): same direction, positive values. Submit the version above.
+- [1090. Ferris Wheel](https://cses.fi/problemset/task/1090): sort, opposite ends, the heaviest child is placed every step.
+- [1084. Apartments](https://cses.fi/problemset/task/1084): sort both lists and walk them together; skip whichever side is too small.
+- [1641. Sum of Three Values](https://cses.fi/problemset/task/1641): 3SUM with positions. Sort (value, index) pairs; n ≤ 5,000 is tight in Python, as part 1 measured.
+
+## Try it yourself
+
+1. In the pair matrix above, which cell would the scan visit if the tie at step 4 moved i instead of j? Does the answer change, and does the number of steps?
+2. What does `max_area` do on a strictly increasing array such as [1, 2, 3, 4, 5]? How many times does each pointer move, and which step finds the answer?
+3. Change `count_positive` to return the length of the shortest subarray with sum at least x (LeetCode 209). Where does the length check go?
+4. Why does the 1660 scan return 0 on [5, −3, 2] with x = 4, when the whole array sums to 4? Trace it and find the step where `left` moves too early.
+5. Run the [measurement script](/files/algo08-two-pointers.py) and compare the dictionary's memory with the two-pointer scan on your machine. Then try n = 10<sup>6</sup> and see whether the factor of two in time holds.
+
+## Takeaways
+
+- Two pointers turns a search over n²/2 pairs into n − 1 steps by ruling out a whole row or column of the pair matrix at each step. The code is short; the correctness argument is the part to learn.
+- In LeetCode 11, the shorter line can be dropped because every remaining pair using it is narrower and no taller. On my laptop that took n = 16,000 from 8.85 s to 1.37 ms.
+- The same-direction scan needs a window property that changes one way, like a sum of positive values. Its inner loop is amortized: at most 2n pointer moves in total, which I confirmed on an input that moved one pointer 199,999 places in a single step.
+- On CSES 1660 the scan beat part 7's prefix-sum dictionary by about two times and used about 0.1 KiB of extra memory against 21 MiB. When values can be negative, the dictionary is still the tool.
+
+## How I measured this
+
+The script and its output are published: [algo08-two-pointers.py](/files/algo08-two-pointers.py) ([output](/files/algo08-two-pointers-output.txt)). It uses only the standard library, runs in under 20 seconds on this laptop, and first checks the two-pointer versions of LeetCode 11 and CSES 1660 against brute force on 2,000 random cases each (fixed seed). The LeetCode 11 timings use random heights in [0, 10<sup>4</sup>], exclude input generation, and are the best of five runs for the scan; the brute force is the best of three below n = 8,000 and a single run from there. The CSES 1660 comparison runs both scans on three arrays of length 2·10<sup>5</sup>, best of five, and measures extra memory as the `tracemalloc` peak during one call, separately from the timing runs; the input list itself is allocated before tracing starts and is not counted. The submission was timed with `subprocess` on maximum-size inputs, best of five, minus the start-up time of an empty Python file. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from the earlier parts. The roughly 350-second figure for the brute force at n = 10<sup>5</sup> extends the measured fourfold-per-doubling curve from n = 16,000; it is not a run. The larger correctness checks quoted in the text ran in a separate, unpublished script.
+
+## References
+
+[^1]: LeetCode, [11. Container With Most Water](https://leetcode.com/problems/container-with-most-water/), statement, example and constraints read December 25, 2026.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), draft of July 3, 2018, chapter 8 "Amortized analysis", section 8.1 "Two pointers method" (subarray sum, 2SUM, and the 3SUM footnote citing Grønlund and Pettie, FOCS 2014), pp. 77 to 79, read December 25, 2026.
+[^3]: USACO Guide, [Two Pointers](https://usaco.guide/silver/two-pointers), Silver module, read December 25, 2026.
+[^4]: CSES Problem Set, [Subarray Sums I](https://cses.fi/problemset/task/1660), statement, constraints and time limit read December 25, 2026.
+[^5]: Measured December 25, 2026 with [algo08-two-pointers.py](/files/algo08-two-pointers.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo08-two-pointers-output.txt](/files/algo08-two-pointers-output.txt).
+[^6]: LeetCode, [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) and [15. 3Sum](https://leetcode.com/problems/3sum/), statements and constraints read December 25, 2026.
+[^7]: Python documentation, [tracemalloc: Trace memory allocations](https://docs.python.org/3/library/tracemalloc.html), `get_traced_memory()`, read December 25, 2026.
+[^8]: CSES Problem Set, [Ferris Wheel](https://cses.fi/problemset/task/1090), and LeetCode, [881. Boats to Save People](https://leetcode.com/problems/boats-to-save-people/), statements and constraints read December 25, 2026.
+[^9]: CSES Problem Set, [Apartments](https://cses.fi/problemset/task/1084), and LeetCode, [977. Squares of a Sorted Array](https://leetcode.com/problems/squares-of-a-sorted-array/), statements and constraints read December 25, 2026.

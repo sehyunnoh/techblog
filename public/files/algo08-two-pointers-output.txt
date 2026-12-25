@@ -1,0 +1,35 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 2,000 LeetCode 11 cases and 2,000 CSES 1660 cases agree with the brute force
+
+== LeetCode 11, random heights in [0, 10^4], seconds (best of 5; brute force best of 3, then 1 from n = 8000) ==
+       n        brute     two ptrs
+    1000    0.033289s    0.000086s
+    2000    0.134977s    0.000169s
+    4000    0.566466s    0.000337s
+    8000    2.204059s    0.000690s
+   16000    8.854933s    0.001366s
+   50000            -    0.004187s
+  100000            -    0.008456s
+
+== CSES 1660, n = 200,000: seconds (best of 5) and extra memory (tracemalloc peak) ==
+  random a_i in [1, 1e9], x = sum of a middle block
+    two pointers  0.0204s        0.1 KiB
+    prefix + dict 0.0387s    21504.1 KiB   answer 1
+  small a_i in [1, 10], x = 50 (many matches)
+    two pointers  0.0169s        0.1 KiB
+    prefix + dict 0.0324s    20820.0 KiB   answer 36,919
+  all a_i = 1, x = 100,000 (window spans half the array)
+    two pointers  0.0139s        0.2 KiB
+    prefix + dict 0.0262s    20813.5 KiB   answer 100,001
+
+== Pointer moves on a = [1] * (n - 1) + [n], x = n ==
+  n =   1,000: right moves 1,000, left moves 999, most left moves in one step 999, total 1,999 <= 2n = 2,000
+  n =  10,000: right moves 10,000, left moves 9,999, most left moves in one step 9,999, total 19,999 <= 2n = 20,000
+  n = 200,000: right moves 200,000, left moves 199,999, most left moves in one step 199,999, total 399,999 <= 2n = 400,000
+
+== Full CSES 1660 submission on maximum-size inputs (fresh interpreter, best of 5) ==
+  interpreter start-up (empty file): 0.023s
+  random a_i, x = sum of a middle block    total 0.070s, minus start-up 0.047s, answer 1
+  all a_i = 1, x = 100,000                 total 0.053s, minus start-up 0.030s, answer 100,001
