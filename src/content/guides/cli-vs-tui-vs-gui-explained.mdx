@@ -1,0 +1,214 @@
+---
+title: 'CLI vs TUI vs GUI: One Git History, 62 MiB to 969 MiB'
+seoTitle: 'CLI vs TUI vs GUI: 62 MiB to 969 MiB'
+description: 'A CLI prints and exits, a TUI takes over the terminal, a GUI draws its own window. I browsed 83,404 commits with git log, tig and gitk to see what each one costs and what each one is good for.'
+takeaway: 'On the same 83,404-commit history, git log peaked at 61.6 MiB and exited in under a second, tig held 74.2 MiB and gitk held 968.9 MiB. Only the CLI could be piped: git log | head -20 finished in about 0.09 s instead of 0.9 s.'
+pubDate: 2026-12-25
+updatedDate: 2026-12-25
+tags: ['devops', 'systems', 'benchmark']
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+Git for Windows quietly ships three programs that show you the same thing, a repository's commit history. `git log` prints it. `tig` opens a full-screen browser inside the terminal. `gitk` opens a window with a graph, a list and a diff pane you can click. They are a clean example of the three kinds of user interface you meet as a developer: a CLI, a TUI and a GUI.
+
+The terms get used loosely, so this guide pins them down, shows what actually happens underneath each one, and measures all three on the same history. The numbers surprised me in one place.
+
+## The short version
+
+- A **CLI** (command-line interface) is a program you run with arguments. It reads text, writes text, and exits with a number that says whether it worked. `git log`, `ls`, `curl`.
+- A **TUI** (text user interface) also runs in a terminal, but it takes over the whole screen, redraws it as you press keys, and stays open until you quit. `tig`, `vim`, `htop`.
+- A **GUI** (graphical user interface) draws its own window with pixels, and you drive it mostly with a mouse or touch. `gitk`, VS Code, a browser.
+- Only the CLI can be dropped into a pipeline or a script without extra work. That is its biggest advantage and the reason it is not going away.
+- On 83,404 commits, `git log` peaked at 61.6 MiB, `tig` held 74.2 MiB and `gitk` held 968.9 MiB. On a 226-commit repository all three were between 10 and 31 MiB. Details and the script are below.
+
+## What each one actually is
+
+A **terminal** is the window that shows a grid of characters. It used to be a physical device; today it is a program, such as Windows Terminal or the one built into your editor. A **shell** (bash, PowerShell, zsh) runs inside it, reads the command you type, and starts programs. Everything here starts from that picture.
+
+**A CLI program** gets its input from the command line (`git log --oneline -20`) and from **standard input** (stdin), writes results to **standard output** (stdout) and errors to **standard error** (stderr), then exits with an **exit code**, where 0 means success. The terminal just appends whatever the program prints and scrolls. Once the program exits, the shell prompt comes back and the output stays in your scrollback.
+
+**A TUI program** uses the same terminal but treats it as a canvas. It does two things a CLI does not:
+
+1. It switches the terminal out of line-by-line input. Normally the terminal driver is in what the Linux `termios` manual calls canonical mode, where "input is made available line by line", after you press Enter. A TUI switches to noncanonical mode, where "input is available immediately", so it can react to a single key like `j` or an arrow.[^1]
+2. It sends **escape sequences**, short runs of bytes that start with the ESC character (byte 27) and tell the terminal to move the cursor, change colour or clear the screen instead of printing text. Most full-screen programs first send `ESC [ ? 1049 h`, which in xterm's documentation saves the cursor and switches "to the Alternate Screen Buffer, clearing it first".[^2] That is why your scrollback reappears untouched when you quit `vim` or `less`: the program drew on a separate screen the whole time. Windows supports the same sequences once a program turns on `ENABLE_VIRTUAL_TERMINAL_PROCESSING`.[^3]
+
+Libraries such as ncurses hide this behind functions for drawing boxes and reading keys. `tig` describes itself as "an ncurses-based text-mode interface for git".[^4]
+
+**A GUI program** skips the terminal entirely. It asks the operating system's window system for a window, draws pixels into it through a toolkit (Tk, GTK, Qt, Win32, a browser engine), and runs an **event loop** that waits for mouse moves, clicks and key presses and dispatches each one to the right widget. `gitk` was, per its own manual, "the first graphical repository browser, written by Paul Mackerras in Tcl/Tk".[^5]
+
+<Mermaid
+  caption="Where each kind of program draws. A CLI and a TUI both write bytes to a terminal, which turns them into a character grid; a GUI talks to the window system directly and draws its own pixels."
+  label="Flow diagram with three programs on the left. The CLI writes plain text lines to the terminal, which appends and scrolls. The TUI writes text plus escape sequences to the terminal, which redraws a fixed full-screen grid. The GUI calls a toolkit, which asks the window system for a window and draws pixels. All three paths end at the screen."
+  code={`
+flowchart LR
+  CLI["CLI: git log"] -->|"text lines, then exit"| T["terminal: character grid"]
+  TUI["TUI: tig"] -->|"text + escape sequences"| T
+  T --> S["screen"]
+  GUI["GUI: gitk"] -->|"draw calls"| TK["toolkit: Tcl/Tk"]
+  TK --> W["window system"] --> S
+`}
+/>
+
+One detail the diagram hides: in all three cases the history comes from Git itself. When I listed the processes `gitk` started, a `git.exe` child appeared next to `wish.exe` (the Tk interpreter) while the history loaded. Many TUIs and GUIs are front ends that run a CLI underneath and parse its output.
+
+## A TUI is still just bytes
+
+Because a TUI draws with text and escape codes, it is easy to see the cost of those codes. Colour is the simplest case. I ran `git log --oneline --decorate` with and without `--color=always`:
+
+| Repository | Plain | With colour | Overhead | ESC characters |
+|---|---|---|---|---|
+| this blog, 226 commits | 17,379 B | 19,267 B | +10.9% | 470 |
+| git.git, 83,404 commits | 4,794,417 B | 5,498,439 B | +14.7% | 174,982 |
+
+Those bytes are noise to anything that is not a terminal. If you pipe coloured output into a file or into `grep`, the escape codes come along and get in the way. Good CLIs therefore check whether stdout is a terminal (a TTY) before decorating it. Git does: with `color.ui=auto`, `git log --oneline | grep -c $'\e'` counted 0 escape characters on this repository, and 226 with `color.ui=always`. Git's manual says the TTY check is applied "when configuration says auto", and its `--paginate` option only opens a pager "if standard output is a terminal".[^6]
+
+This is also the advice in the Command Line Interface Guidelines: disable colour when stdout or stderr "is not an interactive terminal (a TTY)" or when the `NO_COLOR` environment variable is set, and do not show animations when stdout is not a terminal.[^7][^8] A program that follows it behaves like a friendly interface for a person at the keyboard and like a plain text stream for a script, from the same binary.
+
+## Measuring the same job three ways
+
+To get numbers instead of folklore, I wrote a small Python script that runs all three tools from Git for Windows 2.56.1 on one repository and reads their memory through the Win32 API.[^9] The machine is a laptop with a Ryzen 5 7430U and 16 GB of RAM, running Windows 11.
+
+- **CLI:** `git log --oneline` with output thrown away, five runs, median wall time and the process's **peak working set** (the most physical memory it ever held).
+- **TUI:** `tig` launched in its own console window, measured after a fixed wait, median of three runs. The console host process that draws the window (`conhost.exe`, about 10.5 MiB in every run) is reported separately, not added.
+- **GUI:** `gitk`, measured the same way, counting every process it started.
+
+I ran it on this blog's repository (226 commits, 6-second wait) and on a commits-only clone of git.git (83,404 commits, 25-second wait, long enough for `gitk` to finish loading; its memory stopped growing after about 8 seconds).
+
+<Chart
+  type="bar"
+  horizontal
+  format="plain"
+  caption="Memory for browsing the 83,404-commit history, MiB. The git log figure is peak working set before it exits; tig and gitk are working sets while open, without tig's terminal window (about 10.5 MiB more). On the 226-commit repository the same three were 10.3, 10.4 and 31.2 MiB. Git for Windows 2.56.1, Ryzen 5 7430U, Windows 11."
+  label="Horizontal bar chart, MiB, 83,404 commits: git log 61.6, tig 74.2, gitk 968.9."
+  labels={['git log (CLI)', 'tig (TUI)', 'gitk (GUI)']}
+  series={[
+    { name: 'MiB, 83,404 commits', data: [61.6, 74.2, 968.9] },
+  ]}
+  xTitle="MiB"
+  valueLabels
+  height={220}
+/>
+
+On the small repository there is nothing to choose between them. `tig` used about as much memory as `git log`, `gitk` about three times as much, and all three are smaller than a single browser tab. If someone tells you TUIs are "lighter" than GUIs, this is the case where it does not matter.
+
+On the big one, `gitk` held almost a gigabyte, thirteen times what `tig` held, for the same list of commits. I did not profile why. The process that grew was `wish.exe`, so the memory is in the Tcl/Tk side, not in Git. What I can say is that the cost came from what this particular program keeps in memory for 83,404 rows, not from being a GUI as such. A GUI that loaded commits lazily could be small, and a careless TUI could be large. The CLI has a structural edge here, though: it never has to keep anything for later, because it prints a line and forgets it.
+
+`git log` itself took a median of 0.82 seconds for the full history with output discarded, and 59 ms on the small repository.
+
+## The thing only a CLI does: composition
+
+The real difference shows up when you want the history for something other than reading. Because a CLI writes plain lines to stdout, you can connect it to other programs with a pipe (`|`), and each program in the chain starts working as soon as lines arrive.
+
+Two timings from the same 83,404-commit clone, in Git Bash:
+
+```text
+$ time git log --oneline > /dev/null          # whole history
+0.903, 0.935, 0.898 seconds
+
+$ time (git log --oneline | head -20 > /dev/null)
+0.089, 0.108, 0.081 seconds
+```
+
+Asking for the first 20 lines was about ten times faster, and not because `git log` knew about the 20. `head` exits after 20 lines and closes its end of the pipe. On Linux, the next write by `git log` then raises the `SIGPIPE` signal, which by default ends the writer.[^10] On Git for Windows the effect was the same, as the timing shows: `git log` stopped long before reaching the end of the history.
+
+A second example counts commits per year, which neither `tig` nor `gitk` will do for you:
+
+```text
+$ git log --format=%ad --date=format:%Y | sort | uniq -c | tail -3
+   3967 2024
+   3506 2025
+   3990 2026
+```
+
+That ran in 1.3 seconds over 83,404 commits. Swap `uniq -c` for something else, put it in a script, run it every night on a server you only reach over SSH: all of that works because the interface is text in and text out. A TUI's output is a screen, not a stream, and a GUI's output is pixels. Automating either means scripting key presses or mouse clicks, which breaks as soon as the layout changes.
+
+<Figure
+  caption="What comes out of each kind of program. A CLI produces a stream another program can read; a TUI produces a screen state for a person; a GUI produces pixels and events inside its own window."
+  label="Three panels side by side. The CLI panel shows lines of text flowing out to the right into an arrow labelled pipe, file or script. The TUI panel shows a fixed terminal grid with a highlighted row and a status bar, with keys going in. The GUI panel shows a window with a title bar, a graph pane and a list pane, with a mouse pointer going in."
+>
+  <svg viewBox="0 0 660 230" width="100%" role="img" aria-labelledby="cti-title">
+    <title id="cti-title">Output of a CLI, a TUI and a GUI</title>
+    <g font-family="var(--font-mono, monospace)" font-size="11" fill="var(--fg)">
+      <text x="100" y="20" text-anchor="middle" font-weight="600">CLI</text>
+      <rect x="20" y="32" width="160" height="130" rx="6" fill="var(--bg-subtle)" stroke="var(--line)" />
+      <text x="30" y="54">31c25d6 Add guide…</text>
+      <text x="30" y="72">607e885 Add guide…</text>
+      <text x="30" y="90">1f1fc65 Add guide…</text>
+      <text x="30" y="108">3c277aa Add guide…</text>
+      <text x="30" y="126" fill="var(--fg-muted)">$ _</text>
+      <line x1="100" y1="168" x2="100" y2="196" stroke="var(--series-1)" stroke-width="2" />
+      <polygon points="94,192 106,192 100,202" fill="var(--series-1)" />
+      <text x="100" y="220" text-anchor="middle" fill="var(--fg-muted)">stream: pipe, file, script</text>
+
+      <text x="330" y="20" text-anchor="middle" font-weight="600">TUI</text>
+      <rect x="250" y="32" width="160" height="130" rx="6" fill="var(--bg-subtle)" stroke="var(--line)" />
+      <rect x="256" y="62" width="148" height="16" fill="var(--series-2)" opacity="0.35" />
+      <text x="262" y="54">31c25d6 Add guide…</text>
+      <text x="262" y="74">607e885 Add guide…</text>
+      <text x="262" y="94">1f1fc65 Add guide…</text>
+      <text x="262" y="114">3c277aa Add guide…</text>
+      <rect x="250" y="142" width="160" height="20" fill="var(--series-2)" opacity="0.6" />
+      <text x="258" y="156">[main] 2/226  j k q</text>
+      <text x="330" y="196" text-anchor="middle" fill="var(--fg-muted)">screen state</text>
+      <text x="330" y="214" text-anchor="middle" fill="var(--fg-muted)">keys in</text>
+
+      <text x="560" y="20" text-anchor="middle" font-weight="600">GUI</text>
+      <rect x="480" y="32" width="160" height="130" rx="6" fill="var(--bg)" stroke="var(--line)" />
+      <rect x="480" y="32" width="160" height="18" rx="6" fill="var(--series-3)" opacity="0.5" />
+      <circle cx="494" cy="64" r="4" fill="var(--series-1)" />
+      <line x1="494" y1="68" x2="494" y2="108" stroke="var(--series-1)" stroke-width="2" />
+      <circle cx="494" cy="88" r="4" fill="var(--series-1)" />
+      <circle cx="494" cy="112" r="4" fill="var(--series-1)" />
+      <path d="M494 88 Q510 98 510 110 L510 124" stroke="var(--series-4)" stroke-width="2" fill="none" />
+      <circle cx="510" cy="128" r="4" fill="var(--series-4)" />
+      <rect x="524" y="58" width="108" height="10" rx="2" fill="var(--line)" />
+      <rect x="524" y="82" width="90" height="10" rx="2" fill="var(--line)" />
+      <rect x="524" y="106" width="100" height="10" rx="2" fill="var(--line)" />
+      <rect x="524" y="130" width="80" height="10" rx="2" fill="var(--line)" />
+      <polygon points="600,120 600,140 605,135 610,144 613,142 608,133 615,133" fill="var(--fg)" />
+      <text x="560" y="196" text-anchor="middle" fill="var(--fg-muted)">pixels in a window</text>
+      <text x="560" y="214" text-anchor="middle" fill="var(--fg-muted)">mouse and keys in</text>
+    </g>
+  </svg>
+</Figure>
+
+## When each one fits
+
+None of the three is the grown-up choice. They are good at different things.
+
+| You want to… | Reach for | Why |
+|---|---|---|
+| Do it again tomorrow, in CI, or from a script | CLI | Text in, text out, an exit code to check |
+| Process a lot of output (filter, count, sort) | CLI | Pipes stream, and you can stop early |
+| Explore something interactively on a remote server over SSH | TUI | Needs only a terminal, keyboard driven, fast to redraw |
+| Stay in the keyboard flow while browsing (history, files, processes) | TUI | Single-key commands, no mouse, no window switching |
+| See structure: a branch graph, a side-by-side diff, an image | GUI | Pixels can show shapes and layout text cannot |
+| Learn a tool you have never used | GUI | Menus and buttons show what is possible; a CLI starts as a blank prompt |
+
+Two costs are easy to miss. A CLI is the hardest to discover: nothing on screen tells you `--date=format:%Y` exists, so you live in `--help` and man pages for a while. A TUI has its own keymap to memorize, and every TUI picks different keys. A GUI is easiest to start with and hardest to repeat exactly, because a sequence of clicks is not something you can save and rerun.
+
+The best tools often ship more than one face. Git has all three. Many TUIs, like `tig`, and many GUIs, like `gitk`, run the CLI underneath, which is a good sign: whatever you can see in the window, you can also get as text when you need to automate it.
+
+## Where I am not sure
+
+- **Why gitk got so big.** I measured `wish.exe` at 968.9 MiB of working set and 1,186.1 MiB private on 83,404 commits, but I did not profile the Tcl code. Other GUIs, and `gitk` on Linux or macOS, might behave differently.
+- **Time to first screen.** I measured memory after a fixed wait, not how long each tool took before you could start reading. So I cannot tell you which one lets you start reading first, and `git log`'s 0.82 seconds is not comparable to either.
+- **The terminal's own cost.** A TUI or CLI also needs a terminal, which is itself a GUI program. The plain console host added about 10.5 MiB in my runs; a terminal like Windows Terminal or one inside an editor costs more, and is usually already open anyway.
+- **One machine, one tool per kind.** These are three Git front ends on Windows. They illustrate the categories; they do not rank all CLIs, TUIs and GUIs.
+
+## References
+
+[^1]: Linux man-pages, [termios(3)](https://man7.org/linux/man-pages/man3/termios.3.html), sections "Canonical and noncanonical mode" ("Input is made available line by line"; "In noncanonical mode input is available immediately") and `cfmakeraw`.
+[^2]: Thomas Dickey, [XTerm Control Sequences](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html), DEC private mode 1049: "Save cursor as in DECSC, xterm. After saving the cursor, switch to the Alternate Screen Buffer, clearing it first." The reset form restores the normal screen buffer and the cursor.
+[^3]: Microsoft Learn, [Console Virtual Terminal Sequences](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences). Sequences are interpreted when `ENABLE_VIRTUAL_TERMINAL_PROCESSING` is set with `SetConsoleMode`; the "Alternate Screen Buffer" section lists `ESC [ ? 1049 h`.
+[^4]: Tig project page, [jonas.github.io/tig](https://jonas.github.io/tig/): "Tig is an ncurses-based text-mode interface for git." Version measured: tig 2.6.1 with ncursesw 6.6, as shipped in Git for Windows 2.56.1.
+[^5]: Git documentation, [gitk](https://git-scm.com/docs/gitk), NAME ("The Git repository browser") and History ("the first graphical repository browser, written by Paul Mackerras in Tcl/Tk").
+[^6]: Git documentation, [git](https://git-scm.com/docs/git), `--paginate`: "Pipe all output into less (or if set, $PAGER) if standard output is a terminal." And [git-config](https://git-scm.com/docs/git-config), `--get-colorbool`: whether stdout is a TTY "is taken into account when configuration says auto". The 0 and 226 escape-character counts are my own runs on this blog's repository.
+[^7]: Aanand Prasad, Ben Firshman, Carl Tashian and Eva Parish, [Command Line Interface Guidelines](https://clig.dev/), "Output" section: disable colour when stdout or stderr "is not an interactive terminal (a TTY)" or `NO_COLOR` is set; "If `stdout` is not an interactive terminal, don't display any animations"; offer `--json` for machine-readable output.
+[^8]: [NO_COLOR](https://no-color.org/): command-line software that adds ANSI colour by default should check for a `NO_COLOR` environment variable that, when present and not empty, "prevents the addition of ANSI color."
+[^9]: This blog, [`cli-tui-gui-measure.py`](/files/cli-tui-gui-measure.py) and its [output](/files/cli-tui-gui-measure-output.txt), including the pipeline timings. Python 3.12, standard library only, Windows only. The large repository was `git clone --filter=tree:0 --no-checkout https://github.com/git/git.git` (commits only, 38 MB), taken on December 25, 2026.
+[^10]: Linux man-pages, [pipe(7)](https://man7.org/linux/man-pages/man7/pipe.7.html): "If all file descriptors referring to the read end of a pipe have been closed, then a write(2) will cause a SIGPIPE signal to be generated for the calling process." If the process ignores the signal, the write fails with `EPIPE` instead.

@@ -1,0 +1,31 @@
+git version 2.56.1.windows.1, repository with 226 commits, wait 6 s for TUI/GUI
+
+CLI  git log --oneline   median wall 59 ms, peak working set 10.3 MiB (5 runs, process exits when done)
+TUI  tig                 working set 10.4 MiB, private 7.3 MiB after 6 s (median of 3); its console host adds 10.5 MiB
+     processes: tig.exe 10.4, [conhost.exe 10.5]
+GUI  gitk                working set 31.2 MiB, private 14.5 MiB after 6 s (median of 3)
+     processes: wish.exe 31.2
+
+git log --oneline --decorate: 17,379 bytes plain, 19,267 bytes with --color=always (+10.9%), 470 ESC characters
+git version 2.56.1.windows.1, repository with 83404 commits, wait 25 s for TUI/GUI
+
+CLI  git log --oneline   median wall 816 ms, peak working set 61.6 MiB (5 runs, process exits when done)
+TUI  tig                 working set 74.2 MiB, private 71.2 MiB after 25 s (median of 3); its console host adds 10.5 MiB
+     processes: tig.exe 74.2, [conhost.exe 10.5]
+GUI  gitk                working set 968.9 MiB, private 1186.1 MiB after 25 s (median of 3)
+     processes: wish.exe 968.9
+
+git log --oneline --decorate: 4,794,417 bytes plain, 5,498,439 bytes with --color=always (+14.7%), 174,982 ESC characters
+
+Pipeline timings in the 83,404-commit repository, Git Bash, TIMEFORMAT=%R (seconds):
+git log --oneline > /dev/null: 0.903
+git log --oneline > /dev/null: 0.935
+git log --oneline > /dev/null: 0.898
+git log --oneline | head -20: 0.089
+git log --oneline | head -20: 0.108
+git log --oneline | head -20: 0.081
+git log --format=%ad --date=format:%Y | sort | uniq -c | tail -3:
+   3967 2024
+   3506 2025
+   3990 2026
+1.328
