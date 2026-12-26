@@ -1,0 +1,182 @@
+---
+title: "Anacron backdoor: a 1,680-line patch sat 368 days in Debian testing"
+seoTitle: "Anacron backdoor: 1,680 lines, 368 days"
+description: "A recount of the anacron backdoor from Debian's git history: one 1,680-line patch grew the C code 68% and stayed in Debian testing for 368 days. Stable releases missed it."
+takeaway: "The December 2025 patch added 1,680 lines to anacron's 2,168 lines of C, the largest change in its history, and rode through eight Debian uploads. It sat in Debian testing for 368 days and in released Ubuntu 26.10 for 71."
+pubDate: 2026-12-26
+tags: ['security', 'systems', 'data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+On December 24, Google's security team posted to the oss-security mailing list that Debian's anacron package had carried a backdoor since December 2025.[^1] The affected versions are 2.3-46 through 2.3-53. A commit presented as a feature for checking job scripts against a hash would, given the right 4 KB file in `/tmp`, run that file's contents as root. The thread reached the Hacker News front page within hours,[^2] and Debian, Ubuntu and Kali had fixed packages out by Christmas Day.
+
+Most of the discussion was about the trick itself. I wanted the numbers around it. How big was the patch next to the program it changed, and how long did each distribution actually ship it? All of that sits in public data. Debian keeps the package's full git history on its Salsa server, and Launchpad publishes every Ubuntu upload with a date. So I cloned the repository and counted.
+
+The short answer: one patch made anacron's C code 68% bigger, the largest change the program has had in its recorded history, and nobody flagged it for a year. It also never reached Debian stable or Ubuntu 26.04 LTS, and how close it came to them is a story about release timing more than review.
+
+## A few terms first
+
+**cron** runs commands on a schedule, such as "every Sunday at 3 a.m." If the machine is off at 3 a.m., the job is simply missed. **anacron** fills that gap for laptops and desktops: it remembers when each daily, weekly or monthly job last ran and catches up after the machine boots. It runs as **root**, the all-powerful administrator account, because the jobs it runs often need that.
+
+A **backdoor** is code that gives someone a hidden way in. Here it is a **local privilege escalation**: it doesn't open a network port, but any user or process that can write a file into `/tmp` can get a command run as root.
+
+**Debian** ships software in **suites**. New uploads land in **unstable** (sid), move to **testing** after a few days without serious bugs, and testing is frozen into the next **stable** release every two years or so. Ubuntu and Kali import many packages from Debian, so a change in Debian unstable can spread downstream.
+
+## How I counted
+
+The script clones `salsa.debian.org/debian/anacron` and reads only git metadata: line counts per commit, which release tags contain the bad commit, and which later commits touched the same files.[^3] It then calls the Launchpad API for Ubuntu's publishing history of the `anacron` source package. It never builds or runs anacron. Dates for Debian testing migrations and Kali imports come from the Debian package tracker and Kali's package page, which I read by hand.[^4][^5] Everything here was run on December 26, 2026.
+
+## One patch, 68% more anacron
+
+The commit, `2ae4c00`, is titled "add support for checking scripts."[^6] It touches 11 files and adds 1,680 lines while removing 195. Before it, anacron's top-level C source and headers came to 2,168 lines. After it, 3,653.
+
+That is unusual for this project. Upstream anacron has stayed at version 2.3 for the whole life of Debian's repository, which has 231 commits, and only 23 of them touch the C files at all. Most of those are a handful of lines: a memory leak here, a build warning there.
+
+<Chart
+  type="bar"
+  horizontal
+  format="plain"
+  caption="The ten largest changes to anacron's top-level C and header files in Debian's git history, in lines added plus removed. The backdoor commit is larger than the import of the whole upstream program in 2009."
+  label="Horizontal bar chart of lines changed per commit. Backdoor commit, December 2025: 1,875. Import of upstream 2.3, 2009: 1,794. Revert of the backdoor, December 2026: 1,587. Debian patch 2.3-13, 2006: 298. List obsolete timestamp files, October 2025: 84. Mail charset, 2012: 22. Clean up temporary files, April 2025: 22. Matchrx memory leak fix, October 2025: 20. Log function type fix, December 2024: 20. Runjob mkstemp change, December 2024: 18."
+  labels={['Backdoor (2025)', 'Upstream 2.3 (2009)', 'Revert (2026)', 'Patch 2.3-13 (2006)', 'Timestamps (2025)', 'Mail charset (2012)', 'Temp files (2025)', 'matchrx fix (2025)', 'log() fix (2024)', 'mkstemp (2024)']}
+  series={[{ name: 'Lines added + removed', data: [1875, 1794, 1587, 298, 84, 22, 22, 20, 20, 18] }]}
+  xTitle="Lines changed in .c and .h files"
+  height={360}
+/>
+
+The size has a ready explanation, which is part of what makes it work. A hash check needs a hash function, so the patch brings its own SHA-256 (`sha256.c`, `sha256.h`) and a base64 codec (`base64.c`, `base64.h`). Those four new files account for 682 lines, 40.6% of everything added. The other 998 added lines are spread across seven existing files, with the two biggest edits in `runjob.c` (+347) and `readtab.c` (+332), the files that start jobs and parse the job table.
+
+<Chart
+  type="bar"
+  horizontal
+  stacked
+  format="plain"
+  caption="Lines added by the backdoor commit, grouped by file. The SHA-256 and base64 files are new vendored code; the rest are edits to anacron's existing source, where the advisory places the hidden logic."
+  label="Stacked horizontal bar chart of lines added. Edits to existing files: runjob.c 347, readtab.c 332, main.c 177, four other files (global.h 49, lock.c 39, log.c 34, matchrx.c 20) 142. New vendored files: sha256.c and sha256.h 380, base64.c and base64.h 302."
+  labels={['runjob.c', 'readtab.c', 'sha256.c + .h', 'base64.c + .h', 'main.c', '4 other files']}
+  series={[
+    { name: 'Edits to existing files', data: [347, 332, 0, 0, 177, 142] },
+    { name: 'New vendored crypto', data: [0, 0, 380, 302, 0, 0] },
+  ]}
+  xTitle="Lines added"
+/>
+
+A reviewer skimming this sees two familiar-looking crypto files nobody wants to read line by line, plus a lot of plumbing for a new option. According to the advisory, the hidden part lives in that plumbing: a base64 string tucked into the table of error messages in `readtab.c`, a check for a `/tmp/anacron-XXXXXXX` file of exactly 4 KB whose SHA-256 matches, a job record that `main.c` keeps out of the log output, and a path in `runjob.c` that ends up passing the file's contents to `execl` as a "mailer command."[^1]
+
+<Mermaid
+  caption="The trigger chain as the oss-security advisory describes it. The match means a file named /tmp/anacron-XXXXXXX, exactly 4 KB, whose SHA-256 equals a hash hidden as base64 in err_msgs. No step needs network access."
+  label="Flowchart: anacron reads its job table. If a file named /tmp/anacron- followed by seven characters exists, is exactly 4 KB, and its SHA-256 matches a hash hidden as base64 in an error-message table, a hidden job is added and left out of log output. When that job launches, the file's contents are treated as a mailer command and run with execl as root. Otherwise anacron runs normally."
+  code={`
+flowchart TD
+  A["anacron starts as root<br/>and reads anacrontab"] --> B{"Matching 4 KB file<br/>in /tmp?"}
+  B -- no --> C["Normal run"]
+  B -- yes --> D["Hidden job record added,<br/>kept out of the log"]
+  D --> E["Job launch treats file contents<br/>as a 'mailer command'"]
+  E --> F["execl runs it as root"]
+`}
+/>
+
+The researchers could not say what the real 4 KB payload does. They think it is likely a stager, a small first piece that fetches something larger. To prove the path worked, they swapped in a hash for their own file containing `id > /tmp/backdoor` and got `uid=0(root)`.[^1]
+
+## Staged a month ahead
+
+The commit cites Debian bug #1120956, and that bug is the cover story. It was opened on November 18, 2025 by the same name that later authored the commit.[^7] The report describes a real-sounding annoyance: after editing a script used by a weekly job, the reporter saw hourly "Unknown named period" errors and asked whether anacron could detect changed scripts. The maintainer replied that `@weekly` support had been added in 2.3-44 and that checking scripts "would be harder." The reporter answered that they would send a patch.
+
+<Mermaid
+  caption="From feature request to Debian testing, using dates from the bug log, the git commit metadata and the Debian package tracker."
+  label="Sequence diagram. November 18 2025: the contributor opens bug 1120956 asking for script checking. November 21: the maintainer replies that it would be harder; the contributor says they will send a patch. December 15: commit authored. December 16: commit applied by the maintainer. December 18: version 2.3-46 uploaded to unstable, closing the bug. December 22: 2.3-46 migrates to testing."
+  code={`
+sequenceDiagram
+  participant C as Contributor
+  participant M as Debian maintainer
+  participant A as Debian archive
+  C->>M: Nov 18, 2025: opens bug 1120956 (detect changed scripts)
+  M->>C: Nov 21: "would be harder"
+  C->>M: Nov 21: will send a patch
+  C->>M: Dec 15: commit 2ae4c00 authored
+  Note over M: Dec 16: commit applied to Salsa
+  M->>A: Dec 18: 2.3-46 to unstable, closes the bug
+  Note over A: Dec 22: 2.3-46 migrates to testing
+`}
+/>
+
+From authored commit to Debian unstable took three days. The contributor has exactly one commit in the repository. The patch did not arrive as a Salsa merge request; the project's merge request list has nothing from that period. How it was delivered isn't visible in the public record I could find.
+
+## Eight uploads carried it forward
+
+The commit is contained in eight Debian release tags, every upload from 2.3-46 to 2.3-53. All eight were made by the package's regular maintainer, who was actively improving it: systemd service fixes in April, man page corrections and udev rules for power events in November.
+
+| Version | Uploaded | Suite | Reached testing |
+| --- | --- | --- | --- |
+| 2.3-46 | 2025-12-18 | unstable | 2025-12-22 |
+| 2.3-47 | 2026-01-06 | unstable | 2026-01-09 |
+| 2.3-48 | 2026-04-11 | unstable | (superseded) |
+| 2.3-49 | 2026-04-13 | experimental | n/a |
+| 2.3-50 | 2026-04-14 | unstable | 2026-04-16 |
+| 2.3-51 | 2026-11-07 | experimental | n/a |
+| 2.3-52 | 2026-11-19 | unstable | 2026-11-23 |
+| 2.3-53 | 2026-11-26 | unstable | 2026-11-29 |
+
+Between the backdoor and its revert there are 33 commits, and two of them edited the backdoored files directly. On January 6, `global.h` got a fix for build failures on GNU Hurd. On November 19, `base64.c` got a fix for a compiler warning about a `const` qualifier. Neither change was near the hidden logic, and I don't read anything into them beyond this: being inside a file to fix a warning is not the same as reviewing it. That is the uncomfortable part for anyone who maintains a package alone.
+
+## Who actually shipped it
+
+Here is where the timeline matters more than the code. Debian 13 "trixie", the current stable release, ships 2.3-43. Ubuntu 26.04 LTS "resolute" took 2.3-45ubuntu1 on November 5, 2025, six weeks before the backdoor existed, and never moved off it.[^8] Both stay clean. The exposure was in rolling and short-lived releases.
+
+<Chart
+  type="bar"
+  horizontal
+  format="plain"
+  valueLabels
+  caption="Days each channel carried an affected anacron, from the first affected version arriving to the fixed version arriving. The two Ubuntu 26.10 bars count from its development pocket (June 11) and from its release (October 15); it was fixed with USN-9926-1 on December 25. Debian 13 and Ubuntu 26.04 LTS never got it."
+  label="Horizontal bar chart of days exposed. Commit authored to oss-security report: 373. Debian testing: 368. Kali rolling: 366. Ubuntu 26.10 counting from the development pocket: 197. Ubuntu 26.10 as a released stable version: 71. Debian stable trixie and Ubuntu 26.04 LTS: 0."
+  labels={['Commit to report', 'Debian testing', 'Kali rolling', '26.10 incl. dev', '26.10 released', 'Debian 13, 26.04']}
+  series={[{ name: 'Days', data: [373, 368, 366, 197, 71, 0] }]}
+  xTitle="Days"
+  height={300}
+/>
+
+Ubuntu is the case worth pausing on. Launchpad shows 2.3-50ubuntu1 published to the 26.10 "stonking" development series on June 11, 2026. 26.10 was released on October 15 with it, and stayed that way until 2.3-50ubuntu1.1 landed in the security and updates pockets on December 25. That update is a single revert, tracked as LP #2194102 and announced as USN-9926-1 for CVE-2026-159651.[^9][^10] Kali's package page shows the same pattern from the other side: 2.3-46 imported on December 24, 2025 and 2.3-53.1 imported on December 25, 2026.[^5]
+
+How many machines that adds up to isn't public. Debian's popularity contest counts anacron installs but doesn't split them by suite, and most reporting systems run stable. Ubuntu doesn't publish per-release install counts for individual packages.
+
+## The fix took a day; the cleanup took two
+
+The response was fast. The report reached Debian's security team on December 23. On December 24 a Debian developer pushed a revert and uploaded 2.3-53.1, which migrated to testing the next day.[^4]
+
+The revert, though, isn't a perfect mirror. It changes 10 files, not 11, and removes 1,392 lines against the original 1,680 added. Comparing the tree from before the backdoor with the current head, one C file differs: `base64.c`, all 292 lines, still there. The two later maintainer edits explain why: running `git revert` on the bad commit locally, from the tree just before the real revert, stops with conflicts in exactly `base64.c` and `global.h`, so those files had to be resolved by hand, and `base64.c` was kept. Nothing calls its functions anymore and its header is gone, but anacron's Makefile builds every `.c` file in the directory (`csources := $(wildcard *.c)`), so the dead decoder was still being compiled into the fixed package. A Debian developer opened a merge request on December 25 titled "Drop dead code from backdoor commit left after cleanup."[^11] It was still open when I checked.
+
+## What the numbers don't show
+
+- **Whether anyone was attacked.** The advisory found the mechanism, not victims. The trigger needs local file creation, so it would pair with some other foothold.
+- **What the payload does.** Only its hash is public. "Likely a stager" is the researchers' estimate.
+- **How the patch was delivered.** Not through a merge request, and the bug log doesn't show an attachment. Email to the maintainer is plausible but not visible.
+- **Line counts are a crude proxy.** A 1,680-line patch is big for anacron, small for most projects. The ratio to the existing code is what makes it stand out.
+- **Exposure is not usage.** "368 days in testing" means the package was available to anyone tracking testing. Debian testing is not recommended for production, and many testing users don't install anacron at all.
+
+## Takeaways
+
+- The backdoor arrived as one commit that added 1,680 lines to a program with 2,168 lines of C, the largest change in anacron's Debian history and bigger than the 2009 import of the whole upstream program.
+- 40.6% of the added lines were vendored SHA-256 and base64 code, which gave the patch a plausible reason to be large and a lot of code nobody reads closely.
+- It shipped in eight consecutive uploads over eleven months, by a maintainer actively working on the package, and two of those uploads edited the backdoored files without anyone noticing.
+- Debian testing carried it for 368 days and Kali for 366. Ubuntu 26.10 shipped it in a released version for 71 days. Debian 13 and Ubuntu 26.04 LTS missed it because they had already taken older versions.
+- The fix took one day from report to upload. The revert left 292 lines of dead code behind, which a follow-up merge request is removing.
+
+The script and its full output are in `/files/`; it needs only `git` and Python, and it reruns in under a minute.[^3]
+
+## References
+
+[^1]: Charlie Schaezlein et al., "backdoor in upstream anacron since Dec 2025," oss-security mailing list, December 24, 2026. [openwall.com/lists/oss-security/2026/12/24/12](https://www.openwall.com/lists/oss-security/2026/12/24/12)
+[^2]: Hacker News discussion, item 51041924. [news.ycombinator.com/item?id=51041924](https://news.ycombinator.com/item?id=51041924)
+[^3]: Recount script and output, run December 26, 2026 against a clone of `salsa.debian.org/debian/anacron` and the Launchpad API: [anacron-backdoor-recount.py](/files/anacron-backdoor-recount.py), [anacron-backdoor-recount-output.txt](/files/anacron-backdoor-recount-output.txt)
+[^4]: Debian Package Tracker, anacron (upload and testing migration news). [tracker.debian.org/pkg/anacron](https://tracker.debian.org/pkg/anacron)
+[^5]: Kali Linux package tracker, anacron. [pkg.kali.org/pkg/anacron](https://pkg.kali.org/pkg/anacron)
+[^6]: Debian Salsa, anacron commit 2ae4c00 "add support for checking scripts." [salsa.debian.org, commit 2ae4c00](https://salsa.debian.org/debian/anacron/-/commit/2ae4c0027845700e4ac8a9031c1804a0b318c8eb)
+[^7]: Debian bug #1120956, "anacron: Add support for checking scripts." [bugs.debian.org/cgi-bin/bugreport.cgi?bug=1120956](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1120956)
+[^8]: Launchpad, anacron source package publishing history in Ubuntu. [launchpad.net, anacron publishing history](https://launchpad.net/ubuntu/+source/anacron/+publishinghistory)
+[^9]: Launchpad, anacron 2.3-50ubuntu1.1 (changelog, LP #2194102). [launchpad.net/ubuntu/+source/anacron/2.3-50ubuntu1.1](https://launchpad.net/ubuntu/+source/anacron/2.3-50ubuntu1.1)
+[^10]: Ubuntu Security Notices, "USN-9926-1: Anacron vulnerability," December 25, 2026. [ubuntu.com/security/notices?q=anacron](https://ubuntu.com/security/notices?q=anacron)
+[^11]: Debian Salsa, anacron merge request !10, "Drop dead code from backdoor commit left after cleanup," opened December 25, 2026. [salsa.debian.org, anacron merge request 10](https://salsa.debian.org/debian/anacron/-/merge_requests/10)

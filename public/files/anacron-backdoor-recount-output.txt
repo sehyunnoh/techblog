@@ -1,0 +1,76 @@
+== The commit ==
+author   Henri P <happysquirrel369@gmail.com> 2025-12-15 19:52:28 +0100
+committer Lance Lin 2025-12-16 18:22:48 +0700
+
+files 11, +1680 -195
+new vendored base64/sha256 files: +682 (40.6% of added lines)
+edits to existing anacron files: +998 -195
+  runjob.c   + 347 -  72
+  readtab.c  + 332 -  68
+  sha256.c   + 309 -   0
+  base64.c   + 292 -   0
+  main.c     + 177 -  15
+  sha256.h   +  71 -   0
+  global.h   +  49 -   8
+  lock.c     +  39 -   5
+  log.c      +  34 -  11
+  matchrx.c  +  20 -  16
+  base64.h   +  10 -   0
+top-level C/H lines: before 2168, after 3653
+
+== Debian uploads that contain it ==
+  debian/2.3-46 2025-12-18 Lance Lin
+  debian/2.3-47 2026-01-06 Lance Lin
+  debian/2.3-48 2026-04-11 Lance Lin
+  debian/2.3-49 2026-04-13 Lance Lin
+  debian/2.3-50 2026-04-14 Lance Lin
+  debian/2.3-51 2026-11-07 Lance Lin
+  debian/2.3-52 2026-11-19 Lance Lin
+  debian/2.3-53 2026-11-26 Lance Lin
+
+== Commits between the backdoor and the revert ==
+33 commits
+  touched a backdoored file: 9d431e8 2026-11-19 Lance Lin | base64.c: Fix build warning for const qualifier
+  touched a backdoored file: 0e7935a 2026-01-06 Lance Lin | global.h: Fix hurd build failures
+
+== The revert ==
+files 10, +195 -1392
+C/H differences between pre-backdoor tree and current HEAD:
+base64.c | 292 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 292 insertions(+)
+files mentioning b64_ at HEAD: ['HEAD:base64.c']
+
+== Largest changes to anacron's own C/H files, whole history ==
+23 commits changed top-level C/H files
+   1875 lines  2ae4c00  2025-12-15 Henri P | add support for checking scripts
+   1794 lines  ee17746  2009-10-15 Peter Eisentraut | Imported Upstream version 2.3
+   1587 lines  1a02eb9  2026-12-24 Sébastien Delafond | Revert "add support for checking scripts"
+    298 lines  d114b85  2006-10-14 Pascal Hakim | Imported Debian patch 2.3-13
+     84 lines  d39dd35  2025-10-03 Lance Lin | global.h, main.c, readtab.c: Add option to list obsolete timestamp files for an anacrontab file and spool directory respectively (See #870881)
+     22 lines  c939c8c  2012-04-20 Peter Eisentraut | Set charset in mails sent by anacron based on system locale, adapted from Debian cron package (closes: #602376)
+     22 lines  71d18ba  2025-04-20 Christian Goeschel Ndjomouo | Clean up temporary files
+     20 lines  9f742e5  2025-10-24 Lance Lin | matchrx.c: Free allocated memory before return to fix memory leaks
+     20 lines  2dd0ded  2024-12-24 Lance Lin | log.c: Fix conflicting types for built-in function 'log'
+     18 lines  cbb71b4  2024-12-24 Lance Lin | runjob.c: Remove const for 'putenv' argument, remove unused variable 'int r', and replace 'tempnam' usage with 'mkstemp'
+
+== Ubuntu publishing history (Launchpad API) ==
+  2.3-53.1ubuntu1 tenacious Release Published 2026-12-25
+  2.3-53.1ubuntu1 tenacious Proposed Deleted 2026-12-25
+  2.3-50ubuntu1.1 stonking Updates Published 2026-12-25
+  2.3-50ubuntu1.1 stonking Security Published 2026-12-25
+  2.3-50ubuntu1 tenacious Release Superseded 2026-10-15
+  2.3-50ubuntu1 stonking Release Published 2026-06-11
+  2.3-50ubuntu1 stonking Proposed Deleted 2026-06-04
+  2.3-45ubuntu1 stonking Release Superseded 2026-04-24
+  2.3-45ubuntu1 resolute Release Published 2025-11-05
+  2.3-45ubuntu1 resolute Proposed Deleted 2025-11-04
+  2.3-43ubuntu1 resolute Release Superseded 2025-10-09
+  2.3-43ubuntu1 questing Release Published 2025-06-12
+
+== Exposure windows (days) ==
+  commit to oss-security report                  2025-12-15 -> 2026-12-23   373
+  Debian testing (migrated -> fixed migrated)    2025-12-22 -> 2026-12-25   368
+  Kali rolling (2.3-46 -> 2.3-53.1 imported)     2025-12-24 -> 2026-12-25   366
+  Ubuntu 26.10 dev pocket -> security update     2026-06-11 -> 2026-12-25   197
+  Ubuntu 26.10 as a released stable -> update    2026-10-15 -> 2026-12-25    71
+  report to fixed upload in Debian unstable      2026-12-23 -> 2026-12-24     1
