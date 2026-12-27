@@ -1,0 +1,66 @@
+Node v26.13.1, AMD Ryzen 5 7430U with Radeon Graphics
+
+== A. Measured: one-row transactions in SQLite (200,000-row table, WAL mode) ==
+apply, synchronous=NORMAL          n=50000  mean 0.115 ms  p50 0.027  p99 0.113  p99.9 43.58  max 65.91
+commit, synchronous=FULL (fsync)   n=2000  mean 2.16 ms  p50 1.97  p99 3.69  p99.9 42.96  max 45.14
+Single apply thread capacity = 1 / mean = 8,714 transactions/s
+Samples above 1 ms (stalls): 169 of 50000 (0.34%), holding 70.5% of all apply time
+
+== 1. Steady-state replica lag vs apply-thread utilization (300 s simulated per row) ==
+lag = apply finish on replica - commit on leader. M/G/1 = Pollaczek-Khinchine mean wait + mean apply + mean one-way.
+Utilization rho is always relative to the measured capacity (with stalls), so both variants get the same write rate.
+-- measured apply times (with stalls)
+rho    writes/s   mean lag   M/G/1 mean   p50       p99       p99.9     max      (ms)
+0.30     2,614       7.03         6.96     0.331     72.53       124       212
+0.50     4,357      15.29        15.73     0.403       116       202       267
+0.70     6,100      36.80        36.20     20.28       217       299       379
+0.80     6,971      53.56        61.79     35.47       273       361       414
+0.90     7,843        136          139     98.14       675       924       995
+0.95     8,278        231          292       169       819       936       984
+-- stalls removed (samples <= 1 ms)
+rho    writes/s   mean lag   M/G/1 mean   p50       p99       p99.9     max      (ms)
+0.30     2,614      0.309        0.298     0.298     0.557     0.691      1.44
+0.50     4,357      0.318        0.299     0.308     0.570     0.709      1.39
+0.70     6,100      0.328        0.301     0.318     0.582     0.727      1.37
+0.80     6,971      0.333        0.303     0.323     0.588     0.732      1.44
+0.90     7,843      0.338        0.304     0.328     0.595     0.744      1.40
+0.95     8,278      0.340        0.304     0.330     0.598     0.751      1.52
+
+== 2. Catch-up after the replica pauses replay from t=10 s to t=15 s ==
+Predicted drain time after the pause = 5 s x rho / (1 - rho).
+rho 0.50: peak lag 5.00 s, back under 50 ms at t=19.4 s (4.4 s after replay resumed; predicted 5.0 s)
+rho 0.80: peak lag 5.16 s, back under 50 ms at t=33.1 s (18.1 s after replay resumed; predicted 20.0 s)
+rho 0.90: peak lag 5.30 s, back under 50 ms at t=62.5 s (47.5 s after replay resumed; predicted 45.0 s)
+rho 0.95: peak lag 5.64 s, back under 50 ms at t=92.5 s (77.5 s after replay resumed; predicted 95.0 s)
+Worst lag (s) per 1-second bucket of commit time, every 2 s from t=0 to t=118:
+rho 0.5: 0.08, 0.08, 0.1, 0.07, 0.09, 5, 4, 2.91, 1.93, 0.77, 0.06, 0.13, 0.08, 0.08, 0.05, 0.13, 0.06, 0.07, 0.09, 0.1, 0.08, 0.06, 0.08, 0.05, 0.08, 0.05, 0.06, 0.06, 0.14, 0.15, 0.06, 0.15, 0.04, 0.07, 0.1, 0.05, 0.09, 0.1, 0.05, 0.05, 0.07, 0.05, 0.07, 0.08, 0.08, 0.06, 0.07, 0.05, 0.09, 0.13, 0.07, 0.08, 0.09, 0.13, 0.05, 0.09, 0.12, 0.05, 0.09, 0.06
+rho 0.8: 0.09, 0.09, 0.09, 0.1, 0.16, 5.13, 4.63, 4.16, 3.62, 3.17, 3.09, 2.98, 2.46, 1.88, 1.47, 0.82, 0.49, 0.16, 0.23, 0.2, 0.23, 0.15, 0.11, 0.17, 0.15, 0.23, 0.14, 0.33, 0.19, 0.16, 0.14, 0.16, 0.15, 0.15, 0.11, 0.1, 0.12, 0.11, 0.16, 0.15, 0.09, 0.13, 0.15, 0.15, 0.12, 0.17, 0.12, 0.41, 0.3, 0.12, 0.2, 0.11, 0.29, 0.05, 0.22, 0.24, 0.33, 0.16, 0.08, 0.11
+rho 0.9: 0.11, 0.06, 0.26, 0.21, 0.23, 5.3, 5.07, 4.7, 4.52, 4.25, 3.75, 3.92, 3.7, 3.46, 3.38, 3.46, 3.35, 3.12, 2.78, 2.41, 2.18, 1.71, 1.3, 0.94, 1.08, 1.16, 0.99, 0.73, 0.73, 0.48, 0.34, 0.18, 0.13, 0.1, 0.31, 0.45, 0.4, 0.1, 0.19, 0.28, 0.49, 0.4, 0.14, 0.29, 0.41, 0.27, 0.45, 0.46, 0.57, 0.27, 0.19, 0.2, 0.32, 0.35, 0.43, 0.51, 0.7, 0.52, 1.05, 0.56
+rho 0.95: 0.31, 0.39, 0.24, 0.19, 0.39, 5.3, 5.33, 5.29, 4.83, 5.08, 5.64, 5.23, 5, 4.67, 4.43, 4.16, 3.98, 4.09, 4.34, 4.31, 4.12, 4.28, 4.2, 3.63, 3.66, 3.12, 3.01, 2.92, 2.87, 2.68, 2.42, 2.28, 1.92, 1.61, 1.86, 2.06, 1.93, 1.82, 1.91, 1.83, 1.89, 1.71, 1.31, 0.97, 0.81, 0.69, 0.29, 0.35, 0.13, 0.18, 0.18, 0.46, 0.19, 0.32, 0.61, 0.42, 0.63, 0.62, 0.48, 0.16
+
+== 3. Chance a read that arrives t ms after a write misses it (replica has not applied it yet) ==
+scenario                                        1ms      2ms      5ms     10ms     20ms     50ms    100ms    200ms    500ms   1000ms
+same DC, rho 0.5                             41.51%   40.51%   38.43%   35.69%   29.63%   10.31%    1.60%    0.02%    0.00%    0.00%
+same DC, rho 0.5, stalls removed            4.0e-3%    0.00%    0.00%    0.00%    0.00%    0.00%    0.00%    0.00%    0.00%    0.00%
+same DC, rho 0.9                             88.42%   88.04%   87.13%   85.89%   82.96%   71.81%   58.79%   38.94%   10.05%    3.24%
+far region, rho 0.5                         100.00%  100.00%  100.00%  100.00%  100.00%  100.00%   13.19%    0.49%    0.00%    0.00%
+same DC, rho 0.5, 5 s pause every 10 min     42.21%   41.19%   39.03%   36.19%   30.16%   11.49%    3.54%    1.74%    1.58%    1.41%
+
+== 4. Commit latency by acknowledgment rule (leader + replicas A, B in the same DC, C in a far region) ==
+Leader commit = measured fsync commit. A replica acks after receiving the record and fsyncing it.
+Round trips (assumed): A, B lognormal median 0.5 ms; C lognormal median 108.5 ms (part 1, home to Ireland).
+async              p50    1.97 ms   p99    3.69 ms
+wait for 1 (any)   p50    4.44 ms   p99    6.21 ms
+wait for 2 of 3    p50    4.69 ms   p99    7.38 ms
+wait for all 3     p50     113 ms   p99     127 ms
+Async at 400 writes/s: acknowledged writes on no replica when the leader dies, mean 0.15, worst of 20,000 crashes 4.
+If the replicas are cut off for 43 s first (GitHub, 2018), the arithmetic is 400 x 43 = 17,200 writes.
+
+== 5. Read-your-writes and monotonic reads, two same-DC replicas at rho 0.9 ==
+read   1 ms after own write: random replica stale 77.52%; wait-for-position stale 0%, waited on 77.52% of reads, wait p99 591 ms, p99.9 701 ms, max 739 ms
+read  10 ms after own write: random replica stale 74.52%; wait-for-position stale 0%, waited on 74.52% of reads, wait p99 581 ms, p99.9 693 ms, max 731 ms
+read 100 ms after own write: random replica stale 45.54%; wait-for-position stale 0%, waited on 45.54% of reads, wait p99 493 ms, p99.9 602 ms, max 642 ms
+two reads   1 ms apart: second read older than first, random replica 24.92%, sticky replica 0.00%
+two reads  10 ms apart: second read older than first, random replica 24.08%, sticky replica 0.00%
+two reads 100 ms apart: second read older than first, random replica 15.80%, sticky replica 0.00%
+(Leader write rate here: 7,843/s, so 1 ms of lag is about 7.8 writes behind; 940,268 writes simulated.)

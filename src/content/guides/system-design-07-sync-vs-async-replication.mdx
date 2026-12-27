@@ -1,0 +1,270 @@
+---
+title: 'Sync vs Async Replication: 2 ms vs 113 ms Commits, and the Stale Reads In Between'
+seoTitle: 'Sync vs Async Replication: 2 ms vs 113 ms'
+description: 'Async replicas can serve data that is seconds old; sync replication makes every commit wait for another machine. I measured both: lag, stale reads, catch-up time and commit latency.'
+pubDate: 2026-12-27
+updatedDate: 2026-12-27
+tags: ['architecture', 'data', 'backend', 'tutorial']
+track: 'system-design'
+part: 7
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+A user changes their display name, the page reloads, and the old name is still there. They change it again. Now there are two "name changed" events in the audit log, and a support ticket saying the settings page is broken. Nothing is broken. The write went to the primary database, and the read that drew the page went to a copy that hadn't caught up yet.
+
+That gap between a write landing on one machine and showing up on another is **replication lag**. You can shrink it, hide it from the user who caused it, or make every commit wait until the copies have the data. Each option has a price, and this part puts numbers on them.
+
+This is part 7 of the [System Design series](/system-design/). [Part 1](/system-design/01-back-of-the-envelope-estimation/) sent the URL shortener's reads to replicas, and [part 2](/system-design/02-requirements-to-first-design/) drew a "standby" box without saying what it costs. Here I measure how long a small transaction takes to apply on my laptop and feed that into a simulation of a leader and its replicas.
+
+## The words you need first
+
+**Replication** means keeping copies of the same data on several machines, called **replicas**, to survive a machine dying, to spread reads, or to put data near users in other regions.
+
+In **single-leader replication**, one replica, the **leader** (also called the primary or source), accepts all writes. It streams its log of changes to the **followers** (standbys), which apply them in the same order. PostgreSQL ships its write-ahead log, the file from [part 6](/system-design/06-b-tree-vs-lsm-tree/); MySQL ships its binary log. Multi-leader and leaderless designs trade lag for write conflicts, and part 13 covers what they promise.
+
+**Asynchronous replication** means the leader tells the client "committed" as soon as the change is durable on the leader, and ships it to followers afterwards. **Synchronous replication** means the leader waits until one or more followers confirm they have the change before answering. **Semi-synchronous** is MySQL's name for waiting on at least one follower.
+
+**Replication lag** is the time between a commit on the leader and the moment a follower has applied it, so that queries on the follower can see it. PostgreSQL reports it per standby in three steps. Its `replay_lag` column is the "time elapsed between flushing recent WAL locally and receiving notification that this standby server has written, flushed and applied it," and the docs add that for an asynchronous standby it "approximates the delay before recent transactions became visible to queries."[^1]
+
+A **stale read** is a read that returns data older than a write that has already been committed. Douglas Terry and his colleagues at Xerox PARC named the two guarantees that matter most to the person who just wrote something, in a 1994 paper:[^2]
+
+- **Read your writes**: "read operations reflect previous writes."
+- **Monotonic reads**: "successive reads reflect a non-decreasing set of writes."
+
+Their first example is the one above, set in an older system: "After changing his password, a Grapevine user would occasionally type the new password and receive an 'invalid password' response," because the login check "contacted a server to which the new password had not yet propagated."[^2]
+
+## Three versions of a replicated database
+
+### v1: one standby, for failover only
+
+<Mermaid
+  caption="Version 1: all reads and writes go to the leader; one standby receives the log asynchronously and is there only to take over if the leader dies."
+  label="Flowchart. The app sends reads and writes to the leader. The leader acknowledges the commit, then streams its log to a standby asynchronously. The standby serves no traffic."
+  code={`
+flowchart LR
+  APP["app servers"] -- "reads and writes" --> L[("leader")]
+  L -- "1. commit is durable here,<br/>client gets OK" --> APP
+  L -. "2. log streamed afterwards<br/>(asynchronous)" .-> S[("standby<br/>no traffic")]
+`}
+/>
+
+Nobody reads from the standby, so nobody sees a stale read. Lag matters only when the leader dies: anything it acknowledged but had not shipped is gone. PostgreSQL says so directly: with asynchronous replication, "if the primary server crashes then some transactions that were committed may not have been replicated to the standby server, causing data loss."[^3] MySQL's manual puts it the same way: "if the source crashes, transactions that it has committed might not have been transmitted to any replica."[^4]
+
+### v2: read replicas
+
+<Mermaid
+  caption="Version 2: writes still go to the leader, but reads are spread across replicas. Read capacity grows with every replica, and so does the number of places a stale read can come from."
+  label="Flowchart. App servers send writes to the leader and reads to a router, which spreads them over replica 1 and replica 2. The leader streams its log to both replicas asynchronously. A note on the path from the leader to the replicas says lag is usually milliseconds and sometimes seconds."
+  code={`
+flowchart LR
+  APP["app servers"] -- "writes" --> L[("leader")]
+  APP -- "reads" --> RT["read router"]
+  RT --> R1[("replica 1")]
+  RT --> R2[("replica 2")]
+  L -. "async log stream<br/>lag: usually ms, sometimes s" .-> R1
+  L -. "async log stream" .-> R2
+`}
+/>
+
+Part 1's estimate pointed here, with reads outnumbering writes 100 to 1. It is also where the display-name bug comes from. PostgreSQL's documentation sets the expectation: there is "a small delay between committing a transaction in the primary and the changes becoming visible in the standby," "typically under one second assuming the standby is powerful enough to keep up with the load."[^3] The second half of that sentence turns out to be the important half.
+
+### v3: wait for one nearby copy, route reads by session
+
+<Mermaid
+  caption="Version 3: the leader waits for one nearby replica before acknowledging, ships to a far region asynchronously, and the read router uses the session's last write position to pick a replica that already has it."
+  label="Flowchart. The app writes to the leader. The leader waits for an acknowledgment from replica A or replica B in the same data center before answering, and streams asynchronously to replica C in another region. The app sends reads with its last write position to a router. The router sends the read to a replica that has applied that position, or waits, or falls back to the leader."
+  code={`
+flowchart LR
+  APP["app servers"] -- "write" --> L[("leader")]
+  L -- "wait for 1 ack" --> A[("replica A<br/>same DC")]
+  L -- "wait for 1 ack" --> B[("replica B<br/>same DC")]
+  L -. "async" .-> C[("replica C<br/>far region")]
+  L -- "OK + log position P" --> APP
+  APP -- "read, needs P" --> RT["session-aware router"]
+  RT -- "replica has applied P" --> A
+  RT -- "none has P yet" --> L
+`}
+/>
+
+Waiting for one nearby follower closes the data-loss window for one round trip inside the data center. MySQL's semi-synchronous mode "guarantees that if the source crashes, all the transactions that it has committed have been transmitted to at least one replica," and it states the cost: "the amount of slowdown is at least the TCP/IP roundtrip time to send the commit to the replica."[^4] PostgreSQL can wait for any 2 of 3 standbys (`ANY 2 (s1, s2, s3)`, a quorum) or for named ones in priority order (`FIRST`).[^3]
+
+On the read side, each write returns its position in the log (an LSN in PostgreSQL, a GTID in MySQL), the app keeps it for the session, and a replica serves the read only once it has applied that position. PostgreSQL's `pg_last_wal_replay_lsn()` "returns the last write-ahead log location that has been replayed during recovery,"[^5] and MySQL's `WAIT_FOR_EXECUTED_GTID_SET()` will "wait until the server has applied all of the transactions whose global transaction identifiers are contained in gtid_set."[^6] It is the same idea Terry's paper proposed for read-your-writes: track the session's writes and, before each read, "check that the write-set is a subset" of what the server has.[^2]
+
+## The numbers: what decides lag
+
+A follower applies the log in order. With one apply thread, as in my model, its capacity is one transaction per average apply time. Faster writes than that and lag grows without limit; slower, and lag is queueing behind whatever happened to be slow. Write rate over capacity is the thread's **utilization**, ρ (rho): at ρ = 0.9 it is busy 90% of the time.
+
+To get a real apply time I measured one: 50,000 single-row inserts into a SQLite table that already held 200,000 rows, in WAL mode without an fsync per commit, which is roughly the job a follower's apply step does.[^7] The median transaction took 0.027 ms. The mean was 0.115 ms, four times the median, because 169 of the 50,000 (0.34%) took longer than 1 ms, up to 66 ms. Those are SQLite's checkpoints, the moments it copies its WAL back into the main file. The 0.34% of slow transactions held 70.5% of all the apply time. One thread with that mean can apply about 8,700 transactions a second.
+
+I replayed those timings in a simulated follower: writes commit on the leader at random (Poisson) times, cross a 0.5 ms round-trip network and queue for one apply thread. Each write rate ran twice, with the measured times and with the stalls removed.
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="99th-percentile replication lag by write rate, with the measured apply times and with the same samples minus the 0.34% of stalls over 1 ms. Write rate as a share of the measured capacity of 8,714 transactions a second. Simulation, log scale."
+  label="Line chart on a log scale. With stalls, p99 lag is 73 ms at 30% load, 116 ms at 50%, 217 ms at 70%, 273 ms at 80%, 675 ms at 90% and 819 ms at 95%. With the stalls removed it stays between 0.56 and 0.60 ms at every load."
+  labels={['30% (2,614/s)', '50%', '70%', '80%', '90%', '95% (8,278/s)']}
+  series={[
+    { name: 'measured apply times', data: [72.53, 116, 217, 273, 675, 819] },
+    { name: 'stalls removed', data: [0.557, 0.57, 0.582, 0.588, 0.595, 0.598] },
+  ]}
+  xTitle="write rate, share of apply capacity"
+  yTitle="p99 lag, ms (log)"
+/>
+
+| Load (ρ) | Writes/s | Median lag | p99 lag | p99, stalls removed |
+|---|---|---|---|---|
+| 0.30 | 2,614 | 0.33 ms | 73 ms | 0.56 ms |
+| 0.50 | 4,357 | 0.40 ms | 116 ms | 0.57 ms |
+| 0.80 | 6,971 | 35 ms | 273 ms | 0.59 ms |
+| 0.90 | 7,843 | 98 ms | 675 ms | 0.60 ms |
+
+The median at low load is a third of a millisecond, which is what "replication is fast" means. The 99th percentile is two hundred times worse with the thread idle 70% of the time, because every stall holds up the queue behind it: a 50 ms checkpoint at 4,000 writes a second leaves 200 transactions waiting. Without the stalls the thread is nearly idle at every rate.
+
+So lag comes from the follower's slow moments (here a checkpoint, in a real database also disk hiccups and lock waits), not its average. As a check, the simulated mean lag matched the Pollaczek-Khinchine queueing formula within 15% at every load up to 0.9.
+
+## Catch-up: why "it's only a few seconds behind" lasts a minute
+
+Lag also comes in one big piece, when a follower stops applying for a while. PostgreSQL does this on purpose. When a query on a standby needs rows that an incoming change would remove, "the standby server must either delay application of the WAL records (and everything after them, too) or else cancel the conflicting query." By default it waits up to 30 seconds (`max_standby_streaming_delay`) before canceling the query.[^8] A backup, a stuck disk or a restart pauses a follower the same way.
+
+I paused the simulated apply thread for 5 seconds. The backlog grows at the write rate during the pause and then shrinks only at capacity minus write rate, so draining it takes pause × ρ / (1 − ρ).
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Worst lag of writes committed in each second, when the follower's apply thread pauses from t = 10 s to t = 15 s. Same 5-second pause, four write rates. Simulation with measured apply times."
+  label="Line chart of lag in seconds over 120 seconds. All four lines jump to about 5 seconds at t = 10 s. At 50% load lag is back under 0.1 s by about t = 20 s. At 80% it returns around t = 33 s, at 90% around t = 62 s, and at 95% around t = 92 s."
+  labels={['0', '2', '4', '6', '8', '10', '12', '14', '16', '18', '20', '22', '24', '26', '28', '30', '32', '34', '36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56', '58', '60', '62', '64', '66', '68', '70', '72', '74', '76', '78', '80', '82', '84', '86', '88', '90', '92', '94', '96', '98', '100', '102', '104', '106', '108', '110', '112', '114', '116', '118']}
+  series={[
+    { name: '50% load', data: [0.08, 0.08, 0.1, 0.07, 0.09, 5, 4, 2.91, 1.93, 0.77, 0.06, 0.13, 0.08, 0.08, 0.05, 0.13, 0.06, 0.07, 0.09, 0.1, 0.08, 0.06, 0.08, 0.05, 0.08, 0.05, 0.06, 0.06, 0.14, 0.15, 0.06, 0.15, 0.04, 0.07, 0.1, 0.05, 0.09, 0.1, 0.05, 0.05, 0.07, 0.05, 0.07, 0.08, 0.08, 0.06, 0.07, 0.05, 0.09, 0.13, 0.07, 0.08, 0.09, 0.13, 0.05, 0.09, 0.12, 0.05, 0.09, 0.06] },
+    { name: '80% load', data: [0.09, 0.09, 0.09, 0.1, 0.16, 5.13, 4.63, 4.16, 3.62, 3.17, 3.09, 2.98, 2.46, 1.88, 1.47, 0.82, 0.49, 0.16, 0.23, 0.2, 0.23, 0.15, 0.11, 0.17, 0.15, 0.23, 0.14, 0.33, 0.19, 0.16, 0.14, 0.16, 0.15, 0.15, 0.11, 0.1, 0.12, 0.11, 0.16, 0.15, 0.09, 0.13, 0.15, 0.15, 0.12, 0.17, 0.12, 0.41, 0.3, 0.12, 0.2, 0.11, 0.29, 0.05, 0.22, 0.24, 0.33, 0.16, 0.08, 0.11] },
+    { name: '90% load', data: [0.11, 0.06, 0.26, 0.21, 0.23, 5.3, 5.07, 4.7, 4.52, 4.25, 3.75, 3.92, 3.7, 3.46, 3.38, 3.46, 3.35, 3.12, 2.78, 2.41, 2.18, 1.71, 1.3, 0.94, 1.08, 1.16, 0.99, 0.73, 0.73, 0.48, 0.34, 0.18, 0.13, 0.1, 0.31, 0.45, 0.4, 0.1, 0.19, 0.28, 0.49, 0.4, 0.14, 0.29, 0.41, 0.27, 0.45, 0.46, 0.57, 0.27, 0.19, 0.2, 0.32, 0.35, 0.43, 0.51, 0.7, 0.52, 1.05, 0.56] },
+    { name: '95% load', data: [0.31, 0.39, 0.24, 0.19, 0.39, 5.3, 5.33, 5.29, 4.83, 5.08, 5.64, 5.23, 5, 4.67, 4.43, 4.16, 3.98, 4.09, 4.34, 4.31, 4.12, 4.28, 4.2, 3.63, 3.66, 3.12, 3.01, 2.92, 2.87, 2.68, 2.42, 2.28, 1.92, 1.61, 1.86, 2.06, 1.93, 1.82, 1.91, 1.83, 1.89, 1.71, 1.31, 0.97, 0.81, 0.69, 0.29, 0.35, 0.13, 0.18, 0.18, 0.46, 0.19, 0.32, 0.61, 0.42, 0.63, 0.62, 0.48, 0.16] },
+  ]}
+  xTitle="time, s"
+  yTitle="worst lag, s"
+/>
+
+| Load | Predicted drain time | Simulated: back under 50 ms |
+|---|---|---|
+| 50% | 5 s | 4.4 s after replay resumed |
+| 80% | 20 s | 18.1 s |
+| 90% | 45 s | 47.5 s |
+| 95% | 95 s | 77.5 s |
+
+A 5-second pause at 90% load costs about 45 seconds of stale reads, at 95% more than a minute. A follower "keeping up" at 90% has little spare capacity to recover with, which is why "powerful enough to keep up with the load" carries so much weight. MySQL's answer is to apply on several threads: `replica_parallel_workers` "enables multithreading on the replica and sets the number of applier threads for executing replication transactions in parallel," with a default of 4 in 8.4.[^9] More capacity lowers ρ, and with it the drain time.
+
+## Stale reads, counted
+
+How likely is the display-name bug? For each simulated write I checked whether a read t ms later on the follower would have seen it.
+
+<Chart
+  type="line"
+  format="percent"
+  caption="Share of reads that miss a write committed t ms earlier, by follower. Same data center unless noted. Simulation with measured apply times."
+  label="Line chart. At 50% load, 41.5% of reads 1 ms after the write miss it, 29.6% at 20 ms, 10.3% at 50 ms, 1.6% at 100 ms. At 90% load: 88.4% at 1 ms, 71.8% at 50 ms, 38.9% at 200 ms, 3.2% at 1 s. A far-region follower at 50% load misses 100% of reads up to 50 ms, 13.2% at 100 ms. A 50% follower that pauses 5 s every 10 minutes still misses 1.4% at 1 s. With stalls removed, the 50% follower misses almost none even at 1 ms."
+  labels={['1 ms', '2', '5', '10', '20', '50', '100', '200', '500', '1,000 ms']}
+  series={[
+    { name: '50% load', data: [41.51, 40.51, 38.43, 35.69, 29.63, 10.31, 1.6, 0.02, 0, 0] },
+    { name: '90% load', data: [88.42, 88.04, 87.13, 85.89, 82.96, 71.81, 58.79, 38.94, 10.05, 3.24] },
+    { name: 'far region, 50% load', data: [100, 100, 100, 100, 100, 100, 13.19, 0.49, 0, 0] },
+    { name: '50%, 5 s pause every 10 min', data: [42.21, 41.19, 39.03, 36.19, 30.16, 11.49, 3.54, 1.74, 1.58, 1.41] },
+    { name: '50%, stalls removed', data: [0.004, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  ]}
+  xTitle="time between the write and the read"
+  yTitle="reads that miss the write"
+/>
+
+At half load, a read 1 ms after the write misses it 41.5% of the time, and the stalls are almost the whole reason: without them the figure is 0.004%. A read that comes 100 ms later, about the time a browser takes to follow a redirect and reload, still misses 1.6% of the time. At 90% load it is 58.8%. A far-region follower (54 ms each way, half part 1's 108.5 ms round trip to Ireland) misses everything for 50 ms because the change is still on the wire. A follower pausing 5 seconds twice in 20 minutes serves 1.4% of reads more than a second stale.
+
+The two session guarantees, tried on two followers at 90% load:
+
+| Strategy | Read 1 ms after own write | Read 100 ms after |
+|---|---|---|
+| Random follower | 77.5% stale | 45.5% stale |
+| Wait until the follower has applied the write's position | 0% stale; waited on 77.5% of reads, p99 wait 591 ms | 0% stale; waited on 45.5%, p99 wait 493 ms |
+
+| Two reads in a row | 1 ms apart | 100 ms apart |
+|---|---|---|
+| Random follower each time: second read older than the first | 24.9% | 15.8% |
+| Same follower for the whole session (sticky) | 0% | 0% |
+
+Waiting for the write's position makes read-your-writes exact but moves the lag into the read: 591 ms at the 99th percentile here. In practice you set a timeout and fall back to the leader. Monotonic reads are cheaper: pin the session to one follower, which only moves forward. That does nothing for read-your-writes, since the pinned follower can still be behind.
+
+## Sync replication: the commit pays instead
+
+The other way out is to make the commit wait. I modeled a leader whose commit is the measured fsync (median 1.97 ms), two followers 0.5 ms away and one 108.5 ms away, each doing its own fsync before acknowledging.
+
+<Chart
+  type="bar"
+  horizontal
+  format="plain"
+  caption="Commit latency by how many followers the leader waits for. Leader and follower commits use the measured fsync times; round trips are assumptions. Simulation."
+  label="Horizontal bar chart. Async: median 1.97 ms, p99 3.69 ms. Wait for any 1: 4.44 and 6.21 ms. Wait for 2 of 3: 4.69 and 7.38 ms. Wait for all 3: 113 and 127 ms."
+  labels={['async', 'wait for 1 of 3', 'wait for 2 of 3', 'wait for all 3']}
+  series={[
+    { name: 'median', data: [1.97, 4.44, 4.69, 113] },
+    { name: 'p99', data: [3.69, 6.21, 7.38, 127] },
+  ]}
+  xTitle="commit latency, ms"
+  valueLabels
+/>
+
+Waiting for one nearby follower roughly doubles the commit, from 2 ms to 4.4 ms. Waiting for 2 of 3 costs little more, since the second-fastest follower is also nearby. Waiting for all three puts the far region on every commit: 113 ms. PostgreSQL's docs state the floor: "the minimum wait time is the round-trip time between primary and standby."[^3]
+
+What does async actually lose? At 400 writes a second I crashed the simulated leader at 20,000 random moments. On average 0.15 acknowledged writes existed on no follower; the worst case was 4. A healthy follower is only a network hop behind in receiving the log, even when far behind in applying it. The danger is a follower that stops receiving. If the followers are cut off for 43 seconds before the leader dies, the same arithmetic gives 400 × 43 = 17,200 writes. That number is not hypothetical.
+
+## Trade-offs and failure modes
+
+- **Received is not applied.** A semi-synchronous follower has the change durable but may not have applied it, so reading from it can still be stale. PostgreSQL separates the levels: `remote_write` waits until the standby "has received the commit record," the default waits until it is flushed, and `remote_apply` waits until standbys "have replayed the transaction, making it visible to user queries."[^3] Each level is slower than the one before.
+- **Sync replication can fall back to async quietly.** MySQL's semi-sync has a timeout (10 seconds by default): "if a timeout occurs without any replica having acknowledged the transaction, the source reverts to asynchronous replication."[^4] Availability wins, and the durability guarantee lapses until a replica catches up. Alert on it.
+- **One named synchronous follower is part of your write path.** If it dies, commits stop. Waiting for "any 1 of 2" or "2 of 3" avoids that. And watch maximum lag and catch-up time, not the mean.
+- **Failover picks a winner.** Promoting an async follower throws away whatever it hadn't received, and the old leader may come back holding writes nobody else has. The next section is what that looks like.
+
+## A real failure: GitHub, October 21, 2018
+
+GitHub stored its metadata in MySQL clusters, "each with up to dozens of read replicas," with writes going to each cluster's primary and most reads to replicas. A tool called Orchestrator handled automated failover. Jason Warner's post-incident analysis says that "routine maintenance work to replace failing 100G optical equipment resulted in the loss of connectivity between our US East Coast network hub and our primary US East Coast data center." "Connectivity between these locations was restored in 43 seconds," but the outage "resulted in degraded service for 24 hours and 11 minutes."[^10]
+
+During those 43 seconds Orchestrator began "failing over clusters to direct writes to the US West Coast data center." The East Coast databases "contained a brief period of writes that had not been replicated to the US West Coast facility," and once the West Coast primaries took traffic, both sides "contained writes that were not present in the other data center." That meant GitHub was "unable to fail the primary back over to the US East Coast data center safely."[^10]
+
+Two costs from this part arrived together. The unreplicated writes were the async data-loss window: "one of our busiest clusters had 954 writes in the affected window," and GitHub then had to work out which could be "automatically reconciled and which will require outreach to users." And with primaries now across the country, application tiers on the East Coast were "unable to cope with the additional latency introduced by a cross-country round trip," the same 100 ms-per-commit cost as the "wait for all 3" bar above. GitHub chose to "prioritize data integrity over site usability and time to recovery." The plan was "to restore from backups, synchronize the replicas in both sites," and the backups sat in remote cloud storage, so restoring "multiple terabytes of backup data caused the process to take hours." The first technical fix listed was to "adjust the configuration of Orchestrator to prevent the promotion of database primaries across regional boundaries."[^10]
+
+For a design review: decide in advance which writes you are willing to lose in a failover, and keep the follower you would promote close enough that waiting for it is affordable.
+
+## Try it yourself
+
+1. A follower runs at 85% of its apply capacity. A nightly backup pauses replay for 2 minutes. Roughly how long are its reads stale, and what would adding a second apply thread do?
+2. Your leader fsyncs in 2 ms and sits 0.5 ms from two followers and 70 ms from a third. Which `synchronous_standby_names` setting gives you zero data loss on a single machine failure without putting the far region on every commit?
+3. A user posts a comment, and the page that loads next reads from a follower. List two ways to make sure they see their own comment, and what each costs when the follower is a second behind.
+4. Rerun the [script](/files/sd07-replication-lag.mjs) and compare your apply-time stalls with mine. Then change `smooth` to keep samples up to 10 ms instead of 1 ms. How much of the p99 lag comes back?
+
+## Takeaways
+
+- Asynchronous replication makes the commit fast (2 ms here) and the reads stale. Synchronous replication does the opposite: 4.4 ms waiting for one nearby follower, 113 ms waiting for one in a far region.
+- Lag is set by the follower's slow moments, not its average speed. In my simulation, 0.34% of transactions held 70.5% of the apply time and pushed p99 lag from 0.6 ms to 116 ms at half load.
+- A pause costs much more than its length: pause × ρ / (1 − ρ) to drain. 5 seconds at 90% load meant about 45 seconds of stale reads.
+- Read-your-writes needs routing by session: wait for the write's log position (exact, but the read inherits the lag) or send recent writers to the leader. Sticky followers only give monotonic reads.
+- Async failover loses what the follower never received. That is a fraction of a write when things are healthy and thousands after a partition, which is what GitHub hit in 2018.
+
+## How I measured this
+
+One script, [sd07-replication-lag.mjs](/files/sd07-replication-lag.mjs), with its [full output](/files/sd07-replication-lag-output.txt). It needs only Node 22.5 or later (it uses the built-in `node:sqlite`), makes no network calls, and finished in 27 seconds on the laptop from part 1 (Ryzen 5 7430U, NVMe SSD, Windows 11) with Node 26.13.1 and SQLite 3.54.1.[^7]
+
+What is measured: the time of 50,000 one-row inserts into a 200,000-row `WITHOUT ROWID` SQLite table in WAL mode with `synchronous=NORMAL` (the apply cost), and 2,000 with `synchronous=FULL` (a commit that waits for fsync). Every rerun measures again, so your stalls will be larger or smaller than mine; the stalls are SQLite's automatic checkpoints, and a PostgreSQL or MySQL replica has different ones (its own checkpoints, I/O waits, lock waits) of different size and frequency.
+
+What is simulated: everything else. Writes arrive as a Poisson process, travel one ordered stream with lognormal delays (0.25 ms median each way in the same data center, 54 ms to the far region, both assumptions), and are applied by one thread that draws its times from the measured samples. Real replicas can apply in parallel, batch, or prefetch, all of which lower ρ. The commit-latency model adds the leader's fsync to the k-th fastest follower acknowledgment, where an acknowledgment is a round trip plus the follower's fsync; it ignores group commit, which would make the absolute numbers smaller. The simulation uses a fixed random seed, so the same samples give the same results.
+
+[^1]: PostgreSQL 19 documentation, [The Cumulative Statistics System](https://www.postgresql.org/docs/current/monitoring-stats.html), section 27.2.4, `pg_stat_replication` view, read December 27, 2026.
+[^2]: D. B. Terry, A. J. Demers, K. Petersen, M. J. Spreitzer, M. M. Theimer, B. B. Welch, [Session Guarantees for Weakly Consistent Replicated Data](https://www.cs.utexas.edu/users/dahlin/Classes/GradOS/papers/SessionGuaranteesPDIS.pdf), Xerox PARC, PDIS 1994, sections 1, 3.1 and 4, read December 27, 2026.
+[^3]: PostgreSQL 19 documentation, [Log-Shipping Standby Servers](https://www.postgresql.org/docs/current/warm-standby.html), sections 26.2.5 "Streaming Replication" and 26.2.8 "Synchronous Replication," read December 27, 2026.
+[^4]: MySQL 8.4 Reference Manual, [Semisynchronous Replication](https://dev.mysql.com/doc/refman/8.4/en/replication-semisync.html), section 19.4.10, read December 27, 2026.
+[^5]: PostgreSQL 19 documentation, [System Administration Functions](https://www.postgresql.org/docs/current/functions-admin.html), section 9.29.4, `pg_last_wal_replay_lsn`, read December 27, 2026.
+[^6]: MySQL 8.4 Reference Manual, [Functions Used with Global Transaction Identifiers](https://dev.mysql.com/doc/refman/8.4/en/gtid-functions.html), `WAIT_FOR_EXECUTED_GTID_SET()`, read December 27, 2026.
+[^7]: Measured December 27, 2026 with [sd07-replication-lag.mjs](/files/sd07-replication-lag.mjs), Node 26.13.1, SQLite 3.54.1: 16-byte random keys, 100-byte values. Simulation: 300 s of writes per load level in experiment 1, 130 s in experiment 2, 120 s to 20 minutes in experiment 3. Output in [sd07-replication-lag-output.txt](/files/sd07-replication-lag-output.txt).
+[^8]: PostgreSQL 19 documentation, [Hot Standby](https://www.postgresql.org/docs/current/hot-standby.html), section 26.4.2 "Handling Query Conflicts," and [Replication settings](https://www.postgresql.org/docs/current/runtime-config-replication.html), section 19.6.3, `max_standby_streaming_delay`, read December 27, 2026.
+[^9]: MySQL 8.4 Reference Manual, [Replica Server Options and Variables](https://dev.mysql.com/doc/refman/8.4/en/replication-options-replica.html), section 19.1.6.3, `replica_parallel_workers`, read December 27, 2026.
+[^10]: Jason Warner, [October 21 post-incident analysis](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/), GitHub, October 30, 2018, read December 27, 2026.
