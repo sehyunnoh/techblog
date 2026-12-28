@@ -1,0 +1,450 @@
+---
+title: 'Sliding Window, Fixed vs Variable Size: CSES Playlist From 9.5 s to 1.6 ms'
+seoTitle: 'Sliding Window vs O(n²): 9.5 s to 1.6 ms'
+description: 'A window that only moves right solves CSES Playlist at n = 16,000 in 1.6 ms of Python, where restarting at every song takes 9.5 s. Fixed and variable windows, and why each is correct.'
+pubDate: 2026-12-28
+updatedDate: 2026-12-28
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 9
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+CSES 1141, **Playlist**, gives you the ids of n songs a radio station has played, in order. Find the longest run of consecutive songs in which no id repeats. n goes up to 2·10<sup>5</sup>, ids up to 10<sup>9</sup>, and the time limit is one second.[^1]
+
+The first idea most people write starts at every song and keeps going until a repeat shows up. On input where no id ever repeats, that is n(n + 1)/2 steps. I timed it at 9.5 seconds for n = 16,000 in Python, and the curve puts the full n = 2·10<sup>5</sup> at roughly 25 minutes. The version in this part finished n = 16,000 in 1.6 milliseconds and the full size in 27.
+
+The trick is a **sliding window**: a stretch of the array that only moves right, carrying a small summary of its contents so each step costs O(1) instead of a rescan. A **fixed-size** window always holds k elements. A **variable-size** window grows on the right and shrinks on the left whenever a rule is broken. This part covers both.
+
+This builds on [part 8](/algorithms/08-two-pointers/), whose same-direction scan on CSES 1660 was already a variable window over a sum, and on [part 7](/algorithms/07-prefix-sums-hash-map/), whose dictionary of counts comes back here as the window's memory. [Part 5](/algorithms/05-prefix-sums/) gives a second way to get fixed window sums. The window minimum and maximum need a different structure, the monotonic deque, which is part 13.
+
+## Terms used here
+
+- **Window**: a contiguous block a[left..right] of the array, both ends included. Its length is right − left + 1.
+- **Fixed-size window**: a window of length k that moves one place right per step. The Competitive Programmer's Handbook defines the sliding window this way: "a constant-size subarray that moves from left to right through the array."[^2]
+- **Variable-size window**: both ends move right, but not in lockstep. The USACO Guide's sliding window module notes that the subarray need not have constant size "as long as both the left and right endpoints of the subarray only move to the right", and uses Playlist as its example.[^3]
+- **Window state**: what the loop keeps about the current window (a sum, a set, a dictionary from value to count) so it never has to look at every element again.
+
+## Fixed size: one element in, one element out
+
+LeetCode 643, **Maximum Average Subarray I**, asks for the largest average of any k consecutive values, with 1 ≤ k ≤ n ≤ 10<sup>5</sup>.[^4] Summing each window from scratch costs k per window. But consecutive windows share k − 1 elements: moving from a[i − k..i − 1] to a[i − k + 1..i] drops a[i − k] and adds a[i]. So keep the sum and update it:
+
+```python
+def max_average(nums, k):
+    s = sum(nums[:k])                # the first window
+    best = s
+    for i in range(k, len(nums)):
+        s += nums[i] - nums[i - k]   # a[i] comes in, a[i - k] goes out
+        if s > best:
+            best = s
+    return best / k
+```
+
+The invariant is short. At the top of each iteration, `s` is the sum of the k elements ending at i − 1. The update makes it the sum of the k ending at i. The loop runs n − k times with O(1) work each, so O(n) in total. With n = 10<sup>5</sup> and k = 50,000, the version that calls `sum(nums[i:i + k])` for every window took 21.3 seconds on my laptop. The running sum took 3.8 milliseconds.[^5]
+
+A running sum works because subtraction undoes addition. Most window questions are not that kind. CSES 3222, **Sliding Window Distinct Values**, asks for the number of distinct values in every window of size k, with k ≤ n ≤ 2·10<sup>5</sup>.[^6] A plain set is not enough state. When a value leaves the window, you cannot remove it from the set unless you know it has no other copy still inside. So keep a count for each value and delete the key only when its count drops to zero. The number of keys is then the answer:
+
+<Figure
+  caption="CSES 3222's example, k = 3. Each row is one window position; the right column is the count dictionary after the step, and the number of keys is the answer. Output: 3 2 3 2 2 1."
+  label="Six rows, one per window position over the array 1 2 3 2 5 2 2 2. Row 1: window 1 2 3, counts 1:1 2:1 3:1, answer 3. Row 2: window 2 3 2, value 1 left, counts 2:2 3:1, answer 2. Row 3: window 3 2 5, counts 3:1 2:1 5:1, answer 3. Row 4: window 2 5 2, counts 2:2 5:1, answer 2. Row 5: window 5 2 2, counts 5:1 2:2, answer 2. Row 6: window 2 2 2, counts 2:3, answer 1."
+>
+  <svg viewBox="0 0 560 322" width="100%" role="img" aria-labelledby="sw-fixed-title">
+    <title id="sw-fixed-title">A window of size 3 sliding over 1 2 3 2 5 2 2 2, with its count dictionary</title>
+    <text x="14" y="18" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">index 0 to 7</text>
+    <text x="360" y="18" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">counts</text>
+    <text x="522" y="18" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)" text-anchor="middle">keys</text>
+    {[
+      [0, '1:1  2:1  3:1', 3],
+      [1, '2:2  3:1', 2],
+      [2, '3:1  2:1  5:1', 3],
+      [3, '2:2  5:1', 2],
+      [4, '5:1  2:2', 2],
+      [5, '2:3', 1],
+    ].map(([start, counts, keys], row) => (
+      <g>
+        {[1, 2, 3, 2, 5, 2, 2, 2].map((v, i) => (
+          <g>
+            <rect x={14 + i * 40} y={32 + row * 44} width="36" height="34" rx="4"
+              fill={i >= start && i < start + 3 ? 'var(--series-1)' : 'var(--bg-subtle)'}
+              fill-opacity={i >= start && i < start + 3 ? 0.28 : 1}
+              stroke={i >= start && i < start + 3 ? 'var(--series-1)' : i === start - 1 ? 'var(--series-4)' : 'var(--line)'}
+              stroke-width={i === start - 1 ? 2 : 1.2}
+              stroke-dasharray={i === start - 1 ? '4 3' : undefined} />
+            <text x={14 + i * 40 + 18} y={32 + row * 44 + 22} text-anchor="middle"
+              fill={i >= start && i < start + 3 ? 'var(--fg)' : 'var(--fg-muted)'}
+              font-size="14" font-weight={i >= start && i < start + 3 ? 600 : 400}
+              font-family="var(--font-mono)">{v}</text>
+          </g>
+        ))}
+        <text x="360" y={32 + row * 44 + 22} fill="var(--fg)" font-size="13" font-family="var(--font-mono)">{counts}</text>
+        <text x="522" y={32 + row * 44 + 22} text-anchor="middle" fill="var(--fg)" font-size="15" font-weight="600" font-family="var(--font-mono)">{keys}</text>
+      </g>
+    ))}
+    <text x="14" y="314" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">shaded = window, dashed = element that just left</text>
+  </svg>
+</Figure>
+
+In code, the brute force and the window side by side:
+
+```python
+def distinct_brute(a, k):
+    return [len(set(a[i:i + k])) for i in range(len(a) - k + 1)]
+
+def distinct_window(a, k):
+    count = {}
+    out = []
+    for right, v in enumerate(a):
+        count[v] = count.get(v, 0) + 1          # a[right] comes in
+        if right >= k:
+            old = a[right - k]                  # a[right - k] goes out
+            if count[old] == 1:
+                del count[old]                  # its last copy left
+            else:
+                count[old] -= 1
+        if right >= k - 1:
+            out.append(len(count))              # a full window: report it
+    return out
+```
+
+The brute force does (n − k + 1) slices and sets of size k. Slicing a list costs O(k)[^7] and building a set from the slice takes k more insertions, so the total is O((n − k + 1)·k). The window does one dictionary insert and at most one delete per element. Both are O(1) on average in CPython,[^7] so the whole pass is O(n).
+
+The brute force is not as naive as it looks, because `set(a[i:i + k])` runs entirely in C. On small k that helps a lot. On large k it does not save it:
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="CSES 3222 with k = n/2 on random values in [1, n], microseconds on a log scale. The fresh-set brute force grows roughly quadratically (the 16,000 point is a single run and sits high); the sliding count dictionary grows linearly. Python 3.12, Ryzen 5 7430U. The window also ran at n = 200,000 in 42.5 ms."
+  label="Line chart, log scale, microseconds against n equal to 2,000, 4,000, 8,000, 16,000 and 32,000. Fresh set per window: 13,162, 62,366, 267,267, 2,171,833 and 5,802,032 microseconds. Sliding count dictionary: 396, 674, 1,507, 2,984 and 5,891 microseconds."
+  labels={['2,000', '4,000', '8,000', '16,000', '32,000']}
+  series={[
+    { name: 'fresh set O(nk)', data: [13162, 62366, 267267, 2171833, 5802032] },
+    { name: 'counts O(n)', data: [396, 674, 1507, 2984, 5891] },
+  ]}
+  xTitle="n (k = n/2)"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+At n = 32,000 that is 5.8 seconds against 5.9 milliseconds, a factor of about 1,000. The brute force's growth is lumpy (eightfold from 8,000 to 16,000, under threefold after), and those two points are single runs, so I would not read much into the bump.
+
+Since the brute force's cost is (n − k + 1)·k, it should be worst in the middle and cheap at both ends, while the window does not care about k at all. Fixing n = 32,000 and changing k shows exactly that:
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="CSES 3222 at n = 32,000, seconds, as the window size k changes. The fresh-set brute force peaks near k = n/2, where (n − k + 1)·k is largest; the sliding count dictionary stays between 3.6 and 6.7 ms for every k."
+  label="Bar chart, seconds for k equal to 10, 100, 1,000, 8,000, 16,000, 24,000 and 31,000. Fresh set per window: 0.013, 0.066, 0.42, 4.89, 5.86, 4.14 and 1.06 seconds. Sliding counts: 0.006, 0.006, 0.007, 0.006, 0.006, 0.004 and 0.004 seconds."
+  labels={['10', '100', '1,000', '8,000', '16,000', '24,000', '31,000']}
+  series={[
+    { name: 'fresh set', data: [0.013, 0.066, 0.421, 4.894, 5.861, 4.140, 1.064] },
+    { name: 'counts', data: [0.006, 0.006, 0.007, 0.006, 0.006, 0.004, 0.004] },
+  ]}
+  xTitle="window size k"
+  yTitle="seconds"
+  height={280}
+/>
+
+At k = 10 the brute force took 13 ms, only twice the window's 6.3 ms. If a problem caps k at something small, the brute force is fine, which is one more reason to read the constraints first, as [part 1](/algorithms/01-big-o-and-reading-constraints/) argued.
+
+The CSES submission keeps the ids as `bytes` tokens instead of converting them to `int`. Only equality matters here, and two tokens are equal exactly when the numbers are, since CSES input has no leading zeros:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n, k = int(data[0]), int(data[1])
+    a = data[2:2 + n]          # values stay as bytes: only equality matters
+    count = {}
+    out = []
+    for right in range(n):
+        v = a[right]
+        count[v] = count.get(v, 0) + 1
+        if right >= k:
+            old = a[right - k]
+            c = count[old]
+            if c == 1:
+                del count[old]
+            else:
+                count[old] = c - 1
+        if right >= k - 1:
+            out.append(len(count))
+    sys.stdout.write(" ".join(map(str, out)) + "\n")
+
+main()
+```
+
+On maximum-size random input it ran in 0.07 to 0.08 seconds after subtracting interpreter start-up, for k = 1,000 and k = 100,000.
+
+## Variable size: grow right, shrink left
+
+Back to Playlist. There is no fixed k now; the window's length is the answer. The idea: move `right` one step at a time. When the new song is already in the window, move `left` forward, dropping songs, until it is not. Then the window a[left..right] has no repeats, and its length is a candidate.
+
+Why is it safe for `left` never to move back? Because the property "no repeated id" is **monotone** in the window: if a[l..r] has no repeat, then neither does any shorter window a[l′..r] with l′ > l, since it holds a subset of the same songs. So for a fixed right end, the valid left ends form a suffix l<sub>min</sub>(r), ..., r. And when right moves to r + 1, the window a[l..r + 1] can only become invalid, never valid where a[l..r] was not, so l<sub>min</sub>(r + 1) ≥ l<sub>min</sub>(r). The smallest valid left end only ever moves right.
+
+That gives the invariant. After each step, **a[left..right] has no repeated id, and left = l<sub>min</sub>(right)**, so right − left + 1 is the longest repeat-free run ending at right. The answer is the best of those over all right ends. Every repeat-free run ends somewhere, so none is missed.
+
+<Mermaid
+  caption="One step of the variable window for Playlist. The right end always advances once; the left end advances only while the new song is a repeat."
+  label="Flowchart of one loop step. Take the new song a[right]. While it is already in the window, remove a[left] from the window set and advance left. Then add the new song, update best with the window size, and go to the next right."
+  code={`
+flowchart LR
+  A["v = a[right]"] --> W{"v in window ?"}
+  W -->|yes| S["remove a[left]<br/>left += 1"]
+  S --> W
+  W -->|no| C["add v<br/>best = max(best, size)"]
+  C --> N["next right"]
+  N --> A
+`}
+/>
+
+The brute force and the window:
+
+```python
+def playlist_brute(a):
+    n = len(a)
+    best = 0
+    for i in range(n):                 # every start
+        seen = set()
+        for j in range(i, n):          # extend until a repeat
+            if a[j] in seen:
+                break
+            seen.add(a[j])
+        if len(seen) > best:
+            best = len(seen)
+    return best
+
+def playlist_window(a):
+    in_window = set()
+    left = 0
+    best = 0
+    for v in a:                        # v is a[right]
+        while v in in_window:
+            in_window.remove(a[left])  # drop songs until v is no longer a repeat
+            left += 1
+        in_window.add(v)
+        if len(in_window) > best:
+            best = len(in_window)
+    return best
+```
+
+The brute force's cost depends on the input: each start stops at the first repeat, so it is O(n · answer). With ids drawn from [1, 10] the answer is at most 10 and the brute force is fast. With no repeats at all, every start runs to the end of the array, and that is the n(n + 1)/2 case.
+
+The trace on CSES's example, 1 2 1 3 2 7 4 2, whose answer is 5:
+
+| right | a[right] | left moves | window after | size | best |
+|---|---|---|---|---|---|
+| 0 | 1 | | 1 | 1 | 1 |
+| 1 | 2 | | 1 2 | 2 | 2 |
+| 2 | 1 | drop 1 | 2 1 | 2 | 2 |
+| 3 | 3 | | 2 1 3 | 3 | 3 |
+| 4 | 2 | drop 2 | 1 3 2 | 3 | 3 |
+| 5 | 7 | | 1 3 2 7 | 4 | 4 |
+| 6 | 4 | | 1 3 2 7 4 | 5 | 5 |
+| 7 | 2 | drop 1, 3, 2 | 7 4 2 | 3 | 5 |
+
+At right = 7 the left end jumps three places in one step. That looks like it could add up to O(n²) on a bad input, and it cannot, for the same reason as in part 8: `left` only moves right and never passes `right`, so across the whole run it moves at most n times. The Handbook makes this amortized argument for the two-pointer method.[^8] I counted the moves on five inputs of length 200,000. The worst was all ids equal, with 199,999 left moves, and no input went over 400,000 total pointer moves.
+
+There is a second way to keep the state. Instead of a set, store the last index where each id was seen. When the new song's last position is inside the window, jump `left` straight past it:
+
+```python
+def playlist_last_seen(a):
+    last = {}
+    left = 0
+    best = 0
+    for right, v in enumerate(a):
+        if last.get(v, -1) >= left:    # previous copy is inside the window
+            left = last[v] + 1
+        last[v] = right
+        if right - left + 1 > best:
+            best = right - left + 1
+    return best
+```
+
+The `>= left` check matters. An id seen long ago, before the current window started, is not a repeat, and jumping `left` back to it would break the invariant. The set version never has this problem because it removes songs as they leave.
+
+## Measured: restarting against sliding
+
+The measurement script times all three Playlist versions on all-distinct ids, the brute force's worst case.[^5]
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="CSES 1141 with no repeated id, microseconds on a log scale. The restart-from-every-song brute force grows about fourfold per doubling of n; both window versions grow about twofold. Python 3.12, Ryzen 5 7430U. At n = 200,000 the set window took 27 ms and the last-seen version 44 ms."
+  label="Line chart, log scale, microseconds against n equal to 1,000, 2,000, 4,000, 8,000 and 16,000. Brute force: 33,073, 137,169, 528,398, 2,319,963 and 9,485,523. Window with a set: 93, 193, 394, 807 and 1,593. Last-seen dictionary: 135, 279, 573, 1,157 and 2,384."
+  labels={['1,000', '2,000', '4,000', '8,000', '16,000']}
+  series={[
+    { name: 'restart O(n²)', data: [33073, 137169, 528398, 2319963, 9485523] },
+    { name: 'set O(n)', data: [93, 193, 394, 807, 1593] },
+    { name: 'last seen O(n)', data: [135, 279, 573, 1157, 2384] },
+  ]}
+  xTitle="n"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+At n = 16,000 the brute force took 9.49 seconds and the set window 1.59 milliseconds, about 6,000 times faster. Extending the brute force's fourfold-per-doubling curve to n = 2·10<sup>5</sup> gives about 1,500 seconds. I did not run that.
+
+Which of the two windows is faster depends on the input, which I did not expect:
+
+| ids, n = 200,000 | answer | brute force | window + set | window + last seen |
+|---|---|---|---|---|
+| all distinct | 200,000 | not run | 27.1 ms | 44.5 ms |
+| random in [1, 10<sup>9</sup>] | 54,943 | not run | 40.3 ms | 42.8 ms |
+| random in [1, 1000] | 136 | 593 ms | 30.2 ms | 21.0 ms |
+| random in [1, 10] | 10 | 88.5 ms | 35.7 ms | 19.4 ms |
+
+With no repeats, the set version never enters its inner loop, while the last-seen version pays for `enumerate`, a `get` and a store every step. With many repeats the set version removes nearly every element one at a time (199,951 left moves for ids in [1, 1000]), and the single jump wins. Both are O(n); the gap is under two times. The brute force on the 1,000-id input still took 0.59 seconds, too close to the limit to trust.
+
+The CSES submission uses the last-seen version with `bytes` keys, as in the 3222 submission:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n = int(data[0])
+    a = data[1:1 + n]          # ids stay as bytes: only equality matters
+    last = {}
+    left = 0
+    best = 0
+    for right in range(n):
+        v = a[right]
+        p = last.get(v, -1)
+        if p >= left:
+            left = p + 1
+        last[v] = right
+        if right - left + 1 > best:
+            best = right - left + 1
+    print(best)
+
+main()
+```
+
+It ran in 0.05 seconds after start-up on maximum-size input, both all-distinct and random.
+
+## Other window shapes
+
+The Playlist loop is the **longest valid window** template: shrink while invalid, then record. Three other shapes come up constantly, and each is a small change to where the record goes.
+
+<Mermaid
+  caption="Choosing a window. Fixed size needs only an in-and-out update; variable size needs a property that stays true when the window shrinks."
+  label="Flowchart. Is the window length given? Yes: fixed window, update state with one element in and one out, for example LeetCode 643, 1456 and 438 and CSES 3222. No: is the property kept when the window shrinks? Yes: variable window. Longest valid window: shrink while invalid, then record, CSES 1141 and LeetCode 3 and 424. Shortest valid window: record while valid, then shrink, LeetCode 209 and 76. Count windows: add right minus left plus one per step, CSES 2428. No: use another technique, such as prefix sums with a hash map from part 7, or a monotonic deque from part 13."
+  code={`
+flowchart LR
+  Q{"length k given?"} -->|yes| F["fixed: one in, one out<br/>LC 643, 1456, 438, CSES 3222"]
+  Q -->|no| M{"property survives<br/>shrinking?"}
+  M -->|yes| L["longest valid<br/>CSES 1141, LC 3, 424"]
+  M -->|yes| S["shortest valid<br/>LC 209, LC 76"]
+  M -->|yes| C["count windows<br/>CSES 2428"]
+  M -->|no| O["other tools: part 7 dict,<br/>part 13 deque"]
+`}
+/>
+
+**Shortest valid window: LeetCode 209.** Find the shortest subarray whose sum is at least a target, with positive values.[^9] This was the exercise at the end of part 8. Here the window is valid when the sum is large enough, and a valid window stays valid when it grows. So the shrinking loop runs while the window is valid, recording before each shrink:
+
+```python
+def min_len(nums, target):
+    left = 0
+    s = 0
+    best = 0                           # 0 means "none found"
+    for right, v in enumerate(nums):
+        s += v
+        while s >= target:             # valid: record, then try shorter
+            if best == 0 or right - left + 1 < best:
+                best = right - left + 1
+            s -= nums[left]
+            left += 1
+    return best
+```
+
+LeetCode 76, Minimum Window Substring, is the same template with a count dictionary as the state.
+
+**Counting windows: CSES 2428.** Count the subarrays with at most k distinct values.[^10] Once the window a[left..right] is valid, every window ending at right that starts at left or later is valid too, because of the same monotone property. That is right − left + 1 windows, so add that much per step:
+
+```python
+def count_at_most_k(a, k):
+    count = {}
+    left = 0
+    total = 0
+    for right, v in enumerate(a):
+        count[v] = count.get(v, 0) + 1
+        while len(count) > k:          # too many distinct values: shrink
+            old = a[left]
+            count[old] -= 1
+            if count[old] == 0:
+                del count[old]
+            left += 1
+        total += right - left + 1      # windows ending at right
+    return total
+```
+
+"Exactly k" is not monotone, since shrinking a window with k distinct values can leave k − 1. The usual way round it is subtraction: exactly(k) = at\_most(k) − at\_most(k − 1). LeetCode 992 asks exactly this.[^9]
+
+**Fixed windows over letters.** LeetCode 1456 wants the most vowels in any window of length k, and LeetCode 438 finds every window of `s` that is an anagram of `p`, which is a fixed window of length len(p) with a 26-entry count.[^9]
+
+Some window questions fit neither form. The minimum of each fixed window cannot be updated when the minimum itself leaves. The Handbook keeps a queue of candidates in increasing order for that,[^2] which is part 13.
+
+## Mistakes that cost a wrong answer
+
+- **Using a set where counts are needed.** In CSES 3222's example, moving from the window 2 3 2 to 3 2 5 drops the 2 at index 1 while the 2 at index 3 stays. A set removes 2 outright and reports 2 distinct values instead of 3.
+- **Leaving zero-count keys in the dictionary.** Decrementing to 0 without `del` makes `len(count)` count values that are no longer in the window. Either delete the key or track the number of nonzero entries in a separate variable.
+- **Off by one on when a window is full.** A fixed window first holds k elements at right = k − 1, and a[right − k] leaves only once right ≥ k. Checking `len(out) == n − k + 1` catches a slip.
+- **Jumping `left` backwards in the last-seen version.** Without `>= left`, an id last seen before the window started moves `left` back to the old position, and the window suddenly contains repeats.
+- **Using a variable window on a property that is not monotone.** Sum ≤ x with negative values, or "exactly k distinct", can become true again after shrinking. The scan then skips windows it should have checked. Part 7's dictionary handles signed sums; the subtraction trick handles "exactly".
+
+## Practice problems
+
+Easiest first. The hint names the window form.
+
+**LeetCode**
+
+- [643. Maximum Average Subarray I](https://leetcode.com/problems/maximum-average-subarray-i/): fixed, running sum. k ≤ n ≤ 10<sup>5</sup>.
+- [1456. Maximum Number of Vowels in a Substring of Given Length](https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/): fixed, keep a vowel count.
+- [3. Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/): variable, longest valid. Playlist on characters.
+- [209. Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/): variable, shortest valid. Record before shrinking.
+- [424. Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/): variable, longest valid; the window is valid when its length minus its most common letter's count is at most k.
+
+**CSES**
+
+- [1141. Playlist](https://cses.fi/problemset/task/1141): the worked problem. Submit the version above.
+- [3222. Sliding Window Distinct Values](https://cses.fi/problemset/task/3222): fixed, count dictionary.
+- [2428. Distinct Values Subarrays II](https://cses.fi/problemset/task/2428): variable, count windows with right − left + 1.
+
+## Try it yourself
+
+1. The brute force's start at index 2 finds the run 1 3 2 7 4. How many songs does it look at before it stops, and which row of the window trace reports the same run?
+2. Change `distinct_window` to return, for each window, whether every value in it is distinct. Can you do it without a second dictionary?
+3. Rewrite `max_average` with the prefix sums from part 5. Which uses more memory, and does either need the first window computed separately?
+4. Why does the set version of Playlist do 199,999 left moves on 200,000 equal ids, but zero on 200,000 distinct ones? Predict the count for ids that cycle 1, 2, ..., 100, 1, 2, ..., 100, and check it.
+5. Run the [measurement script](/files/algo09-sliding-window.py) and look at the k sweep. On your machine, below which k is the fresh-set brute force within twice the window's time?
+
+## Takeaways
+
+- A fixed window of size k turns n − k + 1 window computations into one update per step: one element in, one out. On LeetCode 643 with k = 50,000 that took a sum-every-slice loop from 21.3 s to 3.8 ms.
+- When the state cannot simply be undone, as with distinct values, keep counts and delete a key at zero. Sliding counts solved CSES 3222 at n = 32,000, k = 16,000 in 5.9 ms against 5.8 s for a fresh set per window.
+- A variable window works when the property survives shrinking. Then the smallest valid left end only moves right, and the scan makes at most 2n pointer moves. On Playlist at n = 16,000 that was 1.6 ms against 9.5 s for restarting at every song.
+- Longest, shortest and counting windows differ only in where the record goes: after shrinking, before each shrink, or right − left + 1 per step.
+
+## How I measured this
+
+The script and its output are published: [algo09-sliding-window.py](/files/algo09-sliding-window.py) ([output](/files/algo09-sliding-window-output.txt)). It uses only the standard library, takes about a minute and a half on this laptop, and first checks every window version here against a brute force on 2,000 random cases each (fixed seed, value ranges as small as [1, 2] so repeats are common). The timings exclude input generation. Window versions are the best of five runs; brute forces are the best of three below n = 8,000 (16,000 for CSES 3222) and a single run from there, which is why the largest brute-force points are noisier. The submissions were timed with `subprocess` on maximum-size inputs, best of five, minus the start-up time of an empty Python file, and their output was compared with the in-process versions. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from the earlier parts. The 25-minute figure for the Playlist brute force at n = 2·10<sup>5</sup> extends the measured curve from n = 16,000; it is not a run. The code blocks on this page were also extracted from the page and checked against brute force on 5,000 more random cases each in a separate, unpublished script.
+
+## References
+
+[^1]: CSES Problem Set, [Playlist](https://cses.fi/problemset/task/1141), statement, example, constraints and time limit read December 28, 2026.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), draft of July 3, 2018, chapter 8 "Amortized analysis", section 8.3 "Sliding window minimum", pp. 81 to 82, read December 28, 2026.
+[^3]: USACO Guide, [Sliding Window](https://usaco.guide/gold/sliding-window), Gold module, sections "Sliding Window" and "With Two Pointers" (Playlist as the focus problem), read December 28, 2026.
+[^4]: LeetCode, [643. Maximum Average Subarray I](https://leetcode.com/problems/maximum-average-subarray-i/), statement and constraints read December 28, 2026.
+[^5]: Measured December 28, 2026 with [algo09-sliding-window.py](/files/algo09-sliding-window.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo09-sliding-window-output.txt](/files/algo09-sliding-window-output.txt).
+[^6]: CSES Problem Set, [Sliding Window Distinct Values](https://cses.fi/problemset/task/3222), statement, example and constraints read December 28, 2026.
+[^7]: Python documentation, [Time complexity of operations on built-in types](https://docs.python.org/3/builtins/time-complexity.html), sections on `list` (get slice, O(j − i)), `set` and `dict` (insert, membership and delete, O(1) on average), read December 28, 2026. The page describes CPython.
+[^8]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), section 8.1 "Two pointers method", pp. 77 to 78, read December 28, 2026.
+[^9]: LeetCode, [209. Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/), [992. Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/), [1456. Maximum Number of Vowels in a Substring of Given Length](https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/), [438. Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/), [3. Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/), [424. Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) and [76. Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/), statements and constraints read December 28, 2026.
+[^10]: CSES Problem Set, [Distinct Values Subarrays II](https://cses.fi/problemset/task/2428), statement and constraints read December 28, 2026.

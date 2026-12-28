@@ -1,0 +1,55 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 2,000 random cases each for CSES 3222, LeetCode 643, CSES 1141 (both window versions), CSES 2428 and LeetCode 209 agree with the brute force
+
+== CSES 3222, k = n / 2, random values in [1, n], seconds (best of 5; brute force best of 3, then 1 from n = 16000) ==
+       n        brute       window
+    2000    0.013162s    0.000396s
+    4000    0.062366s    0.000674s
+    8000    0.267267s    0.001507s
+   16000    2.171833s    0.002984s
+   32000    5.802032s    0.005891s
+  200000            -    0.042537s
+
+== CSES 3222, n = 32000, window size k varies, seconds ==
+       k        brute       window
+      10    0.012992s    0.006347s
+     100    0.065929s    0.006308s
+    1000    0.421462s    0.006709s
+    8000    4.893697s    0.006265s
+   16000    5.861000s    0.005956s
+   24000    4.139890s    0.004487s
+   31000    1.064435s    0.003570s
+
+== LeetCode 643, n = 100,000, values in [-10^4, 10^4], seconds ==
+  k =    100: brute (sum of every slice) 0.1016s, running sum 0.0068s
+  k = 50,000: brute (sum of every slice) 21.3288s, running sum 0.0038s
+
+== CSES 1141, all ids distinct (brute force worst case), seconds (best of 5; brute force best of 3, then 1 from n = 8000) ==
+       n        brute   window+set    last seen
+    1000    0.033073s    0.000093s    0.000135s
+    2000    0.137169s    0.000193s    0.000279s
+    4000    0.528398s    0.000394s    0.000573s
+    8000    2.319963s    0.000807s    0.001157s
+   16000    9.485523s    0.001593s    0.002384s
+  200000            -    0.027131s    0.044456s
+
+== CSES 1141, n = 200,000, other id distributions, seconds ==
+  random ids in [1, 1e9]     answer  54,943  brute        -  window+set 0.0403s  last seen 0.0428s
+  random ids in [1, 1000]    answer     136  brute  0.5927s  window+set 0.0302s  last seen 0.0210s
+  random ids in [1, 10]      answer      10  brute  0.0885s  window+set 0.0357s  last seen 0.0194s
+
+== Left-pointer moves in the set version, n = 200,000 ==
+  random ids in [1, 1e9]     left moves   145,057, total with right moves   345,057 <= 2n = 400,000
+  random ids in [1, 1000]    left moves   199,951, total with right moves   399,951 <= 2n = 400,000
+  random ids in [1, 10]      left moves   199,993, total with right moves   399,993 <= 2n = 400,000
+  all distinct               left moves         0, total with right moves   200,000 <= 2n = 400,000
+  all equal                  left moves   199,999, total with right moves   399,999 <= 2n = 400,000
+
+== Full submissions on maximum-size inputs (fresh interpreter, best of 5) ==
+  interpreter start-up (empty file): 0.023s
+  1141, all ids distinct             total 0.075s, minus start-up 0.053s
+  1141, random ids in [1, 1e9]       total 0.073s, minus start-up 0.051s
+  3222, k = 1,000, random values     total 0.106s, minus start-up 0.084s
+  3222, k = 100,000, random values   total 0.093s, minus start-up 0.071s
