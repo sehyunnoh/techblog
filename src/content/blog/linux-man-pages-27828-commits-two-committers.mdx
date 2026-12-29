@@ -1,0 +1,157 @@
+---
+title: "Linux man-pages: 27,828 commits in 22 years, and only two people ever merged them"
+seoTitle: "Linux man-pages: 27,828 commits, 2 committers"
+description: "The Linux man-pages maintainer stopped work on December 25 for lack of funding. Its git history shows every one of 27,828 commits since 2004 was committed by one of two people."
+takeaway: "Michael Kerrisk committed 22,943 of the project's commits and Alejandro Colomar the other 4,885, with an eight-day handover in September 2021. The last time funding stopped, in 2024, nothing landed for 54 days."
+pubDate: 2026-12-29
+tags: ['systems', 'data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+On Christmas Day, Alejandro Colomar posted to the linux-man mailing list that he "will temporarily and indefinitely stop working on both the Linux man-pages project and the shadow project."[^1] His sponsorship had stayed flat for two years, the number of sponsors had dropped "from 5 to 3", and a Google program that paid for his shadow work no longer considered the project in scope. The post reached the Hacker News front page within a day.[^2]
+
+The obvious question is who else could keep the pages going. The git history answers that pretty bluntly. I cloned both repositories and counted who actually commits. The headline: the Linux man-pages repository has 27,828 commits going back to 2004, and every single one was committed by either Michael Kerrisk or Alejandro Colomar. There has never been a third person with their name on the committer line.
+
+## What the project is, and what "committer" means here
+
+When you type `man 2 open` or `man 3 printf`, the page you get almost certainly comes from the Linux man-pages project. Its README says the pages "document primarily the Linux kernel and the GNU C library" and make up "most of the section 2, 3, 4, 5, 7 man pages."[^3] Section 2 is system calls, section 3 is C library functions, 4 is device files, 5 is file formats, 7 is overviews like `signal(7)` or `tcp(7)`. Command pages like `man ls` mostly come from the packages that ship those commands, not from here.
+
+The other project in the announcement, **shadow**, provides `passwd`, `useradd`, `login` and the code that reads `/etc/shadow`, the file that holds password hashes.
+
+Git records two people on every commit. The **author** wrote the change. The **committer** is whoever applied it to the repository. In a project that takes patches by email, as man-pages does, a contributor mails a patch to the list and the maintainer applies it with `git am`, so the contributor stays the author and the maintainer becomes the committer. Counting committers tells you who holds the gate. Counting authors tells you who does the writing.
+
+## How I counted
+
+The script clones the man-pages repository from kernel.org (50 MB) and shadow from GitHub (35 MB), then reads `git log` on the default branch only.[^4] It folds name variants together, so "Alejandro Colomar (man-pages)" counts as Alejandro Colomar. Yearly author counts use the author date. Anything about when work *landed* (committer share, gaps with no commits, the monthly chart) uses the committer date, because a patch written in September and applied in November should count as November. A second script asks the Repology API how many distribution repositories package man-pages.[^5] Both ran on December 29, 2026, and their full output is published next to them.
+
+## Twenty-two years, one gate at a time
+
+Here is every man-pages commit, grouped by the year it landed and by who committed it.
+
+<Chart
+  type="bar"
+  stacked
+  caption="Linux man-pages commits by year landed (committer date), split by committer. No one else has ever committed."
+  labels={['2004','2005','2006','2007','2008','2009','2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026']}
+  series={[
+    { name: 'Committed by Michael Kerrisk', data: [144,592,976,1712,2133,562,940,296,867,1119,2686,3076,2134,1660,752,701,1629,964,0,0,0,0,0] },
+    { name: 'Committed by Alejandro Colomar', data: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,76,1374,853,825,874,883] },
+  ]}
+  yTitle="Commits"
+/>
+
+Kerrisk committed 22,943 commits. Colomar committed 4,885. That's the whole list. The handover is visible to the day: Kerrisk's last commit as committer is dated September 2, 2021, and Colomar's first is September 10, 2021. Colomar had been sending patches as an author since April 2020, so there was a year and a half of apprenticeship, but the keys changed hands in eight days.
+
+Since January 1, 2022, 4,809 commits have landed, and Colomar committed all 4,809. He also wrote most of them. In 2025 he authored 568 of 725 commits (78%), and in 2026 he wrote 594 of 879 (68%). The Kerrisk years looked the same: in 2015, Kerrisk wrote 1,972 of 2,565 commits (77%) and committed all of them. So this isn't a recent drift toward a one-person project. One person writing about three quarters of the changes and applying every change is how man-pages has run for as long as git has a record of it.
+
+The pace didn't drop after the handover, either. The project tagged 5 releases in 2022, 6 in 2023, 5 in 2024, 7 in 2025 and 5 in 2026. The last one, man-pages-6.21, came out on December 20, five days before the announcement. The last commit of any kind landed on December 22, and nothing has landed since.
+
+## Around 65 writers a year, one way in
+
+The single committer doesn't mean nobody else contributes. Plenty of people do; they just all go through the same door.
+
+<Chart
+  type="line"
+  caption="Distinct commit authors per year (author date) against distinct committers. Dozens of people write patches; one person applies them."
+  labels={['2008','2009','2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026']}
+  series={[
+    { name: 'Distinct authors', data: [30,32,48,31,67,66,87,99,68,97,74,78,94,78,56,72,64,70,64] },
+    { name: 'Distinct committers', data: [1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1], dashed: true },
+  ]}
+  yTitle="People"
+/>
+
+Between 56 and 72 people a year have had a commit accepted since 2022, and 1,045 of the 4,809 commits in that span were written by someone other than Colomar. Every one of those patches needed his review and his `git am`. When the committer stops, the outside contributions stop too, even if every contributor keeps writing.
+
+<Mermaid
+  caption="How a change reaches your man command. Every arrow after the first passes through the one maintainer."
+  code={`flowchart TD
+  A["About 65 patch authors a year"] -->|"email to linux-man list"| B["Maintainer reviews"]
+  B -->|"git am, commit"| C["git.kernel.org repository"]
+  C -->|"release tag, 5 to 7 a year"| D["Tarball, e.g. 6.21"]
+  D --> E["128 distro repositories"]`}
+/>
+
+That last box comes from Repology, which tracks package versions across distributions. It lists 166 man-pages packages across 128 repositories.[^5] Twenty packages carry 6.21 and 21 carry 6.20, so the newest release reached some distributions within nine days. Long-term-support distributions sit on older releases (16 packages are on 6.9.1), which is a reminder that a stalled project doesn't break anything on the day it stalls. It just stops getting fixed, and downstream finds out a year or two later.
+
+The volume of text behind that gate is not small. The `man/` directory holds 3,158 files. Of those, 1,587 are one-line `.so` redirects (for example, a page that just points `fstatat(2)` at `stat(2)`), which leaves 1,571 real pages. Commits in 2026 touched 1,527 distinct files under `man/`, close to half the tree in a single year.
+
+## The 2024 rehearsal
+
+This has happened once before, which makes it possible to see what a pause looks like in the data instead of guessing.
+
+On September 6, 2024, Colomar announced he would stop, writing that he had maintained the project "for the last 4 years as a voluntary" and that "no company has sponsored that work at all."[^6] Kerrisk replied in the same thread that, apart from "a bit more than 6 months" of funding that "dried up in the 2008 GFC", the project's maintenance had never been paid for. On November 5, Colomar wrote that a group of companies had agreed to fund a contract through the Linux Foundation and that he had "already started maintaining the project again, starting on Nov 1st."
+
+Here are the commits that landed each month around that gap.
+
+<Chart
+  type="bar"
+  caption="man-pages commits landed per month, June 2024 to March 2025 (committer date). October 2024 had none."
+  labels={['2024-06','2024-07','2024-08','2024-09','2024-10','2024-11','2024-12','2025-01','2025-02','2025-03']}
+  series={[{ name: 'Commits landed', data: [177,42,76,9,0,83,36,44,33,35] }]}
+  yTitle="Commits"
+  valueLabels
+/>
+
+The last commit before the pause landed on September 8, 2024. The next ones landed on November 1, the day Colomar said he restarted. That's 54 days with nothing applied. Patches kept coming in the meantime. All five commits applied on November 1 had author dates between September 21 and September 27: one each from Vincent Lefevre, Levi Zim and Lucas Culverhouse, and two from Colomar. They sat in a mail queue until there was someone to apply them.
+
+For scale, no other gap since 2012 lasted more than 41 days. Across the whole history, only four gaps were longer, all before 2012, and the longest was 244 days in 2011. In 2024 the gap closed because money appeared within two months. The December 2026 announcement says the same funding has now shrunk, and that the Sovereign Tech Agency and others have "ignored so far" his requests.
+
+The sponsor list is in the repository, too. A `SPONSORS` file was added on January 15, 2025, naming Adfinis, Google, Hudson River Trading, Meta and Red Hat. A commit on October 29, 2025, titled "Two sponsors didn't renew this year", removed Adfinis and Red Hat, leaving three.[^7] That matches the "from 5 to 3" in the announcement exactly.
+
+## Same person, a different structure: shadow
+
+Colomar stopped work on shadow as well, and that's where the comparison gets useful. He's been an important shadow contributor: he authored 412 of 544 shadow commits in 2024 (76%) and 281 of 544 in 2025 (52%). By authorship, shadow depended on him almost as much as man-pages did in 2024.
+
+The committer line tells a different story.
+
+<Chart
+  type="bar"
+  stacked
+  caption="shadow commits by committer, grouped by author year. From 2023 on, no single person committed more than about two thirds of a year's commits."
+  labels={['2022','2023','2024','2025','2026']}
+  series={[
+    { name: 'Serge Hallyn', data: [172,274,345,204,155] },
+    { name: 'Iker Pedrosa', data: [46,149,83,171,224] },
+    { name: 'Alejandro Colomar', data: [0,10,116,168,176] },
+    { name: 'Others (incl. GitHub web merges)', data: [15,1,0,1,0] },
+  ]}
+  yTitle="Commits"
+/>
+
+In 2026, Iker Pedrosa committed 224 shadow commits, Colomar 176 and Serge Hallyn 155. Hallyn, shadow's top committer in most years since 2015, replied to the announcement to thank Colomar for "all the help along the way."[^1] Shadow will lose its most prolific author and slow down. It won't stop, because two other people can still apply patches. Man-pages has only ever had one active committer at a time, and the previous one handed over in 2021.
+
+## What these numbers don't show
+
+A few things to keep in mind before you treat this as a scorecard.
+
+**Commit counts aren't effort.** A one-word typo fix and a rewrite of `ptrace(2)` each count once, and two people's habits about how much to put in one commit can differ a lot. The committer share is the robust number here. Author shares are rougher.
+
+**The committer field can be rewritten.** Rebasing or cherry-picking sets a new committer. That's why shadow shows a 2026 year with 669 commits by committer date but 555 by author date. For man-pages, the two people are the only committers either way, so it doesn't change the conclusion.
+
+**Review that doesn't end in a commit is invisible.** Much of a maintainer's week is answering mail, rejecting patches and asking for revisions. Git sees none of it, so these numbers understate the job.
+
+**A single committer can be a choice.** One person applying every patch keeps the formatting, wording and macro use consistent across 1,571 pages, which matters a lot in reference documentation. The cost of that choice shows up only when the one person stops, and both the 2024 pause and this one were about money, not about losing interest.
+
+**I didn't check who has write access.** Someone else may hold push rights to the kernel.org repository and simply never have used them. The history says nobody has, not that nobody can.
+
+## Takeaways
+
+- Every one of the 27,828 commits in the Linux man-pages repository was committed by Michael Kerrisk (22,943) or Alejandro Colomar (4,885). The handover between them took eight days in September 2021.
+- Since 2022, about 65 people a year have had patches accepted, and all 4,809 commits went through Colomar. Outside contributions depend on the maintainer as much as his own work does.
+- The 2024 funding pause produced 54 days with no commits landing, the longest gap since 2011, and contributors' patches waited in the mail queue until he restarted.
+- Shadow lost the same contributor but has three people committing, so it slows down rather than stops. The difference is the number of committers, not the number of contributors.
+- To find out whether a project you depend on is one person deep, `git log --format=%cn | sort | uniq -c` takes a second to run and tells you more than its contributor count.
+
+## References
+
+[^1]: Alejandro Colomar, "Linux man-pages project maintenance," linux-man mailing list, December 25, 2026, and the reply from Serge E. Hallyn. [Thread on lore.kernel.org](https://lore.kernel.org/all/ay2sbs7hA4yy04_x@devuan/T/)
+[^2]: Hacker News discussion, "Linux man-pages are no longer maintained due to lack of funding." https://news.ycombinator.com/item?id=51093501
+[^3]: Linux man-pages repository and README. https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git
+[^4]: Recount script and output: [man-pages-recount.py](/files/man-pages-recount.py), [man-pages-recount-output.txt](/files/man-pages-recount-output.txt). shadow repository: https://github.com/shadow-maint/shadow
+[^5]: Repology, "manpages" project versions, queried December 29, 2026: https://repology.org/project/manpages/versions. Script and output: [man-pages-repology.py](/files/man-pages-repology.py), [man-pages-repology-output.txt](/files/man-pages-repology-output.txt).
+[^6]: Alejandro Colomar, "Linux man-pages project maintenance," September 6, 2024, with replies from Michael Kerrisk (September 6) and Colomar (November 5, 2024). [Thread on lore.kernel.org](https://lore.kernel.org/all/4d7tq6a7febsoru3wjium4ekttuw2ouocv6jstdkthnacmzr6x@f2zfbe5hs7h5/T/). LWN coverage: "Man pages maintenance suspended," September 6, 2024. https://lwn.net/Articles/989215/
+[^7]: man-pages commits 7ea35690e060 ("SPONSORS: Publish the sponsors of this project," January 15, 2025) and 6d9ae347cfac ("SPONSORS: Two sponsors didn't renew this year," October 29, 2025). [SPONSORS history on git.kernel.org](https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/log/SPONSORS)
