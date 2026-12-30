@@ -1,0 +1,38 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 5000 random cases, all methods agree with brute force
+
+LeetCode 287, walk visits all n + 1 indices, tail = n // 2
+best of 5 (pairwise: best of 3 below n = 8,000, single run above)
+        n       pairwise          set       sorted        floyd        brent
+    1,000    16,389 us        54 us        82 us        42 us        76 us
+    2,000    62,890 us       109 us       177 us        82 us       151 us
+    4,000   245,250 us       202 us       350 us       157 us       301 us
+    8,000 1,067,051 us       549 us       653 us       314 us       601 us
+   16,000 4,140,183 us       963 us     1,994 us       691 us     1,263 us
+
+large n, no pairwise run, best of 5
+          n          set       sorted        floyd        brent
+    100,000       6.4 ms      13.3 ms       6.0 ms      10.7 ms
+  1,000,000     212.3 ms     264.4 ms     264.2 ms     368.8 ms
+ 10,000,000   2,947.1 ms   3,727.0 ms   4,218.9 ms   6,659.5 ms
+
+tail length sweep at n = 100,000 (cycle = n + 1 - tail), best of 5
+     tail        set      floyd      brent  floyd reads  brent reads
+        1     6.52ms     6.99ms    16.67ms      300,002      331,073
+       10     6.44ms     6.97ms    16.71ms      299,993      331,073
+    1,000     6.50ms     6.94ms    16.67ms      299,003      331,073
+   50,000     6.40ms     5.94ms    10.83ms      250,003      265,537
+   99,000     6.49ms    10.63ms    11.81ms      495,297      331,073
+   99,999     6.40ms    10.26ms    11.54ms      499,998      331,073
+
+peak extra memory traced while each call runs (input not counted)
+          n          set       sorted    floyd    brent
+    100,000    6,291,776    1,200,032       56      232
+  1,000,000   50,331,968   11,999,968       56      232
+(bytes; the input list of n + 1 ints is not included)
+
+linked list of 1,000,000 nodes, cycle back to node 500,000, best of 5
+  set of nodes :     70.0 ms, peak extra   50,331,920 bytes
+  floyd        :     36.0 ms, peak extra           56 bytes

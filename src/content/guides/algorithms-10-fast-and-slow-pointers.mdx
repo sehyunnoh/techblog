@@ -1,0 +1,363 @@
+---
+title: 'Fast and Slow Pointers vs a Hash Set: Find the Duplicate in 56 Bytes, Not 48 MiB'
+seoTitle: "Floyd's Cycle Detection: 56 Bytes vs 48 MiB"
+description: "Floyd's tortoise and hare finds LeetCode 287's duplicate with 56 bytes of extra memory where a hash set peaks at 48 MiB. Why the pointers meet, and why the set is still faster at n = 10 million."
+pubDate: 2026-12-30
+updatedDate: 2026-12-30
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 10
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+LeetCode 287, **Find the Duplicate Number**, hands you a list of n + 1 integers, each between 1 and n. One value appears more than once; return it. n goes up to 10<sup>5</sup>. Then comes the line that makes the problem interesting: "You must solve the problem without modifying the array nums and using only constant extra space."[^1]
+
+Without that line, you would put each value in a set and stop at the first repeat. At n = 10<sup>6</sup> that set peaked at 48 MiB on my laptop. Sorting a copy also needs O(n) memory, and sorting in place modifies the array. Comparing every pair uses no memory but took 4.1 seconds at n = 16,000.
+
+The answer that meets every rule is a two-pointer trick usually credited to Robert Floyd. Read each value as a pointer to another index, and the duplicate becomes the place where a chain of jumps loops back on itself. Two pointers walking the chain at different speeds find that spot with a few integers of state: 56 bytes of extra memory at every n I tried. It also beat the set on time up to n = 10<sup>5</sup>. Past that, the set won.
+
+This builds on [part 8](/algorithms/08-two-pointers/), where two indices moved through an array and correctness came from what each pointer had already passed. Here the pointers walk a chain of "next" links, at different speeds. [Part 9](/algorithms/09-sliding-window/)'s Playlist solution is a contrast: it also hunted for a repeat, and paid for it with a set.
+
+## Terms used here
+
+- **Successor function**: a rule giving each element exactly one "next" element: `node.next` in a linked list, i → nums[i] in LeetCode 287, or any formula x → f(x).
+- **Functional graph** (or successor graph): draw an arrow from every element to its successor, so every node has exactly one outgoing arrow. The USACO Guide describes each connected piece as "a rooted tree with all edges directed toward the root plus an additional edge going out of the root."[^2]
+- **Tail and cycle**: follow arrows from any node of a finite functional graph and you must eventually revisit a node, then loop forever. The steps before the loop are the **tail**, length μ (mu); the loop is the **cycle**, length λ (lambda). Drawn out, the walk looks like the letter ρ.
+- **Cycle entrance**: the first node of the walk that lies on the cycle, x<sub>μ</sub>.
+- **Fast and slow pointers**: two variables walking the same chain, two steps per turn and one. Also called **tortoise and hare**, or **Floyd's cycle-finding algorithm**. The Competitive Programmer's Handbook notes that the idea appears in Knuth's *The Art of Computer Programming* attributed to R. W. Floyd, "however, it is not known if Floyd actually discovered the algorithm."[^3]
+
+## The array is a linked list in disguise
+
+Take nums = [6, 7, 5, 8, 9, 8, 3, 4, 1, 2]. That is n = 9, ten entries, values 1 to 9, and 8 appears twice. Start at index 0 and jump to the index named by the value there: 0 → 6 → 3 → 8 → 1 → 7 → 4 → 9 → 2 → 5 → 8 → 1 → ...
+
+<Figure
+  caption="nums = [6, 7, 5, 8, 9, 8, 3, 4, 1, 2] drawn as i → nums[i]. The walk from index 0 has a tail of three steps and a cycle of seven nodes. Node 8 has two arrows coming in, from index 3 and index 5, because 8 is the value stored twice."
+  label="Diagram of the rho shape. A tail of nodes 0, 6 and 3 runs left to right into node 8. Node 8 starts a cycle of seven nodes: 8, 1, 7, 4, 9, 2, 5, and node 5 points back to node 8. Node 8 is highlighted as the cycle entrance and the duplicate value. Node 9 is marked as the place where slow and fast meet."
+>
+  <svg viewBox="0 0 560 300" width="100%" role="img" aria-labelledby="rho-title">
+    <title id="rho-title">The walk i to nums[i] from index 0 forms a tail into a cycle</title>
+    <defs>
+      <marker id="rho-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    {[
+      [0, 40, 150], [6, 110, 150], [3, 180, 150],
+    ].map(([v, x, y]) => (
+      <g>
+        <circle cx={x} cy={y} r="20" fill="var(--bg-subtle)" stroke="var(--line)" stroke-width="1.5" />
+        <text x={x} y={y + 5} text-anchor="middle" fill="var(--fg)" font-size="15" font-family="var(--font-mono)">{v}</text>
+      </g>
+    ))}
+    <line x1="60" y1="150" x2="88" y2="150" stroke="var(--fg-muted)" stroke-width="1.5" marker-end="url(#rho-arrow)" />
+    <line x1="130" y1="150" x2="158" y2="150" stroke="var(--fg-muted)" stroke-width="1.5" marker-end="url(#rho-arrow)" />
+    <line x1="200" y1="150" x2="258" y2="150" stroke="var(--fg-muted)" stroke-width="1.5" marker-end="url(#rho-arrow)" />
+    {[8, 1, 7, 4, 9, 2, 5].map((v, k) => {
+      const ang = Math.PI - (2 * Math.PI * k) / 7;
+      const cx = 380 + 100 * Math.cos(ang);
+      const cy = 150 - 100 * Math.sin(ang);
+      const ang2 = Math.PI - (2 * Math.PI * (k + 1)) / 7;
+      const nx = 380 + 100 * Math.cos(ang2);
+      const ny = 150 - 100 * Math.sin(ang2);
+      const dx = nx - cx;
+      const dy = ny - cy;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      const entrance = v === 8;
+      const meet = v === 9;
+      return (
+        <g>
+          <line x1={cx + (dx / len) * 21} y1={cy + (dy / len) * 21} x2={nx - (dx / len) * 23} y2={ny - (dy / len) * 23}
+            stroke="var(--fg-muted)" stroke-width="1.5" marker-end="url(#rho-arrow)" />
+          <circle cx={cx} cy={cy} r="20"
+            fill={entrance ? 'var(--series-1)' : meet ? 'var(--series-3)' : 'var(--bg-subtle)'}
+            fill-opacity={entrance || meet ? 0.3 : 1}
+            stroke={entrance ? 'var(--series-1)' : meet ? 'var(--series-3)' : 'var(--line)'}
+            stroke-width={entrance || meet ? 2.2 : 1.5} />
+          <text x={cx} y={cy + 5} text-anchor="middle" fill="var(--fg)" font-size="15"
+            font-weight={entrance || meet ? 600 : 400} font-family="var(--font-mono)">{v}</text>
+        </g>
+      );
+    })}
+    <text x="180" y="200" text-anchor="middle" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">tail, mu = 3</text>
+    <text x="380" y="155" text-anchor="middle" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">cycle, lambda = 7</text>
+    <text x="256" y="126" text-anchor="end" fill="var(--series-1)" font-size="12" font-family="var(--font-mono)">entrance = duplicate</text>
+    <text x="14" y="290" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">highlighted: entrance (8) and the slow/fast meeting node (9)</text>
+  </svg>
+</Figure>
+
+Two facts make this work for every valid input, not just this one.
+
+First, **index 0 is never anyone's successor**, because every value is at least 1. So the walk from 0 starts on the tail, never inside the cycle, and μ ≥ 1.
+
+Second, **the cycle entrance is the duplicate**. The entrance x<sub>μ</sub> is reached twice: once from the last tail node x<sub>μ−1</sub> and once from the last cycle node x<sub>μ+λ−1</sub>. Those are two different indices, and both store the value x<sub>μ</sub>. So x<sub>μ</sub> is stored at least twice, and since only one value repeats, it is the answer.
+
+## Why the tortoise and the hare meet
+
+Let x<sub>k</sub> be the node after k steps from index 0. The slow pointer is at x<sub>k</sub> after k turns, and the fast one, two steps per turn, is at x<sub>2k</sub>.
+
+Once both are on the cycle, the fast pointer gains exactly one node per turn, so it cannot jump over the slow one. Precisely, x<sub>k</sub> = x<sub>2k</sub> holds exactly when k ≥ μ (the slow pointer has reached the cycle) and 2k − k = k is a multiple of λ (the extra distance the fast pointer covered is a whole number of laps). The Handbook puts it the same way: when they meet, "the length of the cycle divides k."[^3] The first such k is the smallest multiple of λ that is at least μ, which is at most μ + λ. So the first phase takes at most μ + λ turns. The cp-algorithms page on Pollard's rho states the same O(λ + μ) bound.[^4]
+
+Finding the entrance takes one more idea. At the meeting point, k is a multiple of λ. Put one pointer back at index 0 and leave the other at x<sub>k</sub>, then move both one step at a time. After μ steps the first is at x<sub>μ</sub>, the entrance. The second is at x<sub>k+μ</sub>, and since k is a whole number of laps, x<sub>k+μ</sub> = x<sub>μ</sub>. They meet for the first time exactly at the entrance, because before μ steps the first pointer is still on the tail, where the second never is.
+
+<Mermaid
+  caption="Floyd's algorithm in two phases. Phase 1 finds some node on the cycle a whole number of laps in; phase 2 walks two pointers in step until they meet at the entrance."
+  label="Flowchart. Start with slow one step and fast two steps from index 0. While slow is not equal to fast, move slow one step and fast two steps. When they are equal, phase 2: set slow back to index 0. While slow is not equal to fast, move both one step. When they meet, return slow, which is the cycle entrance and the duplicate value."
+  code={`
+flowchart LR
+  A["slow = nums[0]<br/>fast = nums[nums[0]]"] --> B{"slow == fast ?"}
+  B -->|no| C["slow 1 step<br/>fast 2 steps"]
+  C --> B
+  B -->|yes| D["slow = 0"]
+  D --> E{"slow == fast ?"}
+  E -->|no| F["both 1 step"]
+  F --> E
+  E -->|yes| G["return slow<br/>(entrance = duplicate)"]
+`}
+/>
+
+The trace on the example, with μ = 3 and λ = 7. The first multiple of 7 that is at least 3 is 7, so phase 1 should stop at k = 7:
+
+| turn k | slow at x<sub>k</sub> | fast at x<sub>2k</sub> |
+|---|---|---|
+| 1 | 6 | 3 |
+| 2 | 3 | 1 |
+| 3 | 8 | 4 |
+| 4 | 1 | 2 |
+| 5 | 7 | 8 |
+| 6 | 4 | 7 |
+| 7 | 9 | 9 |
+
+They meet at node 9. Phase 2 sends one pointer back to 0. Then 0 → 6 → 3 → 8 and 9 → 2 → 5 → 8: three steps each, both on 8, which is the duplicate.
+
+## Find the Duplicate Number, three ways
+
+The brute force compares every pair. It uses no extra memory and breaks no rule, but it is O(n²):
+
+```python
+def dup_pairwise(nums):
+    n = len(nums)
+    for i in range(n):
+        x = nums[i]
+        for j in range(i + 1, n):
+            if nums[j] == x:
+                return x
+```
+
+The set version is O(n) time on average, since set membership and insertion are O(1) on average in CPython.[^5] It breaks the memory rule, because the set grows with n:
+
+```python
+def dup_set(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return x
+        seen.add(x)
+```
+
+And Floyd's version, line for line the two phases above:
+
+```python
+def dup_floyd(nums):
+    slow = nums[0]                 # one step from index 0
+    fast = nums[nums[0]]           # two steps from index 0
+    while slow != fast:            # phase 1: meet somewhere on the cycle
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+    slow = 0                       # phase 2: restart one pointer
+    while slow != fast:
+        slow = nums[slow]
+        fast = nums[fast]
+    return slow
+```
+
+Its state is two integers. Phase 1 is at most μ + λ turns and phase 2 is μ, and μ + λ ≤ n + 1 because the walk cannot visit more nodes than there are indices. So it is O(n) time, O(1) extra memory, and it never writes to `nums`.
+
+The pairwise scan's cost depends on where the two copies sit, so the timed inputs put them at the last two indices (nearly n²/2 comparisons). They also make the walk from 0 visit every index before repeating, with μ about n/2, which makes μ + λ = n + 1, as bad as it gets for Floyd.
+
+## Measured: time and memory
+
+The script ran each method on the same inputs, best of five runs (the brute force: best of three below n = 8,000, a single run above).[^6]
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="LeetCode 287 on inputs where the walk visits every index and the two copies sit at the end, microseconds on a log scale. The pairwise scan grows about fourfold per doubling of n; the set and Floyd grow about twofold. CPython 3.12, Ryzen 5 7430U."
+  label="Line chart, log scale, microseconds against n equal to 1,000, 2,000, 4,000, 8,000 and 16,000. Pairwise: 16,389, 62,890, 245,250, 1,067,051 and 4,140,183. Set: 54, 109, 202, 549 and 963. Floyd: 42, 82, 157, 314 and 691."
+  labels={['1,000', '2,000', '4,000', '8,000', '16,000']}
+  series={[
+    { name: 'pairwise O(n²)', data: [16389, 62890, 245250, 1067051, 4140183] },
+    { name: 'set O(n)', data: [54, 109, 202, 549, 963] },
+    { name: 'Floyd O(n)', data: [42, 82, 157, 314, 691] },
+  ]}
+  xTitle="n"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+At n = 16,000 the pairwise scan took 4.14 seconds and Floyd 0.69 milliseconds. Following the fourfold-per-doubling curve out to LeetCode's n = 10<sup>5</sup> gives roughly 160 seconds. I did not run that.
+
+Up to here Floyd is also a little faster than the set. Not at larger n:
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="The same input shape at larger n, milliseconds on a log scale, best of five (best of three at 10 million). The set overtakes Floyd somewhere between 100,000 and 1 million; at 10 million it is 1.4 times faster. Sorting a copy sits between them."
+  label="Line chart, log scale, milliseconds for n equal to 100,000, 1,000,000 and 10,000,000. Set: 6.4, 212.3 and 2,947.1. Sorted copy: 13.3, 264.4 and 3,727.0. Floyd: 6.0, 264.2 and 4,218.9. Brent: 10.7, 368.8 and 6,659.5."
+  labels={['100,000', '1,000,000', '10,000,000']}
+  series={[
+    { name: 'set', data: [6.4, 212.3, 2947.1] },
+    { name: 'sorted copy', data: [13.3, 264.4, 3727.0] },
+    { name: 'Floyd', data: [6.0, 264.2, 4218.9] },
+    { name: 'Brent', data: [10.7, 368.8, 6659.5] },
+  ]}
+  xTitle="n"
+  yTitle="milliseconds (log scale)"
+  height={300}
+/>
+
+Two things likely explain it. Floyd made 250,003 list reads at n = 10<sup>5</sup>, each a line of Python, while the set does one membership test and one insert per element inside C. And Floyd's reads jump around the list in walk order, while the set reads `nums` front to back. Going from n = 10<sup>5</sup> to 10<sup>6</sup> made every method 20 to 45 times slower for 10 times the data, which looks like the data outgrowing the processor's cache. I did not measure cache misses, so that part is a guess, not a finding.
+
+Memory is where the methods actually differ. I measured the peak extra memory each call allocated with `tracemalloc`,[^7] not counting the input list:
+
+| n | set | sorted copy | Floyd | Brent |
+|---|---|---|---|---|
+| 100,000 | 6,291,776 bytes (6.0 MiB) | 1,200,032 bytes | 56 bytes | 232 bytes |
+| 1,000,000 | 50,331,968 bytes (48 MiB) | 11,999,968 bytes | 56 bytes | 232 bytes |
+
+The set's peak is its hash table mid-resize, when old and new tables both exist. Floyd's 56 bytes did not change with n, which is what O(1) memory looks like in practice. So Floyd is the method that obeys the problem's rule, and in Python it is not reliably the fastest. If memory were free, the set would be the better choice at large n.
+
+On a real linked list (LeetCode 142's shape, 10<sup>6</sup> nodes, the last pointing back to the middle), a set of visited nodes took 70.0 ms and peaked at 48 MiB; Floyd took 36.0 ms and 56 bytes. Here both follow `.next` in the same order, and the set also pays to hash every node.
+
+## Other shapes of the same problem
+
+The template is always the same: find a successor function, then walk it with two speeds.
+
+**Linked list cycles: LeetCode 141 and 142.** 141 asks whether a list has a cycle, and 142 asks where it starts, both with a follow-up asking for O(1) memory.[^8] The only new part is that a list without a cycle ends, so the fast pointer has to check for `None` before each of its two steps:
+
+```python
+def detect_cycle(head):
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:               # met on the cycle
+            slow = head
+            while slow is not fast:    # phase 2, as before
+                slow = slow.next
+                fast = fast.next
+            return slow                # 142: the entrance node
+    return None                        # fast fell off the end: no cycle
+```
+
+Return `True` at the meeting point instead and it solves 141.
+
+**The middle of a list: LeetCode 876.** No cycle at all here. When the fast pointer reaches the end, the slow one has gone half as far:
+
+```python
+def middle_node(head):
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    return slow                        # for an even length, the second middle
+```
+
+LeetCode 876 asks for the second middle node when the length is even, which is what this loop returns.[^8] LeetCode 234, Palindrome Linked List, uses it as a first step: find the middle, reverse the second half, compare.
+
+**Sequences with no list at all: LeetCode 202.** A number is "happy" if repeatedly replacing it by the sum of the squares of its digits reaches 1.[^8] The sequence must eventually repeat, because after the first step from any number below 2<sup>31</sup> the values stay small. So it either reaches the cycle 1 → 1 or another cycle, and Floyd tells them apart without storing anything:
+
+```python
+def is_happy(n):
+    def step(x):
+        s = 0
+        while x:
+            x, d = divmod(x, 10)
+            s += d * d
+        return s
+    slow, fast = n, step(n)
+    while slow != fast:
+        slow = step(slow)
+        fast = step(step(fast))
+    return slow == 1
+```
+
+Applied to x → x² + c mod n, the same pair of pointers is the core of Pollard's rho factorization on cp-algorithms.[^4]
+
+**Brent's variant.** cp-algorithms also describes Brent's algorithm, which teleports the slow pointer to the fast one at powers of two and is "generally faster than Floyd's, since it uses less evaluations of the function."[^4] I counted list reads: on the n = 10<sup>5</sup> input with a tail of 99,999, Brent made 331,073 reads to Floyd's 499,998. It was still slower in Python, 11.5 ms against 10.3 ms, because each step also pays for a counter and a branch. Fewer evaluations matter when f is expensive, as in factorization, not when f is a list read.
+
+<Mermaid
+  caption="Which version to use. All of them rest on the same fact: a walk in a finite functional graph ends in a cycle."
+  label="Flowchart. What is the successor? A next pointer in a linked list: Floyd with a None check, LeetCode 141, 142, 876 and 234. An array index: walk i to nums[i] from a node with no incoming arrow, LeetCode 287. A formula x to f(x): Floyd on the sequence, LeetCode 202, or Brent when f is expensive. Answers needed for every start node: use a visited array instead, CSES 1751 and 1160."
+  code={`
+flowchart LR
+  Q{"what is the successor?"} -->|node.next| L["Floyd + None check<br/>LC 141, 142, 876, 234"]
+  Q -->|"i -> nums[i]"| A["walk from a node with<br/>no incoming arrow<br/>LC 287"]
+  Q -->|"x -> f(x)"| F["Floyd on the sequence<br/>LC 202, Brent if f is costly"]
+  Q -->|every start node| V["visited array instead<br/>CSES 1751, 1160"]
+`}
+/>
+
+The last branch matters. Floyd answers a question about one walk. CSES 1751, **Planets Cycles**, asks for each of up to 2·10<sup>5</sup> planets how many teleports happen before a planet repeats.[^9] Floyd from every start would be O(n²). Instead, walk each unvisited planet once, mark nodes, and reuse known answers, in O(n) memory. The Handbook presents that visited-set approach first and offers Floyd for when memory is the constraint.[^3]
+
+## Mistakes that cost a wrong answer
+
+- **Starting both pointers at the same node and then testing `slow == fast` first.** With `slow = fast = 0` and a `while slow != fast` loop, the loop never runs. Either take the first steps before the loop, as `dup_floyd` does, or test after moving, as `detect_cycle` does.
+- **Starting the walk in the wrong place.** In LeetCode 287, index 0 is the only node guaranteed to be off the cycle. Start phase 2 at `nums[0]` instead of 0 and the two pointers stay one node apart around the cycle. Unless the cycle has length 1 they never meet, and the loop runs forever.
+- **Forgetting the `None` checks on a list.** `fast.next.next` crashes when `fast.next` is `None`. Check both `fast` and `fast.next` before the double step.
+- **Comparing values instead of nodes.** In 141 and 142, `slow.val == fast.val` can be true for two different nodes. Use `is`.
+- **Reaching for Floyd when the input already allows memory.** If a problem has no memory rule, a set or a visited array is simpler, and at large n in Python the set measured faster. If you need an answer from every node, a visited array is the right tool anyway.
+
+## Practice problems
+
+Easiest first. The hint names the successor function.
+
+**LeetCode**
+
+- [876. Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/): `node.next`, no cycle. At most 100 nodes, so this is about getting the loop condition right.
+- [141. Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/): `node.next`. Phase 1 only; up to 10<sup>4</sup> nodes.
+- [202. Happy Number](https://leetcode.com/problems/happy-number/): sum of squared digits. Does the walk's cycle contain 1?
+- [142. Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/): both phases on `node.next`.
+- [287. Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/): the worked problem, i → nums[i] starting at index 0.
+
+**CSES**
+
+- [1751. Planets Cycles](https://cses.fi/problemset/task/1751): a functional graph with n ≤ 2·10<sup>5</sup>; the answer for each planet is its tail length plus its cycle length. Use a visited array, not Floyd per planet.
+- [1160. Planets Queries II](https://cses.fi/problemset/task/1160): the same graph; the minimum number of teleports from a to b, or −1. Needs tails, cycles and a position on each cycle.
+
+## Try it yourself
+
+1. In the example, phase 1 met at k = 7. Change nums so the tail has length 8 and the cycle length 2 (you will need n ≥ 9). At which k do the pointers meet, and does that match "the smallest multiple of λ that is at least μ"?
+2. Why does phase 2 not work if you start the second pointer from the meeting point of a version where the fast pointer moves three steps per turn? Or does it? Work out what k must satisfy.
+3. Rewrite `dup_floyd` so it also returns λ, the cycle length, using one more loop and one more integer.
+4. LeetCode 287's statement says a value may appear "two or more times". Construct an input where the duplicate appears four times and trace which two indices point into the cycle entrance.
+5. Run the [measurement script](/files/algo10-fast-and-slow-pointers.py) and find, on your machine, the n at which the set overtakes Floyd.
+
+## Takeaways
+
+- Any rule that gives each element one successor makes a functional graph, and a walk in a finite functional graph always ends in a cycle. Fast and slow pointers find that cycle with two variables of state.
+- The pointers meet after at most μ + λ turns, at a node a whole number of laps in. Restarting one pointer at the start and walking both one step at a time lands them on the cycle entrance.
+- In LeetCode 287 the entrance of the walk from index 0 is the duplicate. Floyd found it with 56 bytes of extra memory at n = 10<sup>6</sup>, where a set peaked at 48 MiB.
+- In Python, Floyd was faster than the set up to n = 10<sup>5</sup> (6.0 ms against 6.4 ms) and slower above it (4.2 s against 2.9 s at n = 10<sup>7</sup>). Its advantage is memory, not speed.
+- Fewer evaluations is not the same as faster: Brent's variant made a third fewer list reads and still ran slower in Python.
+
+## How I measured this
+
+The script and its output are published: [algo10-fast-and-slow-pointers.py](/files/algo10-fast-and-slow-pointers.py) ([output](/files/algo10-fast-and-slow-pointers-output.txt)). It uses only the standard library and takes about a minute and a half on this laptop. It first checks the set, sorted-copy, Floyd and Brent versions against the pairwise brute force on 5,000 random cases (fixed seed), including inputs where the duplicate appears many times and linked lists with and without cycles. The timed inputs are the ones described above. Timings exclude input generation; fast methods are the best of five runs, the brute force the best of three below n = 8,000 and a single run above. Peak memory comes from `tracemalloc` in a separate pass, since tracing slows the code; it counts Python allocations made during the call and not the input list. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from the earlier parts. The 160-second figure for the pairwise scan at n = 10<sup>5</sup> extends the measured curve; it is not a run. The code blocks on this page were also extracted from the page and checked against brute force on several thousand more random cases each in a separate, unpublished script.
+
+## References
+
+[^1]: LeetCode, [287. Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/), statement and constraints read December 30, 2026.
+[^2]: USACO Guide, [Introduction to Functional Graphs](https://usaco.guide/silver/func-graphs), Silver module, sections "Introduction" and "Floyd's Algorithm", read December 30, 2026.
+[^3]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), draft of July 3, 2018, section 16.4 "Cycle detection", pp. 155 to 156, read December 30, 2026. Its footnote cites D. E. Knuth, *The Art of Computer Programming, Volume 2: Seminumerical Algorithms*, which I did not consult directly.
+[^4]: cp-algorithms, [Integer factorization](https://cp-algorithms.com/algebra/factorization.html), sections "Floyd's cycle-finding algorithm" and "Brent's algorithm" under Pollard's rho, read December 30, 2026.
+[^5]: Python documentation, [Time complexity of operations on built-in types](https://docs.python.org/3/builtins/time-complexity.html), `set` section (membership and insertion, O(1) on average), read December 30, 2026. The page describes CPython.
+[^6]: Measured December 30, 2026 with [algo10-fast-and-slow-pointers.py](/files/algo10-fast-and-slow-pointers.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo10-fast-and-slow-pointers-output.txt](/files/algo10-fast-and-slow-pointers-output.txt).
+[^7]: Python documentation, [tracemalloc: Trace memory allocations](https://docs.python.org/3/library/tracemalloc.html), `get_traced_memory()` and `reset_peak()`, read December 30, 2026.
+[^8]: LeetCode, [141. Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/), [142. Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/), [876. Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/), [234. Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/) and [202. Happy Number](https://leetcode.com/problems/happy-number/), statements and constraints read December 30, 2026.
+[^9]: CSES Problem Set, [Planets Cycles](https://cses.fi/problemset/task/1751) and [Planets Queries II](https://cses.fi/problemset/task/1160), statements and constraints read December 30, 2026.
