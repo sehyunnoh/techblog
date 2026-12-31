@@ -1,0 +1,82 @@
+sd08-consistent-hashing.mjs, Node v26.13.1, 1,000,000 keys "user:0".."user:999999"
+
+== Experiment 1: keys that move when the cluster grows from N to N+1 ==
+ideal = 1/(N+1). "old->old" = keys that moved between two old nodes (wasted moves).
+
+N = 4 -> 5, ideal 20.00%
+  hash mod N                   moved  80.05%  old->old  60.01%  (4.00x ideal)
+  ring, 1 token/node           moved  24.26%  old->old   0.00%  (1.21x ideal; median of 11 seeds, range 0.48%..46.81%)
+  ring, 16 tokens/node         moved  19.64%  old->old   0.00%  (0.98x ideal; median of 11 seeds, range 15.15%..23.25%)
+  ring, 256 tokens/node        moved  19.28%  old->old   0.00%  (0.96x ideal; median of 11 seeds, range 18.56%..20.33%)
+  jump consistent hash         moved  20.01%  old->old   0.00%  (1.00x ideal)
+  rendezvous (HRW)             moved  20.00%  old->old   0.00%  (1.00x ideal)
+  fixed 16384 slots            moved  19.99%  old->old   0.00%  (1.00x ideal)
+
+N = 10 -> 11, ideal 9.09%
+  hash mod N                   moved  90.89%  old->old  81.79%  (10.00x ideal)
+  ring, 1 token/node           moved  12.78%  old->old   0.00%  (1.41x ideal; median of 11 seeds, range 3.95%..25.11%)
+  ring, 16 tokens/node         moved   9.78%  old->old   0.00%  (1.08x ideal; median of 11 seeds, range 7.71%..15.41%)
+  ring, 256 tokens/node        moved   8.90%  old->old   0.00%  (0.98x ideal; median of 11 seeds, range 8.58%..9.90%)
+  jump consistent hash         moved   9.08%  old->old   0.00%  (1.00x ideal)
+  rendezvous (HRW)             moved   9.12%  old->old   0.00%  (1.00x ideal)
+  fixed 16384 slots            moved   9.06%  old->old   0.00%  (1.00x ideal)
+
+N = 100 -> 101, ideal 0.99%
+  hash mod N                   moved  99.02%  old->old  98.04%  (100.01x ideal)
+  ring, 1 token/node           moved   0.66%  old->old   0.00%  (0.67x ideal; median of 11 seeds, range 0.22%..3.11%)
+  ring, 16 tokens/node         moved   0.89%  old->old   0.00%  (0.90x ideal; median of 11 seeds, range 0.74%..1.54%)
+  ring, 256 tokens/node        moved   0.99%  old->old   0.00%  (1.00x ideal; median of 11 seeds, range 0.90%..1.02%)
+  jump consistent hash         moved   1.00%  old->old   0.00%  (1.01x ideal)
+  rendezvous (HRW)             moved   0.98%  old->old   0.00%  (0.99x ideal)
+  fixed 16384 slots            moved   0.99%  old->old   0.00%  (1.00x ideal)
+
+== Experiment 2: how evenly 1M keys spread over 10 nodes ==
+max/mean = keys on the fullest node / average. Ring: median over 21 seeds, and worst seed.
+  ring T=1     ring entries     10  max/mean median 2.950  worst 5.641  stddev/mean median 0.909
+  ring T=4     ring entries     40  max/mean median 1.743  worst 3.044  stddev/mean median 0.466
+  ring T=16    ring entries    160  max/mean median 1.424  worst 1.607  stddev/mean median 0.217
+  ring T=64    ring entries    640  max/mean median 1.198  worst 1.254  stddev/mean median 0.106
+  ring T=256   ring entries   2560  max/mean median 1.097  worst 1.236  stddev/mean median 0.061
+  ring T=1024  ring entries  10240  max/mean median 1.045  worst 1.079  stddev/mean median 0.031
+  hash mod 10                  max/mean 1.004  stddev/mean 0.002
+  jump consistent hash         max/mean 1.003  stddev/mean 0.002
+  rendezvous (HRW)             max/mean 1.004  stddev/mean 0.002
+  fixed 16384 slots            max/mean 1.006  stddev/mean 0.003
+
+== Experiment 3: remove node 0 from 10 nodes; where do its keys go? ==
+  ring T=1    nodes that receive node 0's keys: median 1 of 9; fullest node after removal: max/mean median 2.790, worst 5.077
+  ring T=16   nodes that receive node 0's keys: median 8 of 9; fullest node after removal: max/mean median 1.325, worst 1.614
+  ring T=256  nodes that receive node 0's keys: median 9 of 9; fullest node after removal: max/mean median 1.075, worst 1.235
+
+== Experiment 4: request share of the hottest shard, Zipf(s) popularity over 1M keys ==
+exact expected shares (no sampling): key of rank r gets r^-s / H(1M, s) of all requests.
+shards chosen by jump consistent hash; popularity rank assigned to keys in id order.
+  s=0.8: hottest key alone = 1.34% of all requests; top 10 keys = 4.77%
+      10 shards: hottest shard  11.24% of requests = 1.12x its fair share (1/10)
+      30 shards: hottest shard   4.70% of requests = 1.41x its fair share (1/30)
+     100 shards: hottest shard   2.26% of requests = 2.26x its fair share (1/100)
+     300 shards: hottest shard   1.66% of requests = 4.99x its fair share (1/300)
+    1000 shards: hottest shard   1.52% of requests = 15.15x its fair share (1/1000)
+  s=1: hottest key alone = 6.95% of all requests; top 10 keys = 20.35%
+      10 shards: hottest shard  15.75% of requests = 1.58x its fair share (1/10)
+      30 shards: hottest shard  10.10% of requests = 3.03x its fair share (1/30)
+     100 shards: hottest shard   7.69% of requests = 7.69x its fair share (1/100)
+     300 shards: hottest shard   7.25% of requests = 21.75x its fair share (1/300)
+    1000 shards: hottest shard   7.28% of requests = 72.80x its fair share (1/1000)
+  s=1.2: hottest key alone = 18.95% of all requests; top 10 keys = 46.77%
+      10 shards: hottest shard  25.32% of requests = 2.53x its fair share (1/10)
+      30 shards: hottest shard  21.42% of requests = 6.43x its fair share (1/30)
+     100 shards: hottest shard  19.41% of requests = 19.41x its fair share (1/100)
+     300 shards: hottest shard  19.18% of requests = 57.53x its fair share (1/300)
+    1000 shards: hottest shard  19.39% of requests = 193.87x its fair share (1/1000)
+  mitigation, s=1.0, 100 shards: split each of the hottest k keys into m copies (suffixes), traffic spread evenly over the copies
+    top   0 keys x   1 copies: hottest shard 7.69% = 7.69x fair share
+    top   1 keys x  10 copies: hottest shard 4.29% = 4.29x fair share
+    top  10 keys x  10 copies: hottest shard 2.90% = 2.90x fair share
+    top 100 keys x  10 copies: hottest shard 2.33% = 2.33x fair share
+    top 100 keys x 100 copies: hottest shard 1.26% = 1.26x fair share
+
+== Experiment 5: lookup time per key (200,000 lookups, best of 5 runs) ==
+  N=10: mod 1.0 ns, ring T=256 (2,560 entries, binary search) 46.8 ns, jump (BigInt) 236.7 ns, rendezvous 50.0 ns, slots 14.2 ns
+  N=1000: mod 13.7 ns, ring T=256 (256,000 entries, binary search) 95.2 ns, jump (BigInt) 542.4 ns, rendezvous 1596.4 ns, slots 13.7 ns
+(key hashes are precomputed; times are the scheme only. Jump uses BigInt here, which is far slower than the 64-bit C++ in the paper.)

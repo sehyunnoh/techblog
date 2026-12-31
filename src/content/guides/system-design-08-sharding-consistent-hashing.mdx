@@ -1,0 +1,214 @@
+---
+title: 'Hash Mod N vs Consistent Hashing: 91% vs 9% of Keys Move When You Add a Shard'
+seoTitle: 'Mod N vs Consistent Hashing: 91% vs 9% Move'
+description: 'Going from 10 to 11 shards with hash mod N moved 91% of a million keys; a hash ring, jump hash or fixed slots moved 9%. I measured that, virtual nodes and hot keys.'
+pubDate: 2026-12-31
+updatedDate: 2026-12-31
+tags: ['architecture', 'data', 'backend', 'tutorial']
+track: 'system-design'
+part: 8
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+
+[Part 1](/system-design/01-back-of-the-envelope-estimation/) ended with a URL shortener holding about 9 TB of links after five years and a note that it would not stay on one machine. So you split it across 10 database servers. The rule that picks a server is the first one anyone writes: hash the short code, take the remainder after dividing by 10. It works for a year. Then the servers fill up and you add an eleventh.
+
+With that rule, adding one server changes the home of about 91% of all rows: roughly 8 TB copied between machines that are already busy, while lookups under the new rule miss rows that haven't arrived. The ideal is to move only the new server's fair share, 1/11, about 9%.
+
+This is part 8 of the [System Design series](/system-design/). It covers splitting data across machines, why the obvious rule breaks the day you grow, and the fixes called consistent hashing, each measured on a million keys.
+
+## The words you need first
+
+**Sharding** (also called **partitioning**) means splitting one dataset across several machines so that each holds only part of it. Each part is a **shard** or **partition**. It is different from [replication in part 7](/system-design/07-sync-vs-async-replication/), which keeps full copies; real systems do both, with each shard replicated.
+
+The **shard key** (or partition key) is the field used to decide where a row lives: the short code, a user id, an order id. Every query that includes the key can go straight to one shard. A query that doesn't has to ask all of them.
+
+There are two basic ways to turn a key into a shard:
+
+- **Range partitioning** gives each shard a contiguous range of keys, like volumes of an encyclopedia. Google's Bigtable does this: it "maintains data in lexicographic order by row key," and each row range "is called a tablet, which is the unit of distribution and load balancing." The payoff, in the paper's words, is that "reads of short row ranges are efficient and typically require communication with only a small number of machines."[^1] The risk is a key that only grows, such as a timestamp or an auto-increment id: every new row lands in the last range, so one shard takes all the writes.
+- **Hash partitioning** runs the key through a hash function first, which scatters neighboring keys across shards. Writes spread evenly, but a range scan now has to visit every shard.
+
+**Rebalancing** is moving data when shards are added or removed. A **hot key** is a single key popular enough to overload its shard.
+
+**Consistent hashing** is a hashing scheme, introduced by David Karger and colleagues in 1997 for web caches, in which adding a shard moves keys only onto the new shard, never between old ones. The paper calls this property **monotonicity**: "an item may move from an old bucket to a new bucket, but not from one old bucket to another."[^2]
+
+## Three versions of a sharded store
+
+### v1: hash mod N
+
+<Mermaid
+  caption="Version 1: the app hashes the key and takes the remainder by the number of shards. Simple and perfectly even, until N changes."
+  label="Flowchart. A key such as short code abc123 is hashed. The hash modulo 10 gives shard 7 out of shards 0 to 9. When an eleventh shard is added, the same hash modulo 11 gives shard 3, so the row has to move from shard 7 to shard 3."
+  code={`
+flowchart LR
+  K["key: abc123"] --> H["hash(key)"]
+  H -- "mod 10 = 7" --> S7[("shard 7")]
+  H -- "mod 11 = 3<br/>after adding a shard" --> S3[("shard 3")]
+  S7 -. "row must move" .-> S3
+`}
+/>
+
+The spread is excellent, but `hash mod 10` and `hash mod 11` agree for only about one key in eleven. John Lamping and Eric Veach open their 2014 paper on jump consistent hash with exactly this case: with `h(key) mod 10` growing to `mod 12`, "the data would need to be completely rearranged among the shards," although "it is only necessary to move 1/6 of the data."[^3] Worse, most of the movement is between old shards, so every machine is busy both sending and receiving.
+
+### v2: a hash ring with virtual nodes
+
+<Mermaid
+  caption="Version 2: shards and keys are hashed onto the same circle, and a key belongs to the first shard token clockwise from it. Each physical node owns many tokens."
+  label="Flowchart in a circle. Tokens A1, B1, C1, A2, B2, C2 sit around a ring in that order. A key hashes to a point between C1 and A2 and walks clockwise to A2, so node A stores it. A new node D adds tokens D1 and D2, and only the keys between each D token and the token before it move to D."
+  code={`
+flowchart LR
+  A1(("A1")) --> B1(("B1")) --> C1(("C1")) --> A2(("A2")) --> B2(("B2")) --> C2(("C2")) --> A1
+  K["key k<br/>hashes between C1 and A2"] -. "walk clockwise" .-> A2
+  D1(("new token D1<br/>takes keys between B1 and D1")) -. "inserted between B1 and C1" .-> C1
+`}
+/>
+
+This is the scheme in Amazon's Dynamo paper: hash outputs form "a fixed circular space or 'ring'," each node gets a random position, and each key goes to "the first node with a position larger than the item's position." The point is that "departure or arrival of a node only affects its immediate neighbors."[^4]
+
+One position per node turns out badly, and the paper says so: "the random position assignment of each node on the ring leads to non-uniform data and load distribution." Dynamo's fix is **virtual nodes**: "each node gets assigned to multiple points in the ring," called tokens, so a node that joins takes "a roughly equivalent amount of load from each of the other available nodes," and a stronger machine can simply own more tokens.[^4] Cassandra uses the same design and the same word.[^5]
+
+### v3: fixed slots and a placement table
+
+<Mermaid
+  caption="Version 3: keys map to a fixed number of slots that never changes; a small table maps slots to nodes. Growing the cluster means editing the table and moving whole slots."
+  label="Flowchart. A key is hashed with CRC16 and taken modulo 16384 to give a slot. A slot table maps slots 0 to 5460 to node A, 5461 to 10922 to node B and 10923 to 16383 to node C. Adding node D reassigns some slots from each of A, B and C to D, and only those slots move."
+  code={`
+flowchart LR
+  K["key"] --> SL["slot = CRC16(key) mod 16384"]
+  SL --> T["slot table<br/>(small, shared by all clients)"]
+  T -- "0..5460" --> A[("node A")]
+  T -- "5461..10922" --> B[("node B")]
+  T -- "10923..16383" --> C[("node C")]
+  T -. "after growth: a few slots<br/>from each of A, B, C" .-> D[("node D")]
+`}
+/>
+
+Redis Cluster works this way: "the cluster's key space is split into 16384 slots," and every key goes to `HASH_SLOT = CRC16(key) mod 16384`. Each master node "handles a subset of the 16384 hash slots."[^6] Dynamo moved to the same shape after running v2 in production. Its "Strategy 3" splits the hash space "into Q equally sized partitions" and gives each of S nodes Q/S of them, which cut the membership information each node keeps "by three orders of magnitude." Because "partition ranges are fixed," a partition can move "as a unit by simply transferring the file."[^4]
+
+Two more algorithms fit in the same family. **Rendezvous hashing** (also called highest random weight) scores every node for every key and picks the highest score, so it needs no ring at all. **Jump consistent hash** computes the shard number from the key with a few multiplications and "requires no storage," but its "main limitation is that the buckets must be numbered sequentially," so you can only add or remove the last shard.[^3]
+
+## The numbers: how many keys move
+
+The back-of-the-envelope version first. Part 1's 9 TB over 10 shards is 900 GB each. Growing to 11 with `mod N` moves 91% of it, about 8.2 TB. With any monotone scheme it moves 9%, about 820 GB, all of it onto the new machine. If the copy is throttled to 125 MB/s in total (a 1 Gbit/s link, so the shards can keep serving traffic), that is 18 hours against under 2. Even monotone moves are slow in practice: in Dynamo, a joining node's data came from background scans at low priority, and "during busy shopping season... the bootstrapping has taken almost a day to complete."[^4]
+
+To check, I hashed one million keys with each scheme, grew the cluster by one shard, and counted the keys whose shard changed.[^7]
+
+<Chart
+  type="bar"
+  horizontal
+  format="percent"
+  caption="Share of 1,000,000 keys that changed shard when growing from 10 to 11 shards. The ideal is 1/11, 9.09%. Ring rows are the median of 11 random token layouts. Measured."
+  label="Horizontal bar chart. Hash mod N moved 90.89% of keys. A ring with 1 token per node moved 12.78%, with 16 tokens 9.78%, with 256 tokens 8.90%. Jump consistent hash moved 9.08%, rendezvous hashing 9.12%, and fixed 16,384 slots 9.06%."
+  labels={['hash mod N', 'ring, 1 token/node', 'ring, 16 tokens/node', 'ring, 256 tokens/node', 'jump consistent hash', 'rendezvous (HRW)', 'fixed 16,384 slots']}
+  series={[{ name: 'keys moved', data: [90.89, 12.78, 9.78, 8.9, 9.08, 9.12, 9.06] }]}
+  xTitle="keys that changed shard"
+  valueLabels
+/>
+
+`mod N` moved 90.89%, and 81.79% of all keys moved between two old shards, which is pure waste. Every other scheme moved zero keys between old shards, as monotonicity promises. The pattern held at other sizes: from 4 to 5 shards `mod N` moved 80%, from 100 to 101 it moved 99.02%, ten and a hundred times the ideal.
+
+The ring rows hide a spread. With one token per node, the share moved across 11 random layouts ranged from 3.95% to 25.11%, depending on whether the new token landed in a small gap or a big one. With 256 tokens it narrowed to 8.58% to 9.90%.
+
+## The numbers: how evenly keys spread
+
+Moving few keys is only half the job; the shards also need about the same amount of data. I placed the same million keys on 10 nodes and compared the fullest node with the average. For the ring I tried 21 random layouts at each token count.
+
+<Chart
+  type="line"
+  format="plain"
+  caption="Keys on the fullest of 10 nodes divided by the average, for a hash ring with T tokens per node. Median and worst of 21 random token layouts, 1,000,000 keys. Measured."
+  label="Line chart. With 1 token per node the fullest node holds 2.95 times the average in the median layout and 5.64 times in the worst. With 4 tokens: 1.74 and 3.04. With 16: 1.42 and 1.61. With 64: 1.20 and 1.25. With 256: 1.10 and 1.24. With 1,024: 1.05 and 1.08. Jump hash, rendezvous and fixed slots all stay at 1.003 to 1.006."
+  labels={['1', '4', '16', '64', '256', '1,024']}
+  series={[
+    { name: 'ring, median layout', data: [2.95, 1.743, 1.424, 1.198, 1.097, 1.045] },
+    { name: 'ring, worst layout', data: [5.641, 3.044, 1.607, 1.254, 1.236, 1.079] },
+    { name: 'jump, rendezvous, fixed slots', data: [1.003, 1.003, 1.003, 1.003, 1.003, 1.003] },
+  ]}
+  xTitle="tokens per node (T)"
+  yTitle="fullest node / average"
+/>
+
+With one token per node, the median layout put 2.95 times the average on one machine, and the worst put 5.64 times. That machine fills up first, and the cluster is full when it is. The spread shrinks roughly with the square root of the token count: the standard deviation across nodes, as a fraction of the mean, went 0.909, 0.466, 0.217, 0.106, 0.061, 0.031 as T went from 1 to 1,024. Lamping and Veach report 0.0316 for Karger's ring at 1,000 points per bucket, matching my 0.031 at 1,024.[^3] Even at 256 tokens the fullest node carried about 10% more than average.
+
+Jump hash, rendezvous and fixed slots all landed between 1.003 and 1.006, which is just the noise of a million random keys. Fixed slots get there with a table of only 16,384 entries; a ring with 1,024 tokens on each of 10 nodes already has 10,240 entries and is still 4.5% uneven.
+
+Removing a node tells the same story. With one token per node, all of the departed node's keys went to one neighbor, which then held 2.79 times the average. With 256 tokens they spread over all 9 survivors, and the fullest held 1.075 times the average, which is Dynamo's promise that the load is "evenly dispersed across the remaining available nodes."[^4]
+
+## Hot keys: what no hash function fixes
+
+Every scheme above spreads keys. Load is a different thing, because requests aren't spread evenly over keys. The Dynamo paper is explicit that its design depends on the access pattern being kind: it "assumes that even where there is a significant skew in the access distribution there are enough keys in the popular end of the distribution so that the load of handling popular keys can be spread across the nodes uniformly."[^4]
+
+To see when that assumption fails, I gave the million keys Zipf popularity, where the key ranked r gets traffic proportional to 1/r<sup>s</sup>. The exponent s sets the skew; I tried 0.8, 1.0 and 1.2 as assumptions, not as measurements of any real service. At s = 1.0 the single most popular key gets 6.95% of all requests. I computed each shard's exact share for 10 to 1,000 shards placed by jump hash.
+
+<Chart
+  type="line"
+  logY
+  format="plain"
+  caption="Request load on the hottest shard as a multiple of its fair share (1/N of all requests), when key popularity follows a Zipf law with exponent s. Exact expected shares over 1,000,000 keys, log scale. Computed."
+  label="Line chart on a log scale. At s = 0.8 the hottest shard carries 1.12 times its fair share with 10 shards, 2.26 with 100 and 15.15 with 1,000. At s = 1.0: 1.58, 7.69 and 72.8. At s = 1.2: 2.53, 19.41 and 193.87."
+  labels={['10', '30', '100', '300', '1,000']}
+  series={[
+    { name: 's = 0.8', data: [1.12, 1.41, 2.26, 4.99, 15.15] },
+    { name: 's = 1.0', data: [1.58, 3.03, 7.69, 21.75, 72.8] },
+    { name: 's = 1.2', data: [2.53, 6.43, 19.41, 57.53, 193.87] },
+  ]}
+  xTitle="number of shards"
+  yTitle="hottest shard / fair share (log)"
+/>
+
+At s = 1.0 with 10 shards, the hottest shard takes 15.75% of requests instead of 10%, which a little headroom absorbs. With 100 shards it takes 7.69% instead of 1%, and with 1,000 shards 7.28% instead of 0.1%. Past about 100 shards, adding machines stops helping, because the shard holding the top key can never carry less than that key's 6.95%.
+
+The fix has to change the key, not the hash. Splitting a hot key into copies with suffixes (`key#0` to `key#9`) spreads its traffic over several shards, at the cost of writing all copies, or reading all of them and merging. AWS describes the same move for DynamoDB partition keys: add "a random number between 1 and 200" as a suffix to spread writes, then query every suffix and merge the results when reading.[^8] In my model with 100 shards at s = 1.0, splitting only the top key 10 ways cut the hottest shard from 7.69 to 4.29 times its fair share. Splitting the top 100 keys 10 ways got to 2.33 times, and 100 ways each got to 1.26 times.
+
+## Trade-offs and failure modes
+
+- **More tokens are not free.** Cassandra's documentation warns that "every token introduces up to 2 * (RF - 1) additional neighbors on the token ring," so more combinations of node failures lose part of the data, and repairs slow down. Cassandra 2.x needed 256 random tokens per node to stay balanced; 3.x added a deterministic allocator that needs far fewer.[^5]
+- **Lookup cost differs.** At 1,000 nodes, my JavaScript ring lookup (binary search over 256,000 tokens) took 95 ns and a slot-table lookup 14 ns, while rendezvous, which scores every node, took 1.6 µs per key.
+- **Fixed slots need coordination.** Dynamo's paper notes that with Strategy 3, "changing the node membership requires coordination in order to preserve the properties required of the assignment."[^4] Somebody has to own the slot table, and clients with a stale copy hit the wrong node. Redis handles this by having the node answer with a `MOVED` or `ASK` redirection so the client updates its table.[^6]
+- **Queries without the shard key fan out.** A lookup by short code hits one shard; "all links created by user 42" hits every shard unless user id is the key. Multi-key operations only work when the keys share a shard. Redis lets you force that with hash tags: `{user1000}.following` and `{user1000}.followers` "will hash to the same hash slot since only the substring user1000 will be hashed."[^6]
+- **Equal key counts are not equal sizes.** Balancing by number of keys or chunks ignores how big they are and how fast they grow. The next section is what that looks like.
+
+## A real failure: Foursquare, October 2010
+
+Foursquare kept its check-ins in MongoDB. Eliot Horowitz of 10gen, the company behind MongoDB, posted the post-mortem to the mongodb-user list with Foursquare's permission. About two months before the outage, the single 66 GB-RAM server had been split into a two-shard cluster, with the data "split into 200 evenly distributed chunks based on user id," half on each shard. Keeping all the data in RAM was "essential for maintaining acceptable performance."[^9]
+
+The chunks started even, but the users didn't behave evenly. "These check-ins did not grow evenly across chunks," and "assuming certain subsets of users are more active than others," their writes concentrated on one side, "resulting in one shard growing to 66GB and the other only to 50GB." On a Monday morning shard0 reached about 67 GB, past its RAM, queries started going to disk, and "this caused a backlog that brought the site down."[^9]
+
+A third shard didn't help quickly. Rebalancing moved 5% of shard0's data, but check-ins were "around 300 bytes each," many to a 4 KB page, so "removing 5% of these just made each page a little more sparse, rather than removing pages altogether." After a second day of outage, an offline compaction "took about 4 hours" and finally cut shard0's memory needs by 5%.[^9] A footnote names the balancing gap: chunks split when they reach 200 MB, so "even if the number of chunks on each shard was the same, data size is not always so."[^9]
+
+Equal shares at the start didn't stay equal, because load followed the users, not the key count, and rebalancing was slowest exactly when it was needed. The post-mortem's prevention advice is about timing: with an alert 12 hours earlier, they "could have added a third shard, migrated data, and then compacted the slaves" without downtime.[^9]
+
+## Try it yourself
+
+1. Your store has 40 shards behind `hash mod N` and you need 50. Roughly what fraction of keys moves? What fraction would a monotone scheme move, and onto which shards?
+2. A ring has 12 nodes with 8 tokens each. Using the chart above, estimate how much fuller than average the fullest node probably is. How many tokens would you need to get under 10% with reasonable confidence?
+3. One celebrity's profile gets 5% of all reads on a 200-shard cluster. What is that shard's load as a multiple of its fair share, and what would you change: the hash function, the number of shards, or the key?
+4. Rerun the [script](/files/sd08-consistent-hashing.mjs) with a ring of 256 tokens per node in place of jump hash in experiment 4. Does the hottest shard's ratio change much? Why or why not?
+
+## Takeaways
+
+- `hash mod N` moves almost everything when N changes: 91% of keys from 10 to 11 shards, 99% from 100 to 101. Monotone schemes (ring, jump, rendezvous, fixed slots) moved about 9%, all onto the new shard.
+- A hash ring needs many tokens per node to be even: with one token the fullest of 10 nodes held 2.95 times the average, with 256 tokens still about 1.10. Fixed slots and jump hash were within 0.6% with far less state.
+- Fixed slots plus a placement table, the design Redis Cluster uses and Dynamo moved to, separate "which partition" from "which machine," so rebalancing moves whole partitions.
+- No hash fixes a hot key. At Zipf s = 1.0 the hottest of 1,000 shards carried 73 times its fair share; splitting hot keys into suffixed copies is what brings it down.
+- Balance data by size and growth, not by count, and add capacity before the hottest shard is full, not after.
+
+## How I measured this
+
+One script, [sd08-consistent-hashing.mjs](/files/sd08-consistent-hashing.mjs), with its [full output](/files/sd08-consistent-hashing-output.txt). It needs only Node (no packages), makes no network calls, and finished in 40 seconds on the laptop from part 1 (Ryzen 5 7430U, Windows 11) with Node 26.13.1.[^7]
+
+What it does: hashes the strings `user:0` to `user:999999` with 32-bit MurmurHash3 and assigns each key with six schemes. Ring results are the median over 11 or 21 hash seeds, because token placement is random. Jump hash is the paper's figure 1, translated with BigInt. When growing, fixed slots move one slot at a time from the fullest node to the new one until it has its share.
+
+Limits: key movement and balance are counts of synthetic keys, not bytes, so they ignore the uneven sizes that hurt Foursquare. The Zipf experiment is a calculation of expected shares, not a load test, and the exponents are assumptions. Real systems add replicas, which multiplies data movement by the replication factor, and some (like Cassandra's allocator) choose tokens deliberately rather than at random, which my ring does not model. Lookup times are for this JavaScript code only; my BigInt jump hash (542 ns) says nothing about the paper's C++.
+
+[^1]: Fay Chang et al., [Bigtable: A Distributed Storage System for Structured Data](https://static.googleusercontent.com/media/research.google.com/en//archive/bigtable-osdi06.pdf), OSDI 2006, section 2 "Data Model," subsection "Rows," read December 31, 2026.
+[^2]: David Karger, Eric Lehman, Tom Leighton, Matthew Levine, Daniel Lewin, Rina Panigrahy, [Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web](https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf), STOC 1997, section 4 "Consistent hashing," definitions of balance and monotonicity, read December 31, 2026.
+[^3]: John Lamping, Eric Veach, [A Fast, Minimal Memory, Consistent Hash Algorithm](https://arxiv.org/abs/1406.2294), Google, arXiv:1406.2294, 2014, abstract, introduction and figure 2, read December 31, 2026.
+[^4]: Giuseppe DeCandia et al., [Dynamo: Amazon's Highly Available Key-value Store](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), SOSP 2007, sections 4.2 "Partitioning Algorithm" and 6.2 "Ensuring Uniform Load distribution," read December 31, 2026.
+[^5]: Apache Cassandra documentation, [Dynamo](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html), section "Multiple Tokens per Physical Node (vnodes)," read December 31, 2026.
+[^6]: Redis documentation, [Redis cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/), sections "Key distribution model," "Hash tags" and "Redirection and resharding," read December 31, 2026.
+[^7]: Measured December 31, 2026 with [sd08-consistent-hashing.mjs](/files/sd08-consistent-hashing.mjs), Node 26.13.1. Output in [sd08-consistent-hashing-output.txt](/files/sd08-consistent-hashing-output.txt).
+[^8]: Amazon DynamoDB Developer Guide, [Using write sharding to distribute workloads evenly in your DynamoDB table](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-sharding.html), read December 31, 2026.
+[^9]: Eliot Horowitz, [Foursquare outage post mortem](https://groups.google.com/g/mongodb-user/c/UoqU8ofp134), mongodb-user mailing list, October 7, 2010, read December 31, 2026.
