@@ -1,0 +1,414 @@
+---
+title: "Kadane's Algorithm vs Brute Force: Maximum Subarray in 11 ms, Not 18 Minutes"
+seoTitle: "Kadane's Algorithm vs Brute Force: 11 ms"
+description: "Kadane's algorithm solves CSES Maximum Subarray Sum at n = 200,000 in 11 ms of Python, where the O(n²) scan would need about 18 minutes. Why dropping a negative prefix is safe, and four variants."
+pubDate: 2027-01-01
+updatedDate: 2027-01-01
+tags: ['algorithms', 'python', 'tutorial']
+track: 'algorithms'
+part: 11
+draft: false
+---
+
+import Mermaid from '../../components/Mermaid.astro';
+import Chart from '../../components/Chart.astro';
+import Figure from '../../components/Figure.astro';
+
+CSES problem 1643, **Maximum Subarray Sum**, is two lines long. Given n integers, "find the maximum sum of values in a contiguous, nonempty subarray." n goes up to 2·10<sup>5</sup>, each value is between −10<sup>9</sup> and 10<sup>9</sup>, and the time limit is one second.[^1]
+
+The obvious solution tries every start and every end. With a running sum that is O(n²), and on my laptop it took 7.1 seconds at n = 16,000. Following its curve out to n = 200,000 gives roughly 18 minutes. The solution this part is about reads each number once, keeps two integers of state, and finished a full-size input in 10.9 milliseconds once the numbers were in a list.
+
+It is usually called **Kadane's algorithm**. The Competitive Programmer's Handbook notes that Jon Bentley's *Programming Pearls* made the problem popular and attributes the linear-time algorithm to J. B. Kadane there.[^2] The whole trick fits in one sentence: a prefix with a negative sum can only make whatever follows it smaller, so throw it away. The rest of this part is about why that is safe, and about the problems that are this one in disguise.
+
+This builds on [part 5](/algorithms/05-prefix-sums/): a subarray sum is a difference of two prefix sums, and one of the two proofs below is nothing more than that. Like [part 9](/algorithms/09-sliding-window/)'s variable window, the algorithm decides when to abandon a start and begin again, but here the reason is a sign, not a constraint being broken.
+
+## Terms used here
+
+- **Subarray**: a contiguous run of elements, a[l], a[l+1], …, a[r]. Not to be confused with a subsequence, which may skip elements.
+- **Empty subarray**: the subarray with no elements, whose sum is 0. Some problems allow it (the Handbook's version does[^2]), others, like CSES 1643, say "nonempty". The difference changes the answer when every value is negative.
+- **Prefix sum**: p[k] = a[0] + … + a[k−1], with p[0] = 0. The sum of a[l..r] is p[r+1] − p[l].
+- **Best sum ending at r**: the largest sum of any subarray whose last element is a[r]. Kadane's algorithm computes this for every r, left to right.
+- **Recurrence**: a rule that computes one value from the one before it. This part's recurrence is a first, very small example of dynamic programming, which gets its own parts from part 36 on.
+
+## The idea: best sum ending here
+
+The Handbook's explanation is the cleanest one. Fix the last element a[k] of the subarray. There are only two possibilities: the subarray is a[k] alone, or it is some subarray ending at k − 1 with a[k] added. In the second case, the part ending at k − 1 should itself be as large as possible.[^2] Written out, with `end[k]` as the best sum ending at k:
+
+```
+end[k] = max(a[k], end[k-1] + a[k])
+answer = max over all k of end[k]
+```
+
+`end[k-1] + a[k]` beats `a[k]` alone exactly when `end[k-1]` is positive. So the rule in words: carry the running sum forward while it is positive, and the moment it goes negative, drop it and start fresh at the next element. You only ever need the previous `end`, so the array collapses to one variable.
+
+Here is the trace on the sample input from CSES, [−1, 3, −2, 5, 3, −5, 2, 2], whose answer is 9:
+
+| r | a[r] | carried in | end[r] | best so far |
+|---|---|---|---|---|
+| 0 | −1 | 0 (nothing before) | −1 | −1 |
+| 1 | 3 | 0 (−1 dropped) | 3 | 3 |
+| 2 | −2 | 3 | 1 | 3 |
+| 3 | 5 | 1 | 6 | 6 |
+| 4 | 3 | 6 | 9 | **9** |
+| 5 | −5 | 9 | 4 | 9 |
+| 6 | 2 | 4 | 6 | 9 |
+| 7 | 2 | 6 | 8 | 9 |
+
+The only reset happens at r = 1, and the best subarray, [3, −2, 5, 3], starts exactly there. Notice that r = 2 adds a negative number and the algorithm keeps going anyway. A negative element is not a reason to restart; only a negative running total is.
+
+<Mermaid
+  caption="What Kadane's algorithm does with each element. The running sum is the best sum of a subarray ending at the previous element; it is dropped only when it has gone negative."
+  label="Flowchart. For each element x: if the running sum cur is negative, set cur to 0. Then add x to cur. If cur is greater than best, set best to cur. Move to the next element. After the last element, return best."
+  code={`
+flowchart LR
+  S["next element x"] --> N{"cur < 0 ?"}
+  N -->|yes| Z["cur = 0<br/>(start fresh at x)"]
+  N -->|no| K["keep cur"]
+  Z --> A["cur += x"]
+  K --> A
+  A --> B{"cur > best ?"}
+  B -->|yes| U["best = cur"]
+  B -->|no| S
+  U --> S
+`}
+/>
+
+## Why dropping a negative prefix is safe
+
+The recurrence argument above is already a proof, since it checks every possible ending position. But there is a second view that connects back to part 5 and is worth having, because several variants below only make sense through it.
+
+A subarray a[l..r] has sum p[r+1] − p[l]. For a fixed right end, the best left end is the one with the **smallest prefix sum before it**. cp-algorithms presents exactly this as its first algorithm: walk r from left to right, keep the minimum prefix sum seen so far, and subtract.[^3]
+
+<Figure
+  caption="Prefix sums of the CSES sample [−1, 3, −2, 5, 3, −5, 2, 2]. The best subarray is the biggest rise from a low point to a later high point: from p[1] = −1 up to p[5] = 8, a sum of 9."
+  label="Line plot of the prefix sums p[0] to p[8]: 0, −1, 2, 0, 5, 8, 3, 5, 7. The point p[1] = −1 is highlighted as the lowest earlier prefix, the point p[5] = 8 as the highest later one, and a vertical bracket between their levels is labeled 9, the answer, covering elements a[1] to a[4]."
+>
+  <svg viewBox="0 0 560 270" width="100%" role="img" aria-labelledby="pfx-title">
+    <title id="pfx-title">Prefix sums of the sample input and the largest rise between them</title>
+    <line x1="30" y1="200" x2="540" y2="200" stroke="var(--line)" stroke-width="1.5" />
+    <text x="24" y="204" text-anchor="end" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">0</text>
+    <line x1="100" y1="218" x2="540" y2="218" stroke="var(--series-3)" stroke-width="1" stroke-dasharray="4 4" />
+    <line x1="340" y1="56" x2="540" y2="56" stroke="var(--series-1)" stroke-width="1" stroke-dasharray="4 4" />
+    <line x1="520" y1="60" x2="520" y2="214" stroke="var(--fg)" stroke-width="1.5" />
+    <line x1="512" y1="56" x2="528" y2="56" stroke="var(--fg)" stroke-width="1.5" />
+    <line x1="512" y1="218" x2="528" y2="218" stroke="var(--fg)" stroke-width="1.5" />
+    <text x="508" y="142" text-anchor="end" fill="var(--fg)" font-size="14" font-weight="600" font-family="var(--font-mono)">9</text>
+    <polyline
+      points={[0, -1, 2, 0, 5, 8, 3, 5, 7].map((v, k) => `${40 + k * 56},${200 - v * 18}`).join(' ')}
+      fill="none" stroke="var(--fg-muted)" stroke-width="1.8" />
+    {[0, -1, 2, 0, 5, 8, 3, 5, 7].map((v, k) => {
+      const x = 40 + k * 56;
+      const y = 200 - v * 18;
+      const low = k === 1;
+      const high = k === 5;
+      return (
+        <g>
+          <circle cx={x} cy={y} r={low || high ? 7 : 5}
+            fill={low ? 'var(--series-3)' : high ? 'var(--series-1)' : 'var(--bg-subtle)'}
+            stroke={low ? 'var(--series-3)' : high ? 'var(--series-1)' : 'var(--fg-muted)'} stroke-width="1.5" />
+          <text x={x} y={low || k === 8 ? y + 24 : y - 12} text-anchor="middle" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">{v}</text>
+          <text x={x} y="258" text-anchor="middle" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">p[{k}]</text>
+        </g>
+      );
+    })}
+    <text x="40" y="24" fill="var(--fg-muted)" font-size="12" font-family="var(--font-mono)">sum of a[1..4] = p[5] - p[1] = 8 - (-1) = 9</text>
+  </svg>
+</Figure>
+
+Now look at what Kadane's running sum actually is. Between resets, `cur` equals p[r+1] minus the prefix sum at the last reset. And a reset happens precisely when `cur` goes negative, which means the current prefix sum has dropped below the one at the last reset: a new minimum. So the reset is "the minimum prefix moved here". The two algorithms are the same computation, one storing the minimum and one storing the difference from it.
+
+cp-algorithms also gives a direct argument for the reset.[^3] Take any subarray a[l..r] that does not start right after a reset. Since the last reset at some position p, the running sum has stayed non-negative, so a[p+1..l−1] has a sum of at least 0. Extending the subarray left to start at p+1 cannot lower its sum. So some optimal subarray always starts right after a reset, and those are exactly the subarrays Kadane's algorithm scores.
+
+## Maximum Subarray Sum, three ways
+
+The Handbook walks through the same three algorithms in order.[^2] The first brute force recomputes every subarray's sum from scratch, O(n³):
+
+```python
+def max_subarray_cubic(a):
+    n = len(a)
+    best = a[0]
+    for l in range(n):
+        for r in range(l, n):
+            s = 0
+            for k in range(l, r + 1):
+                s += a[k]
+            if s > best:
+                best = s
+    return best
+```
+
+Keeping a running sum as r moves right removes the inner loop, O(n²). This is the version anyone would write first:
+
+```python
+def max_subarray_quadratic(a):
+    n = len(a)
+    best = a[0]
+    for l in range(n):
+        s = 0
+        for r in range(l, n):
+            s += a[r]
+            if s > best:
+                best = s
+    return best
+```
+
+And Kadane's algorithm, O(n) time and O(1) extra memory:
+
+```python
+def kadane(a):
+    best = a[0]
+    cur = 0                     # best sum of a subarray ending just before x
+    for x in a:
+        if cur < 0:             # a negative prefix only hurts: drop it
+            cur = 0
+        cur += x                # best sum of a subarray ending at x
+        if cur > best:
+            best = cur
+    return best
+```
+
+`best` starts at a[0], not at 0, because CSES wants a nonempty subarray. The prefix-minimum version from the previous section does the same work with a different pair of variables:
+
+```python
+def max_subarray_prefix(a):
+    best = a[0]
+    s = 0                       # prefix sum up to and including x
+    low = 0                     # smallest prefix sum before x (the empty prefix is 0)
+    for x in a:
+        s += x
+        if s - low > best:
+            best = s - low
+        if s < low:
+            low = s
+    return best
+```
+
+The order of the last two `if`s matters: `low` must be updated after it is used, or `s - low` can be 0, the sum of the empty subarray.
+
+If you need the subarray itself, remember where the last reset happened:
+
+```python
+def kadane_with_indices(a):
+    best, best_l, best_r = a[0], 0, 0
+    cur, start = 0, 0
+    for r, x in enumerate(a):
+        if cur < 0:
+            cur, start = 0, r
+        cur += x
+        if cur > best:
+            best, best_l, best_r = cur, start, r
+    return best, best_l, best_r
+```
+
+A full program that reads CSES input and passes:
+
+```python
+import sys
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    n = int(data[0])
+    best = -10**18
+    cur = 0
+    for tok in data[1:n + 1]:
+        x = int(tok)
+        if cur < 0:
+            cur = 0
+        cur += x
+        if cur > best:
+            best = cur
+    sys.stdout.write(str(best) + "\n")
+
+main()
+```
+
+Python integers do not overflow, so the sum can reach 2·10<sup>14</sup> without trouble. In C++ the same code needs `long long`, since 2·10<sup>5</sup> values of 10<sup>9</sup> add up to far more than a 32-bit integer holds.
+
+## Measured: from 18 minutes to 11 milliseconds
+
+Every method here has to look at every element, and none of them can stop early, so a random array with values across the full range is already a worst case. The script times each method on the same arrays.[^4]
+
+<Chart
+  type="line"
+  logY
+  format="compact"
+  caption="Maximum subarray sum on random arrays, microseconds on a log scale. The cubic scan grows about eightfold per doubling of n, the quadratic one about fourfold, Kadane about twofold. Best of three (cubic: one run from n = 400). CPython 3.12, Ryzen 5 7430U."
+  label="Line chart, log scale, microseconds against n equal to 100, 200, 400 and 800. Cubic: 5,798, 53,586, 389,326 and 3,647,087. Quadratic: 228, 1,006, 3,956 and 16,559. Kadane: 7, 13, 25 and 42."
+  labels={['100', '200', '400', '800']}
+  series={[
+    { name: 'cubic O(n³)', data: [5798, 53586, 389326, 3647087] },
+    { name: 'quadratic O(n²)', data: [228, 1006, 3956, 16559] },
+    { name: 'Kadane O(n)', data: [7, 13, 25, 42] },
+  ]}
+  xTitle="n"
+  yTitle="microseconds (log scale)"
+  height={300}
+/>
+
+The cubic version needed 3.6 seconds at n = 800, which is already enough to rule it out. The quadratic one lasts longer:
+
+| n | quadratic | Kadane |
+|---|---|---|
+| 1,000 | 27.3 ms | 0.053 ms |
+| 4,000 | 430.9 ms | 0.201 ms |
+| 16,000 | 7,055.1 ms | 0.806 ms |
+| 200,000 | not run (about 18 minutes, extrapolated) | 10.9 ms |
+
+The 18 minutes comes from continuing the fourfold-per-doubling curve from 7.1 seconds at n = 16,000 up to 200,000; I did not run it. The full CSES program, run as a separate process with the 200,000 numbers on standard input, took 57.4 ms from start to exit, of which 21.6 ms is just starting an empty Python interpreter. The algorithm alone took 10.9 ms, so most of the rest goes to reading the input and converting it to integers.
+
+The more surprising result was among the linear versions. I expected the tidy `max()` form of the recurrence, or a version built on `itertools.accumulate`, which runs its loop in C,[^5] to be at least as fast as the plain loop. Neither was:
+
+<Chart
+  type="bar"
+  format="plain"
+  caption="Four O(n) implementations of the same answer at n = 200,000 and 1,000,000, milliseconds, best of five. The plain loop with two if statements is fastest; the max() form of the same recurrence is 3.4 to 3.8 times slower."
+  label="Bar chart in milliseconds. At n = 200,000: Kadane with if statements 10.9, prefix minimum loop 13.7, accumulate and map 32.8, Kadane with max() 37.5. At n = 1,000,000: 50.4, 68.3, 168.7 and 189.9."
+  labels={['n = 200,000', 'n = 1,000,000']}
+  series={[
+    { name: 'Kadane, if statements', data: [10.9, 50.4] },
+    { name: 'prefix minimum loop', data: [13.7, 68.3] },
+    { name: 'accumulate + map', data: [32.8, 168.7] },
+    { name: 'Kadane, max()', data: [37.5, 189.9] },
+  ]}
+  yTitle="milliseconds"
+  height={300}
+/>
+
+This is the `max()` version:
+
+```python
+def kadane_max(a):
+    best = cur = a[0]
+    for i in range(1, len(a)):
+        x = a[i]
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+```
+
+The only difference from `kadane` that matters is two calls to the built-in `max` per element where `kadane` has two comparisons. The gap held at every n I tried, up to 10 million (508 ms against 1,947 ms). The `accumulate` version calls the built-in `min` once per element from inside C, which likely explains why it lands near the `max()` version rather than near the loops. That is an inference from these two results, not something I profiled. The practical lesson for Python: in a hot loop, `if cur > best: best = cur` is worth writing out.
+
+## Other shapes of the same problem
+
+**Best Time to Buy and Sell Stock: LeetCode 121.** Buy on one day, sell on a later one, maximize profit.[^6] That is the prefix-minimum view with prices in place of prefix sums: for each day, subtract the lowest earlier price. The answer is 0 if prices only fall, since you may skip the trade.
+
+```python
+def max_profit(prices):
+    best, low = 0, prices[0]
+    for p in prices:
+        if p - low > best:
+            best = p - low
+        if p < low:
+            low = p
+    return best
+```
+
+**Maximum Absolute Sum: LeetCode 1749.** The largest |sum| over all subarrays, empty allowed.[^6] In prefix-sum terms it is the largest gap between any two prefix sums in either order, so it is simply `max(p) - min(p)` over the prefix sums including p[0] = 0. No reset logic at all.
+
+**Circular arrays: LeetCode 918.** The subarray may wrap from the end back to the start.[^6] A wrapping subarray is the whole array minus a non-wrapping middle piece, so its best sum is the total minus the *minimum* subarray sum. Run Kadane twice, once for the maximum and once for the minimum, in the same loop:
+
+```python
+def max_circular(nums):
+    total = 0
+    best_max, cur_max = nums[0], 0
+    best_min, cur_min = nums[0], 0
+    for x in nums:
+        cur_max = max(cur_max, 0) + x
+        best_max = max(best_max, cur_max)
+        cur_min = min(cur_min, 0) + x
+        best_min = min(best_min, cur_min)
+        total += x
+    if best_max < 0:            # all negative: "total - best_min" would be the empty array
+        return best_max
+    return max(best_max, total - best_min)
+```
+
+The `if` is the classic trap. When every number is negative, the minimum subarray is the whole array, `total - best_min` is 0, and 0 is the sum of an empty subarray the problem does not allow. (The constraints cap n at 3·10<sup>4</sup>, so I kept `max()` here for readability.)
+
+**Maximum product: LeetCode 152.** Products do not add, but the "best ending here" idea survives if you track two values. A negative number turns the smallest product ending here into the largest, so keep both:[^6]
+
+```python
+def max_product(nums):
+    best = hi = lo = nums[0]
+    for i in range(1, len(nums)):
+        x = nums[i]
+        if x < 0:
+            hi, lo = lo, hi     # a negative number turns the smallest into the largest
+        hi = max(x, hi * x)
+        lo = min(x, lo * x)
+        best = max(best, hi)
+    return best
+```
+
+**Two dimensions.** For the largest-sum rectangle in a matrix, cp-algorithms fixes a pair of rows, sums each column between them, and runs the 1D algorithm on those column sums, O(n³) for an n × n matrix.[^3] Faster algorithms exist but, as the page puts it, are so complex that many lose to the simple one at realistic sizes.
+
+<Mermaid
+  caption="Which form of the idea a problem needs. Each branch is still one pass; what changes is what you carry forward."
+  label="Flowchart. Plain maximum subarray: Kadane, LeetCode 53 and CSES 1643. Pick a low point then a later high point: prefix minimum, LeetCode 121. Largest absolute sum: max prefix minus min prefix, LeetCode 1749. Wrap-around allowed: total minus minimum subarray, LeetCode 918. Product instead of sum: track both max and min, LeetCode 152. Length limited to between a and b: prefix minimum over a sliding range, CSES 1644, part 13. Rectangle in a matrix: fix two rows and run Kadane on column sums."
+  code={`
+flowchart LR
+  Q{"what is asked?"} -->|max sum| K["Kadane<br/>LC 53, CSES 1643"]
+  Q -->|"buy low, sell later"| P["prefix minimum<br/>LC 121"]
+  Q -->|"largest absolute sum"| A["max p - min p<br/>LC 1749"]
+  Q -->|wraps around| C["total - min subarray<br/>LC 918"]
+  Q -->|product| M["track max and min<br/>LC 152"]
+  Q -->|"length in [a, b]"| W["min over a sliding<br/>range of p: CSES 1644"]
+  Q -->|matrix| R["two rows + Kadane<br/>on column sums"]
+`}
+/>
+
+The length-limited branch is where the prefix view really pays off. CSES 1644 asks for the best subarray with length between a and b.[^1] For each right end you now need the minimum prefix sum over a *window* of earlier positions, not over all of them, and a reset-based Kadane has no way to express "forget positions that are too old". The tool for a sliding minimum is the monotonic deque, which is part 13.
+
+## Mistakes that cost a wrong answer
+
+- **Starting `best` at 0 when the subarray must be nonempty.** On [−3, −1, −2] that returns 0, but CSES and LeetCode 53 want −1. Start `best` at a[0] (or at negative infinity) unless the problem allows an empty subarray, as LeetCode 1749 and the Handbook's version do.
+- **Resetting on a negative element instead of a negative sum.** In the trace, r = 2 added −2 and the running sum stayed positive. Restarting there would have lost the answer 9.
+- **Updating the minimum before using it.** In the prefix version, `if s < low: low = s` has to come after `best` is updated. Otherwise the subarray is allowed to be empty, which again breaks all-negative inputs.
+- **Forgetting the all-negative case in the circular variant.** `total - best_min` is then the empty subarray. Return `best_max` when it is negative.
+- **Carrying a single value for products.** `max(x, hi * x)` alone fails on [−2, 3, −4], whose answer 24 comes from multiplying the two negatives. Keep the minimum too.
+
+## Practice problems
+
+Easiest first.
+
+**LeetCode**
+
+- [121. Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/): the prefix-minimum form with prices; n ≤ 10<sup>5</sup>.
+- [53. Maximum Subarray](https://leetcode.com/problems/maximum-subarray/): plain Kadane, nonempty. The follow-up asks for divide and conquer, which part 24 covers.
+- [1749. Maximum Absolute Sum of Any Subarray](https://leetcode.com/problems/maximum-absolute-sum-of-any-subarray/): empty allowed; the gap between the largest and smallest prefix sum.
+- [918. Maximum Sum Circular Subarray](https://leetcode.com/problems/maximum-sum-circular-subarray/): maximum and minimum Kadane in one loop, plus the all-negative check.
+- [152. Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/): carry both the largest and the smallest product ending here.
+
+**CSES**
+
+- [1643. Maximum Subarray Sum](https://cses.fi/problemset/task/1643): the worked problem. n ≤ 2·10<sup>5</sup>, values up to ±10<sup>9</sup>.
+- [1644. Maximum Subarray Sum II](https://cses.fi/problemset/task/1644): length between a and b. Prefix sums plus a sliding-window minimum; come back to it after part 13.
+
+## Try it yourself
+
+1. Run `kadane_with_indices` on [2, −2, 3]. The sums 3 (just [3]) and 3 ([2, −2, 3]) tie. Which one does it return, and which single character would you change to get the other?
+2. Prove that `max_subarray_prefix` and `kadane` compute the same `best` after every element, not just at the end. What is `cur` in terms of `s` and `low`?
+3. LeetCode 1186 allows deleting at most one element from the subarray. Carry two values per position, the best sum ending here with no deletion and with one deletion. Write their recurrences.
+4. Why does the circular trick fail for the *minimum* circular subarray in the same way, and what is the symmetric fix?
+5. Run the [measurement script](/files/algo11-kadane.py) and check whether the `max()` version is also more than three times slower on your machine. Does it change on a newer Python?
+
+## Takeaways
+
+- The best subarray ending at position k either is a[k] alone or extends the best one ending at k − 1. Carrying that one number forward gives an O(n), O(1)-memory solution.
+- Reset when the running sum goes negative, not when an element is negative. A reset is the same event as a new minimum prefix sum, which is why Kadane and the prefix-minimum method agree.
+- On CSES 1643 at n = 200,000, Kadane took 10.9 ms in CPython. The O(n²) scan took 7.1 s at n = 16,000 and would need about 18 minutes at full size.
+- Writing the recurrence with `max()` made the same algorithm 3.4 to 3.8 times slower than two `if` statements, at every n up to 10 million.
+- Circular sums, stock profits, absolute sums and products are all this algorithm with a different thing carried forward. Length limits need the prefix view plus a sliding minimum.
+
+## How I measured this
+
+The script and its output are published: [algo11-kadane.py](/files/algo11-kadane.py) ([output](/files/algo11-kadane-output.txt)). It uses only the standard library and takes about 40 seconds on this laptop. It first checks every method and every variant on this page against brute force on 5,000 random small arrays (fixed seed), including all-negative arrays, all-non-negative arrays and arrays of ±10<sup>9</sup>. Timed arrays are random integers in [−10<sup>9</sup>, 10<sup>9</sup>], generated outside the timed region. Linear methods are the best of five runs (best of three at n = 10<sup>7</sup>), the quadratic scan the best of three below n = 8,000 and a single run above, and the cubic scan the best of three below n = 400 and a single run above. The full-program timing runs the CSES solution in a child process with input from a file, best of five, next to the time of starting an empty interpreter. All runs used CPython 3.12.10 on the AMD Ryzen 5 7430U laptop (Windows 11) from the earlier parts. The 18-minute figure extends the measured quadratic curve; it is not a run, and the explanation for the `accumulate` result is a guess, not a profile. The code blocks on this page were also extracted from the page and checked against brute force on several thousand more random cases in a separate, unpublished script.
+
+## References
+
+[^1]: CSES Problem Set, [Maximum Subarray Sum](https://cses.fi/problemset/task/1643) and [Maximum Subarray Sum II](https://cses.fi/problemset/task/1644), statements, constraints and time limits read January 1, 2027.
+[^2]: Antti Laaksonen, [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), draft of July 3, 2018, section 2.4 "Maximum subarray sum", pp. 21 to 24, read January 1, 2027. Its footnotes credit J. Bentley, *Programming Pearls* (2nd edition, 1999) for popularizing the problem and for attributing the linear algorithm to J. B. Kadane; I did not consult *Programming Pearls* directly.
+[^3]: cp-algorithms, [Search the subarray with the maximum/minimum sum](https://cp-algorithms.com/others/maximum_average_segment.html), sections "Algorithm 1", "Algorithm 2" and "Two-dimensional case of the problem", read January 1, 2027.
+[^4]: Measured January 1, 2027 with [algo11-kadane.py](/files/algo11-kadane.py) on CPython 3.12.10, AMD Ryzen 5 7430U, Windows 11. Full output in [algo11-kadane-output.txt](/files/algo11-kadane-output.txt).
+[^5]: Python documentation, [itertools.accumulate](https://docs.python.org/3/library/itertools.html#itertools.accumulate), including the `func` and `initial` parameters, read January 1, 2027.
+[^6]: LeetCode, [121. Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/), [53. Maximum Subarray](https://leetcode.com/problems/maximum-subarray/), [1749. Maximum Absolute Sum of Any Subarray](https://leetcode.com/problems/maximum-absolute-sum-of-any-subarray/), [918. Maximum Sum Circular Subarray](https://leetcode.com/problems/maximum-sum-circular-subarray/), [152. Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) and [1186. Maximum Subarray Sum with One Deletion](https://leetcode.com/problems/maximum-subarray-sum-with-one-deletion/), statements and constraints read January 1, 2027.

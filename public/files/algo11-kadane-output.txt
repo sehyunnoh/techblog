@@ -1,0 +1,29 @@
+Python 3.12.10 on Windows-11-10.0.26300-SP0
+processor: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+
+correctness: 5000 random cases, every method and variant agrees with brute force
+
+cubic vs quadratic vs Kadane, random values in [-1e9, 1e9]
+best of 3 (cubic: single run from n = 400)
+       n          cubic      quadratic    kadane_if
+     100       5,798 us         228 us         7 us
+     200      53,586 us       1,006 us        13 us
+     400     389,326 us       3,956 us        25 us
+     800   3,647,087 us      16,559 us        42 us
+
+quadratic vs linear methods, best of 5 (quadratic: best of 3 below 8,000, single run above)
+       n      quadratic      kadane_if     kadane_max     prefix_min     accumulate
+   1,000      27,270 us          53 us         185 us          70 us         149 us
+   2,000     106,413 us         101 us         366 us         141 us         292 us
+   4,000     430,921 us         201 us         739 us         286 us         576 us
+   8,000   1,745,035 us         400 us       1,468 us         554 us       1,159 us
+  16,000   7,055,063 us         806 us       3,001 us       1,112 us       2,249 us
+
+linear methods at large n, best of 5 (best of 3 at 10,000,000)
+          n     kadane_if    kadane_max    prefix_min    accumulate
+    200,000       10.9 ms       37.5 ms       13.7 ms       32.8 ms
+  1,000,000       50.4 ms      189.9 ms       68.3 ms      168.7 ms
+ 10,000,000      508.3 ms    1,947.3 ms      709.1 ms    1,682.9 ms
+
+full CSES program at n = 200,000 (child process, stdin from file), best of 5
+  whole run: 57.4 ms   empty interpreter start: 21.6 ms   answer: 179,473,626,550
