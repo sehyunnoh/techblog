@@ -1,0 +1,158 @@
+---
+title: "Travis CI ends June 30: 53 of 2,000 GitHub repos keep its config, none built in 2026"
+seoTitle: "Travis CI shutdown: 0 builds in 2,000 repos"
+description: "Travis CI told customers its hosted service ends June 30, 2027. I checked 2,000 popular and active GitHub repos: 53 still have a .travis.yml, and none ran a Travis build in 2026."
+takeaway: "Of 2,000 repositories checked on January 2, 2027, 53 still carry a .travis.yml, 16 have any build history on travis-ci.com, and the newest of those builds is from November 2023. Sixteen READMEs still show a Travis badge, twelve pointing at the long-closed travis-ci.org."
+pubDate: 2027-01-02
+tags: ['devops', 'data', 'deep-dive']
+draft: false
+---
+
+import Chart from '../../components/Chart.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+On January 1, a Hacker News user posted an email from Travis CI. "The competitive landscape has changed significantly," it said, "and we have made the difficult decision to discontinue the Travis CI online CI/CD platform." The hosted service "will no longer be available after June 30, 2027."[^1] By the next morning Orbeon, a company that still builds its forms product on Travis, had opened an issue titled "Replace Travis CI before June 30, 2027."[^2]
+
+A few years ago this would have been a big deal for open source. Travis was where a generation of GitHub projects ran their tests, and its green "build passing" badge sat at the top of thousands of READMEs. So the useful question is how much of that is still there. I checked 2,000 GitHub repositories for a Travis config file and then asked Travis's own API when each of them last ran a build.
+
+The short answer: 53 of the 2,000 still carry a `.travis.yml`, and not one of them ran a Travis build in 2026. For public GitHub projects, this shutdown mostly closes something that already stopped years ago. The leftovers are config files and badges nobody has deleted.
+
+## Some background: what Travis did, and what changed
+
+**CI** (continuous integration) is the service that runs your tests on every push and pull request. Travis CI reads a file called `.travis.yml` in the root of the repository, starts a fresh virtual machine, runs the steps listed there, and reports pass or fail back to GitHub. For most of the 2010s it was free for public repositories, which is why it spread so far.
+
+Three changes wore that down, and all three are documented on Travis's and GitHub's own sites:
+
+<Mermaid
+  caption="The dated events behind Travis CI's decline, from Travis and GitHub's own announcements. The last two come from the customer email."
+  code={`flowchart TD
+  A["Jan 2019: Travis CI acquired by Idera"] --> B["Aug 2019: GitHub Actions adds CI/CD, free for public repos"]
+  B --> C["travis-ci.org, the free open-source site, set to close and go read-only; projects told to move to travis-ci.com"]
+  C --> D["Nov 2020: usage-based billing, free plan becomes a 10K-credit trial"]
+  D --> E["Jan 1, 2027: customer email announces shutdown"]
+  E --> F["Jun 30, 2027: hosted platform no longer available"]`}
+/>
+
+In January 2019 Travis announced it had been "acquired by Idera, Inc."[^3] In August 2019, GitHub announced that GitHub Actions "now supports CI/CD, free for public repositories," which put a free CI service inside the place the code already lived.[^4] Travis then merged its open-source site, travis-ci.org, into the paid one, travis-ci.com. Its migration guide, "Migrating repositories to travis-ci.com," says repositories left on travis-ci.org would be deactivated and kept "in read-only mode."[^5] And in November 2020, Travis moved to usage-based pricing. Accounts with no paid plan got "our trial (free) plan with a 10K credit allotment (which allows around 1000 minutes in a Linux environment)," and open-source projects had to "open a request with Travis CI support" to be considered for more.[^6]
+
+That last change is the one people remember. Free-with-a-request is a lot less attractive than free-by-default, especially when the alternative is one YAML file away.
+
+## How I counted
+
+Two samples, because "top repositories" and "typical repositories" behave differently:
+
+1. **Top 1,000:** the 1,000 most-starred repositories on GitHub, from the search API. This group is heavy on curated lists and tutorials, which often have no CI at all.
+2. **Active 1,000:** non-fork, non-archived repositories pushed during December 2026, 100 from each of ten star bands from 50 to 99 stars up to 25,600 and above. This is closer to "projects someone is working on right now."
+
+For each repository the script checks whether `.travis.yml` exists on the default branch, whether a `.github/workflows` directory exists, and when `.travis.yml` was last changed. For the ones with a Travis file, it asks the public Travis API v3 (no login needed for public repositories) whether travis-ci.com knows the repository, whether it is marked active, and when its most recent build started.[^7] A third script fetches each README and counts Travis badge images. Everything ran on January 2, 2027, between 10:12 and 10:30 UTC.
+
+I checked the Travis API against known cases before trusting a zero. It reports a build from Travis's own `dpl` repository started on January 1, 2027, and one for Orbeon on January 2, so recent builds do show up when they exist. One query option, sorting by start time, returned empty lists in testing, and my first run used it. The published script doesn't, and all numbers here come from the corrected run.
+
+Here is how the 2,000 repositories narrow down:
+
+<Chart
+  type="bar"
+  caption="Of 2,000 GitHub repositories checked, how many have a Travis config, a travis-ci.com record, any build, and a build in 2026. Unique repositories (Phaser is in both samples, counted once)."
+  labels={['Have .travis.yml', 'Known to travis-ci.com', 'Any Travis build ever', 'Build in 2026']}
+  series={[{ name: 'Repositories', data: [53, 32, 16, 0] }]}
+  yTitle="Repositories"
+  valueLabels
+/>
+
+That's 2.65% of the 2,000 with a Travis file to begin with. Split by sample, 29 of the top 1,000 and 25 of the active 1,000 have a `.travis.yml`, and Phaser is in both. Thirty-two of the 53 have a repository record on travis-ci.com. Only 11 are flagged active. Just 16 have any build history there at all, and the 2026 column is zero in both samples.
+
+## The config outlived the builds by years
+
+If the file is still there but nothing builds, when did the builds stop? The two dates in the data answer that: the last commit that touched `.travis.yml`, and the start time of the most recent Travis build.
+
+<Chart
+  type="bar"
+  caption="For the 53 repositories with a .travis.yml: year of the last commit touching the file, and (for the 16 with any history) year of the most recent Travis build."
+  labels={['2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026']}
+  series={[
+    { name: 'Last .travis.yml commit', data: [2, 1, 5, 7, 9, 17, 3, 2, 1, 1, 1, 4] },
+    { name: 'Most recent Travis build', data: [0, 0, 0, 0, 1, 1, 6, 7, 1, 0, 0, 0] },
+  ]}
+  yTitle="Repositories"
+/>
+
+Seventeen of the 53 files were last edited in 2020, and 41 were last edited in 2020 or earlier. The builds trail off in 2021 and 2022. Five of the 16 last builds fall between May and July 2021: slurp (May 7), aws-sdk-go-v2 (June 7), tmux (June 22), inotify-tools (July 4) and RIDE (July 25). That's the stretch when repositories were being pushed off travis-ci.org. The single newest build anywhere in either sample belongs to JCTools, on November 22, 2023.
+
+Some of the histories are large. ElemeFE/element, the Vue component library, has 11,221 builds on record, the last on February 2, 2022. tmux has 824, the last on June 22, 2021. tmux still has the Travis file and four GitHub Actions workflows, so it moved its CI and simply never deleted the old config.
+
+The four 2026 edits are the odd ones, because none of those repositories built on Travis in 2026 either. The silver searcher (`ag`) changed its `.travis.yml` on December 16, 2026, in a commit titled "Replace deprecated PCRE with PCRE2." Travis's API has no record of the repository at all. Someone updated a build file for a service that hasn't run it, probably because a search-and-replace across the repo found the old library name there too. python-patterns touched its file in July 2026 during a larger cleanup ("Fix failed tests, linter errors, and restructure") and also has no Travis record. JCTools edited its file in January 2026 and last built on Travis in 2023, and tendenci changed its file in March 2026 with no Travis record at all.
+
+## GitHub Actions already won this sample
+
+So where do these projects run their CI now?
+
+<Chart
+  type="bar"
+  caption="CI config present on the default branch in each sample. A repository can have both, so the first two bars overlap."
+  labels={['Top 1,000 by stars', 'Active 1,000 (pushed Dec 2026)']}
+  series={[
+    { name: 'Has .github/workflows', data: [821, 837] },
+    { name: 'Has .travis.yml', data: [29, 25] },
+    { name: 'Neither', data: [168, 157] },
+  ]}
+  yTitle="Repositories"
+  valueLabels
+/>
+
+Over 80% of both samples have a GitHub Actions workflow directory. That isn't proof that every workflow runs tests (some only publish releases or label issues), but it's the same kind of signal as the `.travis.yml` check, measured the same way. Of the 53 repositories with a Travis file, 36 also have workflows. For those, the Travis file is just a leftover.
+
+The "neither" bar is mostly curated lists, books and documentation repositories that don't need CI. I didn't look for other providers like CircleCI or GitLab, so some of those 325 may have CI configured somewhere I didn't check.
+
+## Badges still point at a site that closed
+
+READMEs hold on to Travis even longer than config does. I counted README files that embed a Travis badge image (a URL on `travis-ci.org` or `travis-ci.com` ending in `.svg`). Plain mentions of Travis in the text don't count, which matters because some READMEs mention Travis in setup instructions or, in trufflehog's case, as one of the CI systems the tool can scan.
+
+| Sample | READMEs found | Travis badge | Badge on travis-ci.org | Badge but no .travis.yml |
+|---|---|---|---|---|
+| Top 1,000 | 984 | 8 | 5 | 1 |
+| Active 1,000 | 975 | 8 | 7 | 3 |
+
+Sixteen READMEs still show a Travis badge, and 12 of those point at travis-ci.org, the open-source site that went read-only years ago. In the top sample, go-ethereum has a badge and no Travis file. In the active sample, Netflix/hollow, runnerup and jsonapi-resources do the same. A badge like that shows a status from whenever the last build ran, or an error image. Either way it tells a visitor nothing about the current code.
+
+## What this doesn't show
+
+The zero is narrower than it looks.
+
+**Private repositories are invisible.** Travis's paying customers are mostly companies building private code, and none of that shows up in a public API. Orbeon's issue mentions a private `orbeon-forms-pe` repository alongside the public one. The shutdown matters most to those customers, and this method can't count them.
+
+**Public users exist, just not in these samples.** Orbeon's public repository has 6,142 builds on record and a build from January 2, 2027. Travis's own `dpl` tool runs a nightly cron build. A sample of 2,000 from millions of repositories can miss a few thousand active Travis users and still show zero.
+
+**Sampling choices shape the result.** The top 1,000 skews toward big, well-resourced projects that migrated early. The active sample takes the 100 most recently pushed repositories in each star band, not a random draw, and it drops forks and archived repositories. Smaller or older projects might still lean on Travis more than either sample shows.
+
+**I only checked the default branch and one filename.** A maintenance branch can still hold a `.travis.yml`, and a README can live under a name my badge script doesn't try (it checks five common ones, and found a README for 1,959 of 2,000 repositories).
+
+**The announcement itself is second-hand so far.** As of this writing, I found no mention of the shutdown on travis-ci.com, its blog, its docs or its status page. The evidence is the customer email quoted on Hacker News and Orbeon's issue, written by a separate customer who says "Travis CI announced" the same date. That's enough to plan around, not enough to quote Travis's reasons beyond the email's one sentence.
+
+## If you still have Travis in your repository
+
+If you're on Travis for real, you have until June 30. Orbeon's issue is a useful template for the checklist: every job in `.travis.yml` has to be reproduced, including artifact uploads and any database matrix, and nothing can depend on Travis's own build images.[^2] Two details are easy to miss:
+
+- **Encrypted secrets don't move.** Values created with `travis encrypt` are encrypted with the repository's public key, and Travis's docs say it "keeps the private key private," so they can't be decrypted anywhere else.[^8] You'll need the original secrets to set them up again in the new CI provider.
+- **Cron jobs live in Travis settings**, not in the YAML. The docs say to configure them "from the 'Cron Jobs' settings tab," so they won't show up when you translate the file line by line.[^9]
+
+If you're not on Travis, which is the much more likely case, the cleanup takes a minute. Delete `.travis.yml` so nobody edits it by mistake, the way a 2026 PCRE2 change did, and remove the badge from your README. Sixteen projects in this sample still have a badge for a service that hasn't built their code since 2023 or earlier.
+
+## Takeaways
+
+- Travis CI's customer email says the hosted platform ends on June 30, 2027. As of January 2, 2027, I found no public notice on Travis's own sites.
+- Of 2,000 popular or active GitHub repositories, 53 still have a `.travis.yml`, only 16 have any build history on travis-ci.com, and none built there in 2026. The newest build in either sample is from November 2023.
+- The config files are old: 41 of the 53 were last edited in 2020 or earlier, and 36 of the 53 repositories already run GitHub Actions workflows.
+- Sixteen READMEs still show a Travis badge, 12 of them for travis-ci.org. If your repository is one of them, remove the badge and the file.
+- The people this shutdown actually affects, companies with private repositories and a few public holdouts like Orbeon, are exactly the ones a public recount can't see.
+
+## References
+
+[^1]: "Tell HN: Travis CI shutting down by July 2027," Hacker News, January 1, 2027, quoting the customer email. https://news.ycombinator.com/item?id=51150413
+[^2]: Orbeon Forms issue #8341, "Replace Travis CI before June 30, 2027," opened January 2, 2027. https://github.com/orbeon/orbeon-forms/issues/8341
+[^3]: Travis CI blog, "Joining the Idera Family," January 23, 2019. https://www.travis-ci.com/blog/2019-01-23-travis-ci-joins-idera-inc/
+[^4]: GitHub Blog, "GitHub Actions now supports CI/CD, free for public repositories," August 8, 2019. https://github.blog/news-insights/product-news/github-actions-now-supports-ci-cd/
+[^5]: Travis CI documentation, "Migrating repositories to travis-ci.com." https://docs.travis-ci.com/user/migrate/open-source-repository-migration
+[^6]: Travis CI blog, "The new pricing model for travis-ci.com," November 2, 2020. https://www.travis-ci.com/blog/2020-11-02-travis-ci-new-billing/
+[^7]: Measurement scripts and output, run January 2, 2027: [travis-top1000-recount.py](/files/travis-top1000-recount.py), [travis-active-sample-recount.py](/files/travis-active-sample-recount.py), [travis-top1000-summary.py](/files/travis-top1000-summary.py), [travis-readme-badges.py](/files/travis-readme-badges.py); raw data [travis-top1000-raw.json](/files/travis-top1000-raw.json), [travis-active-raw.json](/files/travis-active-raw.json); summaries [travis-top1000-summary.txt](/files/travis-top1000-summary.txt), [travis-active-summary.txt](/files/travis-active-summary.txt), [travis-readme-badges-output.txt](/files/travis-readme-badges-output.txt). Travis CI API v3 documentation: https://developer.travis-ci.com/
+[^8]: Travis CI documentation, "Encryption Keys." https://docs.travis-ci.com/user/encryption-keys/
+[^9]: Travis CI documentation, "Cron Jobs." https://docs.travis-ci.com/user/cron-jobs/

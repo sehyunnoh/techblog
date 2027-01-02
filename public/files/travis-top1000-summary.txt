@@ -1,0 +1,16 @@
+fetched_at 2027-01-02T10:13:32Z repos 1000
+with .travis.yml: 29
+  archived: 2
+  also has .github/workflows: 18
+all repos with .github/workflows: 821
+  travis repo record on travis-ci.com: 16
+  travis active flag true: 5
+  any build on travis-ci.com: 8
+last travis build year: [('2019', 1), ('2020', 1), ('2021', 2), ('2022', 4), ('none', 21)]
+last .travis.yml commit year: [('2015', 2), ('2016', 1), ('2017', 3), ('2018', 5), ('2019', 7), ('2020', 9), ('2025', 1), ('2026', 1)]
+pushed_at year (travis-yml repos): [('2023', 2), ('2024', 7), ('2025', 2), ('2026', 14), ('2027', 4)]
+builds since 2026-07-01:
+builds in 2026: 0
+language (travis-yml repos): [(None, 5), ('CSS', 5), ('JavaScript', 4), ('Python', 3), ('Swift', 2), ('Vue', 2), ('Shell', 2), ('C', 1)]
+ranks of travis-yml repos by decile: Counter({7: 7, 9: 5, 5: 4, 1: 3, 2: 3, 4: 3, 6: 3, 8: 1})
+no travis and no workflows: 168
